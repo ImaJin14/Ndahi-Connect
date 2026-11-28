@@ -2,6 +2,8 @@
 // referrals to review and recent activity. Owners only. Figures come from the API.
 export const en = {
   adminTitleRewards: "Rewards.",
+  // The admin menu item (#531, canvas AdminSide).
+  uiAdminRewards: "Rewards",
   adminRewardsOwners: "owners only",
   adminRewardsLede: "Points customers earn on bundles and referrals, and swap for bundles. Points are never cash.",
   arSaved: "Saved · applies to new points from now. Logged in the audit trail.",
@@ -70,6 +72,7 @@ export const en = {
 };
 export const fr = {
   adminTitleRewards: "Récompenses.",
+  uiAdminRewards: "Récompenses",
   adminRewardsOwners: "propriétaires uniquement",
   adminRewardsLede: "Les points que les clients gagnent sur les forfaits et les parrainages, et échangent contre des forfaits. Les points ne sont jamais de l'argent.",
   arSaved: "Enregistré · s'applique aux nouveaux points à partir de maintenant. Inscrit dans le journal d'audit.",

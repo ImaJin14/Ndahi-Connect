@@ -67,6 +67,10 @@ test("the owner sets rewards, decides held referrals and reads recent activity; 
   const { page, errors } = await open("owner");
   await page.locator(".admin-rewards__flag").first().waitFor({ timeout: 20000 });
   assert.equal(await page.locator("#adminEyebrow").textContent(), "People · owners only");
+  // The menu (#531, canvas AdminSide): Rewards under People, between Customers and Resellers, current here.
+  assert.deepEqual(await page.locator("#adminSideMenu [data-admin-nav]").evaluateAll((links) => links.map((a) => a.dataset.adminNav).filter((id) => ["customers", "rewards", "resellers"].includes(id))), ["customers", "rewards", "resellers"]);
+  assert.equal(await page.locator("#admin-nav-rewards").getAttribute("aria-current"), "page");
+  assert.equal(await page.locator("#admin-nav-rewards").getAttribute("href"), "/dashboard#rewards");
   assert.equal(await text(page.locator("#adminTitle")), "Rewards.");
   assert.equal(await text(page.locator("#adminLede")), "Points customers earn on bundles and referrals, and swap for bundles. Points are never cash.");
   assert.deepEqual(await page.locator(".admin-rewards__metric").evaluateAll((els) => els.map((el) => el.innerText.replace(/\s+/g, " ").trim())), [
@@ -114,6 +118,7 @@ test("the owner sets rewards, decides held referrals and reads recent activity; 
   await fr.page.locator(".admin-rewards__panel").first().waitFor();
   assert.equal(await text(fr.page.locator("#adminTitle")), "Récompenses.");
   assert.equal(await text(fr.page.locator("#rewardsSave")), "Enregistrer les réglages");
+  assert.equal(await text(fr.page.locator("#admin-nav-rewards")), "Récompenses");
   assert.deepEqual(fr.errors, []);
 
   // Operators: #rewards opens Home, and the API refuses.
@@ -121,4 +126,6 @@ test("the owner sets rewards, decides held referrals and reads recent activity; 
   await operator.page.waitForFunction(() => document.body.dataset.adminView);
   assert.notEqual(await operator.page.evaluate(() => document.body.dataset.adminView), "rewards");
   assert.equal(await operator.page.locator("#rewardsHost").count(), 0);
+  assert.equal(await operator.page.locator("#admin-nav-rewards").count(), 0, "operators don't see the menu item");
+  assert.equal(await operator.page.locator("#admin-nav-customers").count(), 1);
 });
