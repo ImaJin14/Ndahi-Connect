@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createStore } from "../server.mjs";
 import { createRouterReconciler, routerReconciliationConfig } from "../lib/router-reconciliation.mjs";
 import { enqueueRouterCommand } from "../lib/router-queue.mjs";
+import { RouterHotspot } from "../lib/router-hotspot.mjs";
 
 const baseTime = new Date("2026-09-21T12:00:00Z");
 const voucher = (overrides = {}) => ({
@@ -159,4 +160,68 @@ test("mandatory approval repairs a public login profile without reading router p
   const s = await store.snapshot();
   assert.equal(s.routerCommands[0].action, "sync_voucher");
   assert.equal(s.vouchers[0].networkReconciliation.issue, "session_policy_outdated");
+});
+
+// Personal Unlimited vouchers use ndahi-users-<n>-<presence|approval>-personal-v1
+// profiles (#335). The network check must read them as correct; otherwise it
+// shows "Session policy outdated" and re-syncs the voucher on every pass.
+const profile = (name, limit, addressList) => ({ name, "shared-users": String(limit), "keepalive-timeout": "2m", "idle-timeout": "none", ...(addressList ? { "address-list": addressList } : {}) });
+const hotspotUser = (voucherId, profileName, n = 0) => ({ name: `NC-ABCD-${2345 + n}`, comment: `ndahi:voucher:${voucherId}`, profile: profileName, disabled: "false" });
+function routerWith(users, profiles) {
+  const router = new RouterHotspot({});
+  router.request = async (path) => path === "ip/hotspot/user" ? users : path === "ip/hotspot/user/profile" ? profiles : [];
+  return router;
+}
+
+test("router state reads Personal Unlimited profiles as correct and reports which kind each user is on", async () => {
+  const router = routerWith([
+    hotspotUser("p-approval", "ndahi-users-1-approval-personal-v1", 1),
+    hotspotUser("p-presence", "ndahi-users-1-presence-personal-v1", 2),
+    hotspotUser("p-no-list", "ndahi-users-3-approval-personal-v1", 3),
+    hotspotUser("legacy", "ndahi-users-2-approval-v1", 4),
+    hotspotUser("home", "nhd_example", 5),
+    hotspotUser("other", "default", 6),
+  ], [
+    profile("ndahi-users-1-approval-personal-v1", 1, "ndahi-personal"),
+    profile("ndahi-users-1-presence-personal-v1", 1, "ndahi-personal"),
+    profile("ndahi-users-3-approval-personal-v1", 3), // lost its address list: sessions would escape the sharing rules
+    profile("ndahi-users-2-approval-v1", 2),
+  ]);
+  const view = Object.fromEntries((await router.readState()).vouchers.map(({ voucherId, enabled, ...v }) => [voucherId, v]));
+  assert.deepEqual(view, {
+    "p-approval": { sessionPolicyReady: true, approvalPolicyReady: true, personalPolicy: true },
+    "p-presence": { sessionPolicyReady: true, approvalPolicyReady: false, personalPolicy: true },
+    "p-no-list": { sessionPolicyReady: false, approvalPolicyReady: true, personalPolicy: true },
+    legacy: { sessionPolicyReady: true, approvalPolicyReady: true, personalPolicy: false },
+    home: { sessionPolicyReady: true, approvalPolicyReady: true },
+    other: { sessionPolicyReady: false, approvalPolicyReady: false },
+  });
+});
+
+test("a Personal Unlimited voucher on its own profile is not flagged or re-synced pass after pass", async () => {
+  const store = createStore({ persistent: false });
+  await store.transaction((s) => {
+    s.vouchers.push(voucher({ id: "p1", accessType: "personal_unlimited", deviceSlots: 1, quotaBytes: null }));
+    s.networkSetup = { deviceApproval: { version: 1 } };
+  });
+  const router = routerWith([hotspotUser("p1", "ndahi-users-1-approval-personal-v1")], [profile("ndahi-users-1-approval-personal-v1", 1, "ndahi-personal")]);
+  const reconcile = createRouterReconciler({ store, now: () => baseTime, router });
+  for (let pass = 0; pass < 3; pass++) assert.equal((await reconcile()).issues, 0);
+  const s = await store.snapshot();
+  assert.equal(s.vouchers[0].networkReconciliation.issue, null);
+  assert.deepEqual(s.routerCommands || [], []);
+  assert.ok(!s.events.some((e) => e.type === "network.reconciliation_issue"));
+});
+
+test("a voucher on the wrong kind of profile is flagged and repaired: Personal on an ordinary profile, or the reverse", async () => {
+  const store = createStore({ persistent: false });
+  await store.transaction((s) => {
+    s.vouchers.push(voucher({ id: "p1", accessType: "personal_unlimited", deviceSlots: 1, quotaBytes: null }), voucher({ id: "l1", code: "NC-ABCD-6789" }));
+  });
+  const router = routerWith([hotspotUser("p1", "ndahi-users-1-presence-v1"), hotspotUser("l1", "ndahi-users-1-presence-personal-v1", 1)],
+    [profile("ndahi-users-1-presence-v1", 1), profile("ndahi-users-1-presence-personal-v1", 1, "ndahi-personal")]);
+  await createRouterReconciler({ store, now: () => baseTime, router })();
+  const s = await store.snapshot();
+  assert.deepEqual(s.vouchers.map((v) => [v.id, v.networkReconciliation.issue]).sort(), [["l1", "session_policy_outdated"], ["p1", "session_policy_outdated"]]);
+  assert.deepEqual(s.routerCommands.map((c) => c.id).sort(), ["router:sync_voucher:l1", "router:sync_voucher:p1"]);
 });
