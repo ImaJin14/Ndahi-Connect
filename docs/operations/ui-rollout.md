@@ -14,15 +14,23 @@ The v2 folders start as exact copies of v1. Every v2 page marks its root element
 with `data-ui-variant="v2"`, so testers can confirm which version they are on
 (browser developer tools → Elements → `<html>`). v1 pages have no marker.
 
+**28 November 2026 (owner): customers and admins see only the redesign.** A
+visitor can no longer switch back to v1: `?ui=old` is ignored (the address is
+tidied and the page stays v2) and saved v1 choices no longer count. v1 is served
+only when the server's own settings say so: the kill switch `UI_V2_OFF=true`, or
+an explicit `CUSTOMER_UI_DEFAULT=v1` / `ADMIN_UI_DEFAULT=v1`, which CI uses to keep
+testing the frozen v1.
+
 ## How a visitor's version is chosen
 
 `static-server.mjs` decides on every request, in this order (`lib/ui-variant.mjs`):
 
 1. `UI_V2_OFF=true`: always v1. The kill switch overrides everything below,
    including saved cookies, and leaves those cookies unchanged.
-2. `?ui=new` or `?ui=old` in the URL: v2 or v1. The server saves the choice and
-   redirects to the same URL without `ui`.
-3. A saved choice: `ndahi_portal_ui` on the portal, `ndahi_admin_ui` on admin.
+2. `?ui=new` in the URL: v2. The server saves the choice and redirects to the
+   same URL without `ui`. `?ui=old` only redirects without `ui`; it chooses nothing.
+3. A saved v2 choice: `ndahi_portal_ui=v2` on the portal, `ndahi_admin_ui=v2` on
+   admin. A saved v1 choice is ignored.
 4. A legacy `ndahi_ui=v2` cookie (an earlier opt-in or v2 sample): v2.
 5. The app's default. **Both apps default to v2**, as authorized by the owner on
    13 November 2026 (admin first, then the customer portal the same day).
@@ -48,8 +56,8 @@ are interface preferences; authentication/session cookies are unchanged.
 The separate choice cookies migrate browsers that hold the old automatically saved
 `ndahi_ui=v1` (every portal visitor while the percentage was 0, and every admin
 visitor) to v2 on their next navigation. Legacy `ndahi_ui=v2` opt-ins still work.
-An explicit `?ui=old` writes `ndahi_portal_ui=v1` or `ndahi_admin_ui=v1`, so a
-deliberate old-view choice is kept; `?ui=new` switches it back.
+`?ui=old` no longer writes a v1 choice, and v1 choices saved before 28 November
+are ignored, so nobody is kept on v1 by a cookie.
 
 Every path (pages, `sw.js`, the manifest, `/version.json`) is served from the chosen
 folder, and each folder has its own release ID. Pages, `sw.js` and `/version.json`
@@ -78,10 +86,9 @@ rollback made in Render never blocks a deploy.
 
 ## Choose a version (testers, staff and support)
 
-- Open any page with `?ui=old` for v1 or `?ui=new` for v2, for example
-  `https://portal.ndahiconnect.net/login?ui=old` or
-  `https://admin.ndahiconnect.net/login?ui=old`. v2 pages carry
-  `data-ui-variant="v2"` on `<html>`.
+- Every visitor gets v2; v2 pages carry `data-ui-variant="v2"` on `<html>`. To see
+  v1 (support or comparison), run the app locally with `CUSTOMER_UI_DEFAULT=v1` or
+  `ADMIN_UI_DEFAULT=v1`; production never serves it to a visitor's request.
 - Clearing site data removes the choice and restores the app's default (v2).
 - Choices are logged by the static servers as `ui.variant_requested` with `kind`
   and `variant`.
@@ -94,11 +101,11 @@ the retained v1 screens. Run it locally with
 `ADMIN_UI_DEFAULT=v1 CUSTOMER_UI_DEFAULT=v1 npm run test:browser` (and the same
 prefix for individual v1 journeys). `npm run test:browser:v2` explicitly opts into
 v2. The HTTP default-policy tests (`test/ui-variant.test.mjs`) use an empty
-environment to verify both v2 defaults, legacy preference migration, deliberate
-old-view choices, the kill switch and the v1-default sampling path. The cold-route
-and role-isolation browser suites (`test/redesign-browser/`) verify fresh and
-legacy-cookie defaults and explicit old/new choices at 390 and 1280 px on the
-portal and on admin.
+environment to verify both v2 defaults, legacy preference migration, that `?ui=old`
+and saved v1 choices no longer switch back, the kill switch and the v1-default
+sampling path. The cold-route and role-isolation browser suites
+(`test/redesign-browser/`) verify fresh and legacy-cookie defaults and that
+`?ui=old` stays on v2 at 390 and 1280 px, and run v1 on its own v1-default server.
 
 ## Roll back
 
@@ -107,7 +114,8 @@ portal and on admin.
    receives v1, whatever their cookie says. Open tabs switch at their next
    release check. Commit `UI_V2_OFF: "true"` to `render.yaml` straight away;
    until that PR merges, a Blueprint sync would set it back to `false`.
-2. To restore the v1 default but keep deliberate v2 choices, set
+2. To restore the v1 default but keep deliberate v2 choices (emergency only; the
+   owner chose v2 only on 28 Nov), set
    `CUSTOMER_UI_DEFAULT=v1` (portal) or `ADMIN_UI_DEFAULT=v1` (admin) instead.
    Visitors with `?ui=new` choices or legacy v2 cookies stay on v2; on the portal,
    `UI_V2_PERCENT` samples everyone else again.
@@ -115,7 +123,8 @@ portal and on admin.
    `*_UI_DEFAULT=v1` override if you set one). Visitors without a deliberate choice
    return to the v2 default on their next navigation.
 
-To move a single person, send them a link with `?ui=old` or `?ui=new`.
+Single visitors can no longer be moved to v1 (owner, 28 Nov); `?ui=new` still
+moves one to v2.
 
 ## What to compare before each step
 

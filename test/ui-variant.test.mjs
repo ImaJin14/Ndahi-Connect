@@ -31,7 +31,7 @@ test("the kill switch serves v1 over every query, cookie and percentage", async 
   }
 });
 
-test("?ui=new and ?ui=old save the portal choice and redirect without the parameter", async (t) => {
+test("?ui=new saves the portal choice; ?ui=old and saved v1 choices no longer switch back (owner, 28 Nov)", async (t) => {
   const base = await site(t, "customer");
   const opted = await get(base, "/login?account=1&ui=new", "ndahi_ui=v1");
   assert.equal(opted.status, 302);
@@ -39,16 +39,20 @@ test("?ui=new and ?ui=old save the portal choice and redirect without the parame
   assert.equal(opted.headers.get("cache-control"), "no-store");
   assert.match(opted.headers.get("set-cookie"), /^ndahi_portal_ui=v2;/);
   assert.equal(await isV2(await get(base, "/login?account=1", "ndahi_portal_ui=v2")), true);
+  // ?ui=old only tidies the address: no v1 choice is saved and the page stays v2.
   const back = await get(base, "/dashboard?ui=old", "ndahi_portal_ui=v2");
+  assert.equal(back.status, 302);
   assert.equal(back.headers.get("location"), "/dashboard");
-  assert.match(back.headers.get("set-cookie"), /^ndahi_portal_ui=v1;/);
-  // A deliberate old view survives the v2 default and a legacy v2 opt-in.
+  assert.equal(back.headers.get("set-cookie"), null);
+  // A v1 choice saved before the change no longer keeps anyone on v1.
   const old = await get(base, "/dashboard", "ndahi_ui=v2; ndahi_portal_ui=v1");
-  assert.equal(await isV2(old), false);
+  assert.equal(await isV2(old), true);
   assert.equal(old.headers.get("set-cookie"), null);
+  assert.deepEqual(select("customer", "/login", { cookie: "ndahi_portal_ui=v1" }), { variant: "v2" });
   // Unknown values are not overrides; a path like //host stays on this site.
   assert.deepEqual(select("customer", "/login?ui=beta", { cookie: "ndahi_ui=v2" }), { variant: "v2" });
   assert.equal(select("customer", "/.//evil.test?ui=new").redirect, "/evil.test");
+  assert.equal(select("customer", "/.//evil.test?ui=old").redirect, "/evil.test");
 });
 
 test("customers default to v2 and migrate the automatically saved v1 cookie", async (t) => {
@@ -67,8 +71,8 @@ test("with CUSTOMER_UI_DEFAULT=v1 a saved sample wins until it expires", () => {
   const v1 = { CUSTOMER_UI_DEFAULT: "v1" };
   assert.deepEqual(select("customer", "/login", { cookie: "theme=dark; ndahi_ui=v1", env: { ...v1, UI_V2_PERCENT: "100" }, random: () => 0 }), { variant: "v1" });
   assert.deepEqual(select("customer", "/login", { cookie: "ndahi_ui=v2", env: { ...v1, UI_V2_PERCENT: "0" } }), { variant: "v2" });
-  // A deliberate choice wins over the saved sample.
-  assert.deepEqual(select("customer", "/login", { cookie: "ndahi_ui=v2; ndahi_portal_ui=v1", env: v1 }), { variant: "v1" });
+  // A visitor's v1 choice no longer counts (owner, 28 Nov): the saved v2 sample wins.
+  assert.deepEqual(select("customer", "/login", { cookie: "ndahi_ui=v2; ndahi_portal_ui=v1", env: v1 }), { variant: "v2" });
   // Malformed values and the admin's choice are treated as a new visitor.
   assert.equal(select("customer", "/login", { cookie: "ndahi_ui=v3", env: { ...v1, UI_V2_PERCENT: "0" } }).persist, "ndahi_ui");
   assert.deepEqual(select("customer", "/login", { cookie: "ndahi_admin_ui=v2", env: v1 }), { variant: "v1", persist: "ndahi_ui" });
@@ -104,14 +108,14 @@ test("admin defaults to v2 and migrates old default preferences without changing
   assert.deepEqual(select("admin", "/login", { cookie: "ndahi_portal_ui=v1" }), { variant: "v2" });
 });
 
-test("admin's explicit old-view preference survives navigation and the new default", async (t) => {
+test("admins can't switch back to the old view either; ?ui=new still saves the choice", async (t) => {
   const base = await site(t, "admin");
   const optedOut = await get(base, "/login?return=1&ui=old", "ndahi_ui=v2; ndahi_admin_ui=v2");
   assert.equal(optedOut.status, 302);
   assert.equal(optedOut.headers.get("location"), "/login?return=1");
-  assert.match(optedOut.headers.get("set-cookie"), /^ndahi_admin_ui=v1;/);
+  assert.equal(optedOut.headers.get("set-cookie"), null);
   const old = await get(base, "/login", "ndahi_admin_ui=v1; ndahi_ui=v2");
-  assert.equal(await isV2(old), false);
+  assert.equal(await isV2(old), true, "a v1 choice saved before the change is ignored");
   assert.equal(old.headers.get("set-cookie"), null);
   const optedIn = await get(base, "/login?ui=new", "ndahi_admin_ui=v1");
   assert.equal(optedIn.headers.get("location"), "/login");
@@ -139,9 +143,9 @@ test("admin's explicit default override supports the v1 journey lane and respect
 });
 
 test("the cookie is host-only and follows the session cookie Secure rule", async (t) => {
-  const cookieFor = async (options, env = {}) => (await get(await site(t, "customer", env, options), "/login?ui=old")).headers.get("set-cookie");
+  const cookieFor = async (options, env = {}) => (await get(await site(t, "customer", env, options), "/login?ui=new")).headers.get("set-cookie");
   const local = await cookieFor({ production: false });
-  assert.equal(local, "ndahi_portal_ui=v1; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly");
+  assert.equal(local, "ndahi_portal_ui=v2; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly");
   assert.doesNotMatch(local, /Domain=/i);
   assert.equal(await cookieFor({ production: true }), `${local}; Secure`);
   assert.equal(await cookieFor({ production: true }, { SESSION_COOKIE_SECURE: "false" }), local);
@@ -154,9 +158,10 @@ test("the cookie is host-only and follows the session cookie Secure rule", async
 
 test("pages, the service worker and release checks come from the chosen folder", async (t) => {
   for (const [kind, cache] of [["customer", "ndahi-shell-v2"], ["admin", "ndahi-admin-shell-v2"]]) {
-    const base = await site(t, kind);
+    // v1 comes only from the server's own default now (owner, 28 Nov), so each variant has its own server.
+    const base = await site(t, kind), v1Base = await site(t, kind, kind === "admin" ? { ADMIN_UI_DEFAULT: "v1" } : { CUSTOMER_UI_DEFAULT: "v1" });
     const cookieName = kind === "admin" ? "ndahi_admin_ui" : "ndahi_portal_ui";
-    const [v1, v2] = await Promise.all([`${cookieName}=v1`, `${cookieName}=v2`].map(async (cookie) => {
+    const [v1, v2] = await Promise.all([[v1Base, "ndahi_ui=v1"], [base, `${cookieName}=v2`]].map(async ([base, cookie]) => {
       const html = await (await get(base, "/login", cookie)).text();
       const worker = await (await get(base, "/sw.js", cookie)).text();
       const manifest = await get(base, "/manifest.webmanifest", cookie);

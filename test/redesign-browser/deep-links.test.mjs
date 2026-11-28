@@ -94,12 +94,11 @@ test("customer security deep links mount in fresh authenticated contexts and sur
         assert.equal(await page.locator("html").getAttribute("data-ui-variant"), "v2");
         assert.equal((await context.cookies()).some((cookie) => cookie.name === "ndahi_portal_ui"), false, "computed defaults are not saved as preferences");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        // ?ui=old no longer switches back (owner, 28 Nov): the page stays on the new design.
         await page.goto(`${portal}/login?ui=old`);
-        await page.locator('#login [name="code"]').waitFor();
-        assert.equal(await page.locator("html").getAttribute("data-ui-variant"), null);
-        assert.equal(await voucherSwitch(page).count(), 0);
-        await page.reload();
-        assert.equal(await page.locator("html").getAttribute("data-ui-variant"), null, "a deliberate old view survives reload");
+        await voucherSwitch(page).waitFor();
+        assert.equal(await page.locator("html").getAttribute("data-ui-variant"), "v2");
+        assert.equal(new URL(page.url()).search, "", "the parameter is tidied away");
         await page.goto(`${portal}/login?ui=new`);
         await voucherSwitch(page).waitFor();
         assert.equal(await page.locator("html").getAttribute("data-ui-variant"), "v2");
