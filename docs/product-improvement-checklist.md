@@ -2310,7 +2310,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards in the admin menu (#531, batch 23, 28 November 2026)
 
 - [-] **REW-531 — AdminSide: Rewards under People (batch 23)** ([#531](https://github.com/ImaJin14/Ndahi-Connect/issues/531)).
-  - **Implemented and tested** (PR #PRNUM): Rewards between Customers and Resellers, for owners only (operators, auditors and resellers don't see it), highlighted on `#rewards`; on the standalone pages too (Home routers); English and French; measured against AdminSide at 1280 px (default and `current = rewards`).
+  - **Implemented and tested** (PR #571): Rewards between Customers and Resellers, for owners only (operators, auditors and resellers don't see it), highlighted on `#rewards`; on the standalone pages too (Home routers); English and French; measured against AdminSide at 1280 px (default and `current = rewards`).
   - **Not yet:** deployed.
 
 ### Get connected, checked against the flow board (#393, batch 21, 27 November 2026)
