@@ -14,11 +14,17 @@ on:
   deployment_status:
 permissions:
   contents: read
+# Each deploy of a commit sends several events (one per service); the latest run
+# covers all four services, so earlier runs for the same environment give way.
+concurrency:
+  group: deployment-smoke-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.deployment.environment == 'staging' && 'staging' || 'production') }}
+  cancel-in-progress: true
 jobs:
   smoke:
     if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && contains(fromJSON('["production", "staging", "main - ndahi-api", "main - ndahi-customer", "main - ndahi-admin", "main - ndahi-store"]'), github.event.deployment.environment))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Up to 15 minutes waiting for the release to serve (#319), then the checks.
+    timeout-minutes: 20
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.event.deployment.environment == 'staging' && 'staging' || 'production') }}
     steps:
       - uses: actions/checkout@v7
@@ -27,6 +33,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+      # The expected /version.json revisions hash two vendor files from node_modules, as the static services do.
+      - run: npm ci --ignore-scripts
+        if: github.event_name == 'deployment_status'
       - run: npm run check:deployment
         env:
           CUSTOMER_APP_URL: ${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging' || github.event.deployment.environment == 'staging') && (vars.STAGING_CUSTOMER_APP_URL || 'https://staging-portal.ndahiconnect.net') || (vars.CUSTOMER_APP_URL || 'https://portal.ndahiconnect.net') }}
@@ -34,3 +44,6 @@ jobs:
           STORE_APP_URL: ${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging' || github.event.deployment.environment == 'staging') && (vars.STAGING_STORE_APP_URL || '') || (vars.STORE_APP_URL || 'https://store.ndahiconnect.net') }}
           API_URL: ${{ (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging' || github.event.deployment.environment == 'staging') && (vars.STAGING_API_URL || 'https://staging-api.ndahiconnect.net') || (vars.API_URL || 'https://api.ndahiconnect.net') }}
           SMOKE_ALLOW_BOOTSTRAP: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_bootstrap && 'true' || 'false' }}
+          # After a deploy, wait until every service serves the deployed commit (#319).
+          SMOKE_EXPECT_RELEASE: ${{ github.event_name == 'deployment_status' && 'true' || 'false' }}
+          SMOKE_EXPECTED_COMMIT: ${{ github.event.deployment.sha || '' }}

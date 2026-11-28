@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { linkedIssues, checksState, changesRequested, itemStatus, batchVerdict, summarise, render, tableCell, newerRunStarted, PLAN_FILE } from "../scripts/batch-status.mjs";
+import { linkedIssues, checksState, changesRequested, itemStatus, batchVerdict, summarise, render, tableCell, newerRunStarted, PLAN_FILE, rateLimited } from "../scripts/batch-status.mjs";
 
 const plan = JSON.parse(readFileSync(PLAN_FILE, "utf8"));
 
@@ -97,4 +97,15 @@ test("only the newest Merge batches run rewrites the tracking issue", () => {
   assert.equal(newerRunStarted(runs, 43), false);
   assert.equal(newerRunStarted([], 7), false);
   assert.equal(newerRunStarted(runs, undefined), false, "outside Actions there is no run number: always write");
+});
+
+// A rate-limited run skips instead of failing: a failed report keeps a merged
+// commit out of production (render.yaml deploys only when all checks pass; #319).
+test("GitHub's rate limit is told apart from other refusals", () => {
+  assert.equal(rateLimited(403, '{"message":"API rate limit exceeded for installation."}'), true);
+  assert.equal(rateLimited(429, "Too many requests", "0"), true);
+  assert.equal(rateLimited(403, "{}", "0"), true);
+  assert.equal(rateLimited(403, '{"message":"Resource not accessible by integration"}', "4999"), false);
+  assert.equal(rateLimited(404, "rate limit"), false);
+  assert.equal(rateLimited(500, "API rate limit exceeded"), false);
 });
