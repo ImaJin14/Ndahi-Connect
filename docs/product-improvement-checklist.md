@@ -2257,7 +2257,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards: the points ledger (#526, batch 22, 28 November 2026)
 
 - [-] **REW-526 — Points earned on bundles and redeemed for bundles, on the server (batch 22)** ([#526](https://github.com/ImaJin14/Ndahi-Connect/issues/526)). Rules: `docs/redesign/decisions.md` → "Rewards: points and referrals (27 Nov)". Owner decisions: [merge the designs (#532) and start batch 22; a migration may add new tables](https://github.com/ImaJin14/Ndahi-Connect/issues/526#issuecomment-7233839024).
-  - **Implemented and tested** (PR #564):
+  - **Implemented, tested and merged** (PR #564; merged 28 Nov at dc0257c7):
     - an append-only ledger (`points_ledger` rows in the existing normalized store, beside the store and kit records, so no migration was needed): earned, referral, welcome, redeemed, expired, refunded and adjusted rows; the balance is their sum and rows are never edited;
     - earning on a settled bundle payment that passed the provider checks (#432): 1 point per 100 XAF of the bundle price (never the fee), once per payment, only for payments made after the programme was switched on; nothing for gifts, custom bundles or payments held for review;
     - a completed refund takes the payment's points back; the balance stays at zero and the shortfall comes out of the next points earned;
@@ -2271,7 +2271,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards: referrals (#527, batch 22, 28 November 2026)
 
 - [-] **REW-527 — Referral codes, attribution, the welcome bonus and review, on the server (batch 22)** ([#527](https://github.com/ImaJin14/Ndahi-Connect/issues/527)). Builds on the points ledger (#526). Rules: `docs/redesign/decisions.md` → "Rewards: points and referrals (27 Nov)".
-  - **Implemented and tested** (PR #565):
+  - **Implemented, tested and merged** (PR #565; merged 28 Nov at 014f44da):
     - every account gets a code (the first name and three characters with no look-alikes, e.g. AMINA-7K2) and a link, `<portal>/r/<CODE>`; `GET /api/referrals/<code>` (public, 30 lookups per address in 10 minutes) gives the first name, the welcome points and the bundle they're enough for, never the referrer's number;
     - a new number that checks out with a code keeps it until its first bundle payment; an existing account or the referrer's own number can't use one;
     - the friend's first confirmed payment of at least 500 XAF pays the referrer 200 points and the friend 100, once; a smaller first bundle, the referrer's number or a Mobile Money number the referrer has paid from earn nothing; past the monthly cap (10) the friend is recorded but not paid;
@@ -2283,7 +2283,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards on phones, as drawn (#528, batch 22, 28 November 2026)
 
 - [-] **REW-528 — PhoneRewards: points, Redeem, Invite friends and History, and the Account row (batch 22)** ([#528](https://github.com/ImaJin14/Ndahi-Connect/issues/528)). Builds on the points ledger (#526) and referrals (#527).
-  - **Implemented and tested** (PR #566):
+  - **Implemented, tested and merged** (PR #566; merged 28 Nov at 240a8e63):
     - `/rewards.html` (canvas PhoneRewards): the points card (balance, value, next expiry), Redeem (bundles with their points prices; out of reach says how many points are still needed), Invite friends (the code, Share through the phone's share sheet, Copy link, the three steps, friends joined or pending) and History; the confirm sheet and "Bundle saved" with Start now, disabled while a bundle runs;
     - a double tap redeems once (one key per redemption); every figure comes from `GET /api/account/rewards`;
     - Account's Rewards row with the balance (phones, as drawn on PhoneAccount), shown once a programme is on or the account has points;
@@ -2293,7 +2293,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Invited by a friend, as drawn (#529, batch 22, 28 November 2026)
 
 - [-] **REW-529 — PhoneInvite: the referral link's page (batch 22)** ([#529](https://github.com/ImaJin14/Ndahi-Connect/issues/529)). Builds on referrals (#527).
-  - **Implemented and tested** (PR #567):
+  - **Implemented, tested and merged** (PR #567; merged 28 Nov at 6aee5965):
     - `/r/<code>` (canvas PhoneInvite): who invited you (first name only), the bonus and the bundle it's enough for, the code and the three steps; "This number already has an NDAHI account" when signed in; "We couldn't find this referral code" for an unknown one; Choose my first bundle (or Choose a bundle) and I already have an account;
     - a valid code is saved on the device and Buy a bundle sends it with a new number's first checkout; the friend's first payment then pays both (browser journey);
     - English and French; measured against the board at 390 px in all three states.
@@ -2302,7 +2302,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards admin, as drawn (#530, batch 22, 28 November 2026)
 
 - [-] **REW-530 — AdminRewards: settings, redeemable bundles, review and activity (batch 22)** ([#530](https://github.com/ImaJin14/Ndahi-Connect/issues/530)). Builds on the points ledger (#526) and referrals (#527).
-  - **Implemented and tested** (PR #568):
+  - **Implemented, tested and merged** (PR #568; merged 28 Nov at 45cfe241):
     - `/dashboard#rewards` (canvas AdminRewards), owners only: the four figures; Points and Referrals with their switches and settings; the bundles customers can redeem (points price, 30-day redemptions, Redeemable switch); Save rewards settings (one save, audited, "Saved"); referrals to review grouped by code and reason, with Approve (points paid) and Reject (nothing paid), each card keeping its result; recent activity (one System row per expiry sweep) and Full ledger;
     - operators are sent to Home and the API refuses them; English and French; measured against the board at 1280 px, the saved and decided states included.
   - **Not yet:** the Rewards item in the admin menu (#531, batch 23); switched on in production.
@@ -2337,7 +2337,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
     - the EN and FR PDFs (4 A4 pages each) carry the support contact, "WhatsApp +237 671 493 902", with no phone line;
     - `scripts/brochure-pdf.mjs` prints them from the `BrochureEN` and `BrochureFR` boards with Chromium. It fills in the contact only in the printed copy, so the board keeps its placeholders. It stops if a placeholder is left or a typeface didn't load. The fonts embed as static TrueType, as in the first edition;
     - `docs/brochure/README.md` gives the commands and the release list.
-  - **Not yet:** released. The guide goes out once the Unlimited catalogue is on sale, the guide is checked against the live portal, and the QR is scanned from a printed page on Android and iPhone. It keeps "plus the Mobile Money fee" until the 2% is verified for MTN and Orange (#432).
+  - **Not yet:** released, tracked in [#569](https://github.com/ImaJin14/Ndahi-Connect/issues/569) (#434 is closed with the guide built). The guide goes out once the Unlimited catalogue is on sale, the guide is checked against the live portal, and the QR is scanned from a printed page on Android and iPhone. It keeps "plus the Mobile Money fee" until the 2% is verified for MTN and Orange (#432).
 
 ### Promotions, as drawn (#345, batch 20, 27 November 2026)
 
