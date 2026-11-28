@@ -172,8 +172,12 @@ export async function collect(plan, repo) {
       const p = byNumber.get(it.issue) || byIssue.get(it.issue);
       let x = { pr: null };
       if (p) {
-        const full = await api(`repos/${repo}/pulls/${p.number}`);
-        const open = full.state === "open";
+        // Only an open PR needs its own fetch (mergeability) and its checks and
+        // reviews; a merged or closed one is settled, and the list already has
+        // its state. This keeps a run to a few dozen calls instead of one per
+        // PR ever opened in the plan: runs share the Actions token's hourly
+        // limit with CodeQL and secret scanning, which fail when it runs out.
+        const open = p.state === "open", full = open ? await api(`repos/${repo}/pulls/${p.number}`) : p;
         const runs = open ? (await api(`repos/${repo}/commits/${full.head.sha}/check-runs?per_page=100`)).check_runs : [];
         const reviews = open ? await api(`repos/${repo}/pulls/${p.number}/reviews?per_page=100`) : [];
         x = { pr: p.number, merged: !!full.merged_at, open, draft: full.draft, mergeable: full.mergeable, checks: checksState(runs), changes: changesRequested(reviews) };
