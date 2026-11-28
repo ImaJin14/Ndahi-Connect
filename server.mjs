@@ -1,4 +1,5 @@
 import { createVoucherQrRoutes } from "./lib/api/voucher-qr.mjs";
+import { withTiming, serverTimingValue } from "./lib/server-timing.mjs";
 import { createVoucherPrintRoutes } from "./lib/api/voucher-print.mjs";
 import { createStoreRoutes } from './lib/api/store.mjs';
 import { createHomeRoutes } from "./lib/api/home.mjs";
@@ -105,7 +106,13 @@ export function createHandler(opts = {}) {
   const handler = (req, res) => {
     req.requestId = randomUUID();
     res.setHeader("x-request-id", req.requestId);
-    return withCorrelation({ requestId: req.requestId, correlationId: req.requestId }, () => handle(req, res));
+    // Server-Timing (#283): store time and the rest, added as the headers go out.
+    const started = performance.now(), writeHead = res.writeHead;
+    res.writeHead = function (...args) {
+      if (!this.headersSent) this.setHeader("server-timing", serverTimingValue(performance.now() - started));
+      return writeHead.apply(this, args);
+    };
+    return withTiming(() => withCorrelation({ requestId: req.requestId, correlationId: req.requestId }, () => handle(req, res)));
   };
   const handle = async (req, res) => {
     const started = performance.now();
