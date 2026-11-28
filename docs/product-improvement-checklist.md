@@ -2257,7 +2257,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards: the points ledger (#526, batch 22, 28 November 2026)
 
 - [-] **REW-526 — Points earned on bundles and redeemed for bundles, on the server (batch 22)** ([#526](https://github.com/ImaJin14/Ndahi-Connect/issues/526)). Rules: `docs/redesign/decisions.md` → "Rewards: points and referrals (27 Nov)". Owner decisions: [merge the designs (#532) and start batch 22; a migration may add new tables](https://github.com/ImaJin14/Ndahi-Connect/issues/526#issuecomment-7233839024).
-  - **Implemented, tested and merged** (PR #564; merged 28 Nov at dc0257c7):
+  - **Implemented, tested, merged and deployed** (PR #564; merged at dc0257c7, live 28 Nov from 16:45 UTC at 94e85ede):
     - an append-only ledger (`points_ledger` rows in the existing normalized store, beside the store and kit records, so no migration was needed): earned, referral, welcome, redeemed, expired, refunded and adjusted rows; the balance is their sum and rows are never edited;
     - earning on a settled bundle payment that passed the provider checks (#432): 1 point per 100 XAF of the bundle price (never the fee), once per payment, only for payments made after the programme was switched on; nothing for gifts, custom bundles or payments held for review;
     - a completed refund takes the payment's points back; the balance stays at zero and the shortfall comes out of the next points earned;
@@ -2266,24 +2266,24 @@ Photos stored inside product rows would have added up to about 5 MB per product 
     - `GET /api/account/rewards` gives the balance, its value, the next expiry, the redeemable bundles with what each still needs, the saved bundles and the history;
     - owners only: `GET /api/admin/rewards` (settings, figures, the redeemable bundles with their 30-day redemptions, recent activity), `GET /api/admin/rewards/ledger`, `POST /api/admin/rewards/settings` and `/offers` (audited), `POST /api/admin/rewards/adjust` (with a reason); Insights returns the outstanding points (as XAF) and redemptions per month;
     - the programme is off until an owner switches it on, and it can be switched on only once the Unlimited catalogue is on sale (redeemed bundles are Unlimited bundles, whose router rules wait for #450).
-  - **Not yet:** the screens (#528, #530) and referrals (#527); switched on in production.
+  - **Not yet:** switched on in production (off until an owner switches it on, once the Unlimited catalogue is on sale, #450); the screens and referrals shipped with it (#527–#531).
 
 ### Rewards: referrals (#527, batch 22, 28 November 2026)
 
 - [-] **REW-527 — Referral codes, attribution, the welcome bonus and review, on the server (batch 22)** ([#527](https://github.com/ImaJin14/Ndahi-Connect/issues/527)). Builds on the points ledger (#526). Rules: `docs/redesign/decisions.md` → "Rewards: points and referrals (27 Nov)".
-  - **Implemented, tested and merged** (PR #565; merged 28 Nov at 014f44da):
+  - **Implemented, tested, merged and deployed** (PR #565; merged at 014f44da, live 28 Nov from 16:45 UTC at 94e85ede):
     - every account gets a code (the first name and three characters with no look-alikes, e.g. AMINA-7K2) and a link, `<portal>/r/<CODE>`; `GET /api/referrals/<code>` (public, 30 lookups per address in 10 minutes) gives the first name, the welcome points and the bundle they're enough for, never the referrer's number;
     - a new number that checks out with a code keeps it until its first bundle payment; an existing account or the referrer's own number can't use one;
     - the friend's first confirmed payment of at least 500 XAF pays the referrer 200 points and the friend 100, once; a smaller first bundle, the referrer's number or a Mobile Money number the referrer has paid from earn nothing; past the monthly cap (10) the friend is recorded but not paid;
     - held for the owner's review, with no points until approved: the friend on a Wi-Fi device the referrer uses, several friends paid from one Mobile Money number, or more than 5 friends in one day; `GET /api/admin/rewards/referrals?status=held`, `POST …/referrals/:id/approve` and `/reject` (owners only, audited);
     - a refund of the friend's first payment takes both payouts back;
     - `GET /api/account/rewards` adds the code, the link and the friends (masked numbers, joined or pending); the owner's figures add friends joined this month and referrals held.
-  - **Not yet:** the screens (#528, #529, #530); switched on in production.
+  - **Not yet:** switched on in production (#450); the screens shipped with it (#528–#531).
 
 ### Rewards on phones, as drawn (#528, batch 22, 28 November 2026)
 
 - [-] **REW-528 — PhoneRewards: points, Redeem, Invite friends and History, and the Account row (batch 22)** ([#528](https://github.com/ImaJin14/Ndahi-Connect/issues/528)). Builds on the points ledger (#526) and referrals (#527).
-  - **Implemented, tested and merged** (PR #566; merged 28 Nov at 240a8e63):
+  - **Implemented, tested, merged and deployed** (PR #566; merged at 240a8e63, live 28 Nov from 16:45 UTC at 94e85ede):
     - `/rewards.html` (canvas PhoneRewards): the points card (balance, value, next expiry), Redeem (bundles with their points prices; out of reach says how many points are still needed), Invite friends (the code, Share through the phone's share sheet, Copy link, the three steps, friends joined or pending) and History; the confirm sheet and "Bundle saved" with Start now, disabled while a bundle runs;
     - a double tap redeems once (one key per redemption); every figure comes from `GET /api/account/rewards`;
     - Account's Rewards row with the balance (phones, as drawn on PhoneAccount), shown once a programme is on or the account has points;
@@ -2293,7 +2293,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Invited by a friend, as drawn (#529, batch 22, 28 November 2026)
 
 - [-] **REW-529 — PhoneInvite: the referral link's page (batch 22)** ([#529](https://github.com/ImaJin14/Ndahi-Connect/issues/529)). Builds on referrals (#527).
-  - **Implemented, tested and merged** (PR #567; merged 28 Nov at 6aee5965):
+  - **Implemented, tested, merged and deployed** (PR #567; merged at 6aee5965, live 28 Nov from 16:45 UTC at 94e85ede):
     - `/r/<code>` (canvas PhoneInvite): who invited you (first name only), the bonus and the bundle it's enough for, the code and the three steps; "This number already has an NDAHI account" when signed in; "We couldn't find this referral code" for an unknown one; Choose my first bundle (or Choose a bundle) and I already have an account;
     - a valid code is saved on the device and Buy a bundle sends it with a new number's first checkout; the friend's first payment then pays both (browser journey);
     - English and French; measured against the board at 390 px in all three states.
@@ -2302,16 +2302,16 @@ Photos stored inside product rows would have added up to about 5 MB per product 
 ### Rewards admin, as drawn (#530, batch 22, 28 November 2026)
 
 - [-] **REW-530 — AdminRewards: settings, redeemable bundles, review and activity (batch 22)** ([#530](https://github.com/ImaJin14/Ndahi-Connect/issues/530)). Builds on the points ledger (#526) and referrals (#527).
-  - **Implemented, tested and merged** (PR #568; merged 28 Nov at 45cfe241):
+  - **Implemented, tested, merged and deployed** (PR #568; merged at 45cfe241, live 28 Nov from 16:45 UTC at 94e85ede):
     - `/dashboard#rewards` (canvas AdminRewards), owners only: the four figures; Points and Referrals with their switches and settings; the bundles customers can redeem (points price, 30-day redemptions, Redeemable switch); Save rewards settings (one save, audited, "Saved"); referrals to review grouped by code and reason, with Approve (points paid) and Reject (nothing paid), each card keeping its result; recent activity (one System row per expiry sweep) and Full ledger;
     - operators are sent to Home and the API refuses them; English and French; measured against the board at 1280 px, the saved and decided states included.
-  - **Not yet:** the Rewards item in the admin menu (#531, batch 23); switched on in production.
+  - **Not yet:** switched on in production (#450). The admin menu item shipped in batch 23 (#571).
 
 ### Rewards in the admin menu (#531, batch 23, 28 November 2026)
 
 - [-] **REW-531 — AdminSide: Rewards under People (batch 23)** ([#531](https://github.com/ImaJin14/Ndahi-Connect/issues/531)).
-  - **Implemented and tested** (PR #571): Rewards between Customers and Resellers, for owners only (operators, auditors and resellers don't see it), highlighted on `#rewards`; on the standalone pages too (Home routers); English and French; measured against AdminSide at 1280 px (default and `current = rewards`).
-  - **Not yet:** deployed.
+  - **Implemented, tested, merged and deployed** (PR #571; live 28 Nov from 16:45 UTC at 94e85ede): Rewards between Customers and Resellers, for owners only (operators, auditors and resellers don't see it), highlighted on `#rewards`; on the standalone pages too (Home routers); English and French; measured against AdminSide at 1280 px (default and `current = rewards`).
+  - **Not yet:** used in production: Rewards stays off until an owner switches it on, once the Unlimited catalogue is on sale (#450).
 
 ### Get connected, checked against the flow board (#393, batch 21, 27 November 2026)
 
