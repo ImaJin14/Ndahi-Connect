@@ -2632,3 +2632,7 @@ Owner decisions are on each issue (25 Nov).
   - **Switched on in production** by the owner on 28 Nov at 22:28 UTC (`200`, `mode: unlimited`). `/api/plans` then listed exactly the 20 Unlimited offers at the owner's prices and none of the 13 earlier plans.
   - **Open:** Home WISP Unlimited (50,000 XAF) is listed, but `NDAHI_HOME_ENABLED` is off, so checkout refuses it (`409 HOME_WISP_UNAVAILABLE`) before any payment. Owner to decide: unpublish it in Admin → Bundles until Home is on, or leave it.
   - **Not yet:** an Unlimited bundle bought and connected on a real phone; the sharing rules kept on the router (#335).
+- [-] **NET-580 — Personal Unlimited vouchers flagged "Session policy outdated" and re-synced every 5 minutes** ([#580](https://github.com/ImaJin14/Ndahi-Connect/issues/580))
+  - **Implemented, tested and merged** (PR #582, `8981c97d`): the network check reads the `-personal` router profiles. A Personal profile counts as ready only while it keeps its `ndahi-personal` address list. Reconciliation flags a voucher on the wrong kind of profile (Personal Unlimited on an ordinary one, or the reverse).
+  - **Deploy:** Render's 22:52 UTC deploy ran `080f933e` (#585), recorded as `8981c97d`, the same race as #584. This entry's merge carries #582.
+  - **Not yet:** Admin → Network checks on the RB5009 showing no "Session policy outdated" for Personal Unlimited vouchers (owner).
