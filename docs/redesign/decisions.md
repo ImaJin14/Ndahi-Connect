@@ -202,7 +202,7 @@ Nothing in the Unlimited catalogue, device locking or Home WISP work changes a b
 - **The anti-sharing rule (#335)** applies only to sessions of Personal Unlimited bundles. Legacy sessions are never matched by it. A router-config change must be checked against a live legacy session on the test HotSpot before rollout.
 - **Home WISP (#336)** doesn't touch existing NDAHI Home subscriptions; they keep working as today until they end.
 - **Screens** show each bundle by its own snapshot: a legacy bundle still shows its data left and its own device rule; "unlimited data · device slots" appears only for Unlimited bundles. "Buy again" on an archived plan opens the bundle picker.
-- **Turning the catalogue on (#337)** only changes what can be bought from then on. Rollback never touches bundles bought under either catalogue.
+- **Turning the catalogue on (#337)** only changes what can be bought from then on. Rollback never touches bundles bought under either catalogue. (Since 28 Nov there is no rollback: see "The Unlimited catalogue is one way" below.)
 - Black Friday orders placed before #423 is deployed keep the rule they were bought under.
 
 ## Catalogue, Mobile Money fee and payment states (24 Nov)
@@ -225,6 +225,15 @@ This replaces the matching lines of the section above.
 - **Fixed-data plans are removed from sale.** The catalogue is unlimited only: the 19 Personal Unlimited offers and Home WISP Unlimited (50,000 XAF). Fixed-data bundles, Gig Standard included, are archived: customers who already have one keep it on its original terms until it ends ("Current customers keep their terms until their bundle ends"), and their receipts and history stay.
 - **No "up to 60 household devices" claim anywhere**, in customer or admin copy. Home WISP is described only as household sharing through a supported WISP router, with no device or router count.
 - The brochure covers the two unlimited plans only.
+
+## The Unlimited catalogue is one way (owner, 28 Nov)
+
+Owner, 28 Nov: "archive all bundles that aren't in the new design so they can't be reactivated after now."
+
+- Once the owner switches the catalogue to Unlimited, it **can't be switched back**. The API refuses the switch to the earlier catalogue (`409 CATALOGUE_ONE_WAY`).
+- Every bundle that isn't in the Unlimited catalogue stays **archived for good**. That covers the fixed-data plans, Gig Standard and the old custom bundles. They can't be bought, published again or used for new vouchers (`409 PLAN_ARCHIVED`), and an old-style custom voucher can't be made either. A custom gift is still allowed when it uses the Unlimited terms (Personal Unlimited or Home WISP).
+- Customers who already hold one of these bundles keep it on its original terms until it ends (the 23 Nov rule). Their receipts and history stay.
+- The same day, the owner also made the new design the only interface for customers and admins. `?ui=old` and saved v1 choices no longer switch back. `UI_V2_OFF` remains the operator's emergency kill switch.
 
 ## Rewards: points and referrals (27 Nov)
 
