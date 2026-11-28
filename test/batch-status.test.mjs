@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { linkedIssues, checksState, changesRequested, itemStatus, batchVerdict, summarise, render, tableCell, newerRunStarted, PLAN_FILE, rateLimited } from "../scripts/batch-status.mjs";
+import { linkedIssues, checksState, changesRequested, itemStatus, batchVerdict, summarise, render, tableCell, newerRunStarted, PLAN_FILE, rateLimited, collect } from "../scripts/batch-status.mjs";
 
 const plan = JSON.parse(readFileSync(PLAN_FILE, "utf8"));
 
@@ -108,4 +108,26 @@ test("GitHub's rate limit is told apart from other refusals", () => {
   assert.equal(rateLimited(403, '{"message":"Resource not accessible by integration"}', "4999"), false);
   assert.equal(rateLimited(404, "rate limit"), false);
   assert.equal(rateLimited(500, "API rate limit exceeded"), false);
+});
+
+// The report's GitHub calls share the Actions token's hourly limit with CodeQL
+// and secret scanning: a merged PR costs no call beyond the PR list.
+test("only open PRs are fetched one by one; merged ones come from the list", async (t) => {
+  const saved = { fetch: globalThis.fetch, actions: process.env.GITHUB_ACTIONS, token: process.env.GITHUB_TOKEN };
+  t.after(() => { globalThis.fetch = saved.fetch; process.env.GITHUB_ACTIONS = saved.actions; process.env.GITHUB_TOKEN = saved.token; if (saved.actions === undefined) delete process.env.GITHUB_ACTIONS; if (saved.token === undefined) delete process.env.GITHUB_TOKEN; });
+  process.env.GITHUB_ACTIONS = "true"; process.env.GITHUB_TOKEN = "test";
+  const calls = [];
+  const pulls = [
+    { number: 10, state: "closed", merged_at: "2026-11-01T00:00:00Z", draft: false, body: "Closes #1", created_at: "2026-11-01T00:00:00Z", head: { sha: "a" } },
+    { number: 11, state: "open", merged_at: null, draft: false, body: "Closes #2", created_at: "2026-11-02T00:00:00Z", head: { sha: "b" } },
+  ];
+  globalThis.fetch = async (url) => {
+    const route = String(url).replace("https://api.github.com/", ""); calls.push(route);
+    const body = route.startsWith("repos/o/r/pulls?") ? pulls : route === "repos/o/r/pulls/11" ? { ...pulls[1], mergeable: true }
+      : route.includes("/check-runs") ? { check_runs: [{ name: "verify", status: "completed", conclusion: "success" }] } : route.endsWith("/reviews?per_page=100") ? [] : null;
+    return new Response(JSON.stringify(body), { status: body === null ? 404 : 200 });
+  };
+  const rows = await collect({ batches: [{ batch: 1, name: "One", items: [{ issue: 1, title: "A" }, { issue: 2, title: "B" }, { issue: 3, title: "C" }] }] }, "o/r");
+  assert.deepEqual(rows.map((r) => [r.issue, r.pr, r.status]), [[1, 10, "merged"], [2, 11, rows[1].status], [3, null, "todo"]]);
+  assert.deepEqual(calls, ["repos/o/r/pulls?state=all&per_page=100&page=1", "repos/o/r/pulls/11", "repos/o/r/commits/b/check-runs?per_page=100", "repos/o/r/pulls/11/reviews?per_page=100"]);
 });
