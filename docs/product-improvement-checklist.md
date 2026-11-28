@@ -2619,3 +2619,13 @@ Owner decisions are on each issue (25 Nov).
     - one run at a time.
   - **Measured in production** after the deploy, from outside: `/api/health` mean 0.55 s, max 0.74 s (was 1.66 s, max 5.69 s); `/api/plans` about 0.5 s (was 5.6–12 s); `/api/status` about 0.5 s (was about 4 s).
   - **Not yet:** a real portal sign-in on NDAHI Wi-Fi, including through the phone's captive Wi-Fi sheet (owner).
+
+## New design only, and the Unlimited catalogue one way (owner, 28 November 2026)
+
+- [-] **UI-578 — Customers and admins see only the new design** ([PR #578](https://github.com/ImaJin14/Ndahi-Connect/pull/578))
+  - **Implemented, tested and merged** (`50f098bc`): `?ui=old` and saved v1 choices no longer switch the portal or Admin back. `?ui=new` still saves the choice, and the operator's kill switch `UI_V2_OFF` still serves v1.
+  - **Deploy:** not live at first. Render's 19:05 UTC deploy was recorded on GitHub as `50f098bc` but runs `fd7c72b9` (the API's `release`), so the four deployment smoke checks on `50f098bc` timed out and failed, and `checksPass` held it back. The next main commit (this checklist update) carries it.
+- [-] **UNL-579 — The catalogue switch is one way; earlier bundles archived for good** ([PR #579](https://github.com/ImaJin14/Ndahi-Connect/pull/579))
+  - **Implemented, tested and merged** (`fd7c72b9`): once the catalogue is on Unlimited, switching back is refused (`409 CATALOGUE_ONE_WAY`), and no voucher can be made for an earlier plan, an old custom bundle or an old-style custom bundle (`409 PLAN_ARCHIVED`). Custom Unlimited gifts still work, and checkout already refused archived plans. The rollout guide now has the owner's switch-on snippet and no catalogue rollback.
+  - **Deployed:** the production API has served `fd7c72b9` or later since 28 Nov.
+  - **Not yet:** switched on. Production still sells the earlier catalogue (13 plans, 5 of them old custom bundles) until the owner runs the switch in `unlimited-rollout.md`.
