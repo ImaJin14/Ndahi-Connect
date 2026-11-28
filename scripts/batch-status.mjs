@@ -60,8 +60,10 @@ export function changesRequested(reviews) {
   return [...last.values()].includes("CHANGES_REQUESTED");
 }
 
-// item: { pr, merged, draft, open, mergeable, checks, changes }
+// item: { pr, merged, draft, open, mergeable, checks, changes } — or, for an
+// owner task (plan item with "owner": true, no PR expected): { owner, issueClosed }.
 export function itemStatus(x) {
+  if (x.owner) return x.issueClosed ? { status: "done", why: "owner task done" } : { status: "todo", why: "owner task: done when the owner closes the issue" };
   if (!x.pr) return { status: "todo", why: "no PR yet" };
   if (x.merged) return { status: "merged", why: "" };
   if (!x.open) return { status: "closed", why: "PR closed without merging" };
@@ -76,7 +78,7 @@ export function itemStatus(x) {
 
 export function batchVerdict(batch, statuses, today = new Date()) {
   const n = statuses.length;
-  const merged = statuses.filter((s) => s.status === "merged").length;
+  const merged = statuses.filter((s) => s.status === "merged" || s.status === "done").length;
   const ready = statuses.filter((s) => s.status === "ready").length;
   if (merged === n) return { state: "merged", text: "Merged" };
   if (merged + ready === n) {
@@ -148,7 +150,7 @@ async function allPulls(repo) {
 // title ending in "\\" can't escape the cell's closing pipe.
 export const tableCell = (text) => String(text).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 
-const ICON = { merged: "✅ merged", ready: "🟢 correct", working: "🟡 in progress", todo: "⚪ not started", closed: "🔴 closed" };
+const ICON = { done: "✅ done", merged: "✅ merged", ready: "🟢 correct", working: "🟡 in progress", todo: "⚪ not started", closed: "🔴 closed" };
 
 export async function collect(plan, repo) {
   const pulls = await allPulls(repo);
@@ -161,6 +163,12 @@ export async function collect(plan, repo) {
   const rows = [];
   for (const b of plan.batches) {
     for (const it of b.items) {
+      if (it.owner) {
+        const issue = await api(`repos/${repo}/issues/${it.issue}`);
+        const x = { owner: true, issueClosed: issue.state === "closed" };
+        rows.push({ batch: b.batch, issue: it.issue, title: it.title, base: it.base, ...x, ...itemStatus(x) });
+        continue;
+      }
       const p = byNumber.get(it.issue) || byIssue.get(it.issue);
       let x = { pr: null };
       if (p) {

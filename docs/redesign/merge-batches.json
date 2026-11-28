@@ -587,6 +587,73 @@
      "title": "Redesign: AdminSide — add Rewards to the admin menu (follow-up to #346)"
     }
    ]
+  },
+  {
+   "batch": 24,
+   "name": "Reliability and network: deploy checks, API speed, IPv6, upload limit, router backups",
+   "items": [
+    {
+     "issue": 319,
+     "title": "Deployment smoke checks pass before the new release is serving"
+    },
+    {
+     "issue": 283,
+     "title": "perf(api): bring API server time under 30 ms p95 by loading only what each request needs"
+    },
+    {
+     "issue": 443,
+     "title": "Unlimited: IPv6 authorization and Hop Limit for Personal Unlimited clients (follow-up to #335)"
+    },
+    {
+     "issue": 326,
+     "title": "Bundle upload speed limit not applied on the RB5009"
+    },
+    {
+     "issue": 120,
+     "title": "feat(network): automated router configuration export and backup snapshots"
+    }
+   ]
+  },
+  {
+   "batch": 25,
+   "name": "Network: dual-WAN failover monitoring",
+   "items": [
+    {
+     "issue": 119,
+     "title": "feat(network): dual-WAN uplink failover monitoring and latency status"
+    }
+   ]
+  },
+  {
+   "batch": 26,
+   "name": "Owner tasks (no PR; done when the owner closes the issue)",
+   "items": [
+    {
+     "issue": 450,
+     "title": "Unlimited: on-site tests, hardware report and switching the catalogue on (owner)",
+     "owner": true
+    },
+    {
+     "issue": 264,
+     "title": "[Phase 7] Run the five-person usability test on the v2 portal",
+     "owner": true
+    },
+    {
+     "issue": 569,
+     "title": "Brochure: release the quick-start guide (checks before printing, follow-up to #434)",
+     "owner": true
+    },
+    {
+     "issue": 192,
+     "title": "chore(store): complete seller details, legal review and real-world launch acceptance",
+     "owner": true
+    },
+    {
+     "issue": 191,
+     "title": "feat(payments): integrate verified MeSomb net-settlement history",
+     "owner": true
+    }
+   ]
   }
  ]
 }

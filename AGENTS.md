@@ -35,6 +35,7 @@ All redesign issues are done in **batches of 5**, in the order in `docs/redesign
 - A PR is **correct** when it is marked ready for review (not a draft), every check is green (Design fidelity included), no review asks for changes, and it has no conflicts. Mark it ready only when you believe it is complete.
 - The owner merges a batch only when all its PRs are correct, in the order listed. Then the next batch goes under review and work starts on the one after it.
 - If review on the current batch asks for changes, fix those before continuing with the next batch.
+- Items marked `"owner": true` are the owner's own tasks (on-site tests, legal details, provider follow-ups). They need no PR and count as done when the owner closes the issue. Don't open PRs for them; put any code they need in a separate issue.
 - Batches with a "not before" date (Black Friday screens: 1 Dec) are not merged before that date.
 - To change the plan, edit `merge-batches.json` in its own PR; `test/batch-status.test.mjs` checks that every issue appears once and no PR builds on a later one.
 

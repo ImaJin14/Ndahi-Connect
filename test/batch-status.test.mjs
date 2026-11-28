@@ -99,6 +99,13 @@ test("only the newest Merge batches run rewrites the tracking issue", () => {
   assert.equal(newerRunStarted(runs, undefined), false, "outside Actions there is no run number: always write");
 });
 
+test("owner tasks count as done when their issue is closed, and need no PR", () => {
+  assert.equal(itemStatus({ owner: true, issueClosed: false }).status, "todo");
+  assert.equal(itemStatus({ owner: true, issueClosed: true }).status, "done");
+  assert.equal(batchVerdict({}, [{ status: "done" }, { status: "merged" }]).state, "merged");
+  assert.equal(batchVerdict({}, [{ status: "done" }, { status: "ready" }]).state, "ready");
+});
+
 // A rate-limited run skips instead of failing: a failed report keeps a merged
 // commit out of production (render.yaml deploys only when all checks pass; #319).
 test("GitHub's rate limit is told apart from other refusals", () => {
