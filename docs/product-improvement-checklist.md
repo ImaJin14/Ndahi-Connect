@@ -2512,7 +2512,7 @@ Spec: `docs/redesign/specs/unlimited-catalog-and-device-locking.md`, with the ow
 - [-] **UNL-332 — Unlimited catalogue in the database, behind the owner's switch** ([#332](https://github.com/ImaJin14/Ndahi-Connect/issues/332))
   - **Implemented and tested** in PR #439: seeded once, admin API, archive instead of delete, `catalogue.mode` switch. Merged 24 Nov.
   - **Deployed:** the production API served `d924d82`, which includes batch 2, on 25 Nov. `/api/plans` still lists the current plans because the switch is off.
-  - **Not yet:** switched on. That waits for the hardware report.
+  - **Switched on in production** by the owner on 28 Nov at 22:28 UTC (one way since #579). `/api/plans` lists the 20 Unlimited offers only.
 - [-] **UNL-333 — Server-priced checkout with an immutable terms snapshot** ([#333](https://github.com/ImaJin14/Ndahi-Connect/issues/333))
   - **Implemented, tested, merged and deployed** (PR #440), together with UNL-332.
   - **Not yet:** a real Mobile Money purchase of an Unlimited bundle.
@@ -2628,4 +2628,7 @@ Owner decisions are on each issue (25 Nov).
 - [-] **UNL-579 — The catalogue switch is one way; earlier bundles archived for good** ([PR #579](https://github.com/ImaJin14/Ndahi-Connect/pull/579))
   - **Implemented, tested and merged** (`fd7c72b9`): once the catalogue is on Unlimited, switching back is refused (`409 CATALOGUE_ONE_WAY`), and no voucher can be made for an earlier plan, an old custom bundle or an old-style custom bundle (`409 PLAN_ARCHIVED`). Custom Unlimited gifts still work, and checkout already refused archived plans. The rollout guide now has the owner's switch-on snippet and no catalogue rollback.
   - **Deployed:** the production API has served `fd7c72b9` or later since 28 Nov.
-  - **Not yet:** switched on. Production still sells the earlier catalogue (13 plans, 5 of them old custom bundles) until the owner runs the switch in `unlimited-rollout.md`.
+  - **Deployed:** live since 20:04 UTC (`31aba883`); `npm run check:deployment` with that release passed, and the portal and Admin serve v2 even with saved v1 cookies.
+  - **Switched on in production** by the owner on 28 Nov at 22:28 UTC (`200`, `mode: unlimited`). `/api/plans` then listed exactly the 20 Unlimited offers at the owner's prices and none of the 13 earlier plans.
+  - **Open:** Home WISP Unlimited (50,000 XAF) is listed, but `NDAHI_HOME_ENABLED` is off, so checkout refuses it (`409 HOME_WISP_UNAVAILABLE`) before any payment. Owner to decide: unpublish it in Admin → Bundles until Home is on, or leave it.
+  - **Not yet:** an Unlimited bundle bought and connected on a real phone; the sharing rules kept on the router (#335).
