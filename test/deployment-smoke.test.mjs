@@ -72,3 +72,50 @@ test('deployment retries a service that is still restarting, never a wrong answe
   await assert.rejects(checkDeployment({ ...unavailable, retryDelayMs: 0 }), /expected HTTP 200, received 500/);
   assert.equal(wrong, 1, 'an error answer is reported at once');
 });
+
+// #319: a deploy Render reports as live, while the old release still serves.
+test('deployment waits until every service serves this release, then checks it', async t => {
+  const { expectedRevisions } = await import('../scripts/check-deployment.mjs');
+  const options = await fixture(t), revisions = await expectedRevisions();
+  // The local servers serve this checkout: the wait ends at once and the checks run.
+  const passed = await checkDeployment({ ...options, expectedRelease: { revisions }, releasePollMs: 0 });
+  assert.deepEqual([passed.length, passed[0]], [6, 'Every service serves this release']);
+
+  // An old customer release for two polls, then this one.
+  let polls = 0;
+  const switching = { ...options, request: async (url, init) => {
+    if (url === `${options.customerUrl}/version.json` && ++polls <= 2) return Response.json({ revision: 'old-release' });
+    return options.request(url, init);
+  } };
+  assert.equal((await checkDeployment({ ...switching, expectedRelease: { revisions }, releasePollMs: 0 })).length, 6);
+  assert.equal(polls, 3);
+
+  // Never switching: fails with what is served and what was expected.
+  const stuck = { ...options, request: async (url, init) => url === `${options.adminUrl}/version.json` ? Response.json({ revision: 'old-admin' }) : options.request(url, init) };
+  await assert.rejects(checkDeployment({ ...stuck, expectedRelease: { revisions }, releaseWaitMs: 30, releasePollMs: 5 }),
+    new RegExp(`Not serving this release after 0 s: admin serves old-admin, expected ${revisions.admin.join(' or ')}`));
+});
+
+test('deployment checks the API commit once the API reports one', async t => {
+  const release = (value) => ({ '/api/health': () => Response.json({ status: 'ready', database: 'postgresql', ...(value ? { release: value } : {}) }) });
+  const options = await fixture(t, release('45cfe2414a1b'));
+  assert.equal((await checkDeployment({ ...options, expectedRelease: { commit: '45cfe2414a1b2c3d' }, releasePollMs: 0 })).length, 6);
+  const old = await fixture(t, release('240a8e63aaaa'));
+  await assert.rejects(checkDeployment({ ...old, expectedRelease: { commit: '45cfe2414a1b' }, releaseWaitMs: 0 }), /api serves 240a8e63aaaa, expected 45cfe2414a1b/);
+  // An API from before the field existed isn't held back by it.
+  const before = await fixture(t, release(null));
+  assert.equal((await checkDeployment({ ...before, expectedRelease: { commit: '45cfe2414a1b' }, releasePollMs: 0 })).length, 6);
+});
+
+test('the API health names the commit Render deployed, and nothing else', async t => {
+  const { createServer, createStore } = await import('../server.mjs');
+  const health = async (env) => {
+    const app = createServer({ store: createStore({ persistent: false }), validateConfig: false, env: { NODE_ENV: 'test', BILLING_WORKER_ENABLED: 'false', NETWORK_QUEUE_ENABLED: 'false', BOOTSTRAP_MODE: 'false', LOG_LEVEL: 'silent', ...env } });
+    await new Promise(resolve => app.listen(0, '127.0.0.1', resolve));
+    t.after(() => new Promise(resolve => { app.closeAllConnections(); app.close(resolve); }));
+    return (await fetch(`http://127.0.0.1:${app.address().port}/api/health`)).json();
+  };
+  assert.equal((await health({ RENDER_GIT_COMMIT: '45cfe2414a1b2c3d4e5f60718293a4b5c6d7e8f9' })).release, '45cfe2414a1b2c3d4e5f60718293a4b5c6d7e8f9');
+  assert.equal('release' in (await health({})), false);
+  assert.equal('release' in (await health({ RENDER_GIT_COMMIT: 'not a commit <script>' })), false);
+});

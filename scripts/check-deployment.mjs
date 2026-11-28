@@ -1,7 +1,25 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createAssetCatalog } from '../lib/static-assets.mjs';
 
-export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', apiUrl, allowBootstrap = false, expectedProvider = 'mesomb', expectAuthenticatorRetired = false, extended = Boolean(storeUrl), request = fetch, attempts = 4, retryDelayMs = 5000 }) {
+// The release each static service should serve, computed from this checkout the
+// way the static server computes it (#319): a service's /version.json names the
+// revision of the app it serves (v1 or v2; with or without performance metrics).
+export async function expectedRevisions(root = process.cwd()) {
+  const apps = { customer: ['customer-app', 'customer-app-v2'], admin: ['admin-app', 'admin-app-v2'], store: ['store-app'] }, revisions = {};
+  for (const [kind, folders] of Object.entries(apps)) {
+    const found = new Set();
+    for (const folder of folders) for (const telemetry of [false, true]) found.add((await createAssetCatalog(join(root, folder), { telemetry })).revision);
+    revisions[kind] = [...found];
+  }
+  return revisions;
+}
+// The v2 choice cookie for each app (lib/ui-variant.mjs), so a check sees the redesign.
+const VARIANT_COOKIES = { customer: 'ndahi_portal_ui=v2', admin: 'ndahi_admin_ui=v2' };
+
+export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', apiUrl, allowBootstrap = false, expectedProvider = 'mesomb', expectAuthenticatorRetired = false, extended = Boolean(storeUrl), request = fetch, attempts = 4, retryDelayMs = 5000,
+  expectedRelease = null, releaseWaitMs = 900000, releasePollMs = 15000 }) {
   const rawUrls = storeUrl ? [customerUrl, adminUrl, apiUrl, storeUrl] : [customerUrl, adminUrl, apiUrl];
   const bases = rawUrls.map(value => {
     const url = new URL(value);
@@ -33,6 +51,30 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
       return response;
     }
   };
+  // A deploy reported as live may not be serving yet, or at all (#319): first
+  // wait, within a bound, until every service serves this release, so the checks
+  // below test it. `expectedRelease`: { revisions: { customer, admin, store }, commit }.
+  if (expectedRelease) {
+    const deadline = Date.now() + releaseWaitMs, targets = [[customer, 'customer'], [admin, 'admin'], ...(store ? [[store, 'store']] : [])];
+    for (;;) {
+      const behind = [];
+      for (const [base, kind] of targets) {
+        const want = expectedRelease.revisions?.[kind];
+        if (!want?.length) continue;
+        const { revision } = await (await get(base, '/version.json', 200, VARIANT_COOKIES[kind] ? { cookie: VARIANT_COOKIES[kind] } : {})).json();
+        if (!want.includes(revision)) behind.push(`${kind} serves ${revision || 'no revision'}, expected ${want.join(' or ')}`);
+      }
+      if (expectedRelease.commit) {
+        // The API names its commit once deployed with it (RENDER_GIT_COMMIT); an API without the field is not checked.
+        const { release } = await (await get(api, '/api/health')).json();
+        if (release && !String(expectedRelease.commit).startsWith(release) && !release.startsWith(String(expectedRelease.commit))) behind.push(`api serves ${release}, expected ${expectedRelease.commit}`);
+      }
+      if (!behind.length) break;
+      if (Date.now() >= deadline) assert.fail(`Not serving this release after ${Math.round(releaseWaitMs / 1000)} s: ${behind.join('; ')}`);
+      await new Promise(resolve => setTimeout(resolve, releasePollMs));
+    }
+    passed.push('Every service serves this release');
+  }
   const health = await (await get(api, '/api/health')).json();
   assert.ok(health.status === 'ready' || (allowBootstrap && health.status === 'bootstrap'), 'API must be ready; bootstrap requires explicit opt-in');
   assert.ok(['postgresql', 'ready'].includes(health.database), 'Deployment requires healthy PostgreSQL');
@@ -117,6 +159,9 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
+    // After a deploy (SMOKE_EXPECT_RELEASE=true), the checked-out commit is the release to wait for.
+    const expectedRelease = process.env.SMOKE_EXPECT_RELEASE === 'true'
+      ? { revisions: await expectedRevisions(), commit: process.env.SMOKE_EXPECTED_COMMIT || '' } : null;
     const checks = await checkDeployment({
       customerUrl: process.env.CUSTOMER_APP_URL || 'https://portal.ndahiconnect.net',
       adminUrl: process.env.ADMIN_APP_URL || 'https://admin.ndahiconnect.net',
@@ -125,6 +170,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowBootstrap: process.env.SMOKE_ALLOW_BOOTSTRAP === 'true',
       expectAuthenticatorRetired: process.env.SMOKE_EXPECT_AUTHENTICATOR_RETIRED === 'true',
       expectedProvider: process.env.SMOKE_PAYMENT_PROVIDER || 'mesomb',
+      expectedRelease,
+      ...(Number(process.env.SMOKE_RELEASE_WAIT_MS) > 0 ? { releaseWaitMs: Number(process.env.SMOKE_RELEASE_WAIT_MS) } : {}),
     });
     for (const check of checks) console.log(`PASS ${check}`);
   } catch (error) {

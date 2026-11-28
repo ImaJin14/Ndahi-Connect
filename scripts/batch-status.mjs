@@ -105,6 +105,15 @@ function repoSlug() {
   return url.replace(/^.*github\.com[:/]/, "").replace(/\.git$/, "");
 }
 
+// GitHub refusing for its rate limit (403 or 429). The tracker is a report: a run
+// that can't read GitHub skips, and the next one (hourly at the latest) catches
+// up. It must not fail, because render.yaml deploys a commit only once all of its
+// checks pass (autoDeployTrigger: checksPass), so a failed report kept merged
+// commits out of production (#319, 28 Nov; cancelled runs did the same, #454).
+export class RateLimited extends Error {}
+export const rateLimited = (status, text = "", remaining = null) =>
+  (status === 403 || status === 429) && (String(remaining) === "0" || /rate limit/i.test(String(text)));
+
 async function api(route, { method = "GET", body } = {}) {
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (token && process.env.GITHUB_ACTIONS) {
@@ -112,7 +121,11 @@ async function api(route, { method = "GET", body } = {}) {
       method, body: body && JSON.stringify(body),
       headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "content-type": "application/json", "x-github-api-version": "2022-11-28" }
     });
-    if (!res.ok) throw new Error(`${method} ${route}: ${res.status} ${await res.text()}`);
+    if (!res.ok) {
+      const text = await res.text();
+      if (rateLimited(res.status, text, res.headers.get("x-ratelimit-remaining"))) throw new RateLimited(`${method} ${route}: ${res.status} rate limited`);
+      throw new Error(`${method} ${route}: ${res.status} ${text}`);
+    }
     return res.json();
   }
   const args = ["api", "-X", method, route];
@@ -205,6 +218,7 @@ export function render(plan, rows, today = new Date()) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
   const plan = JSON.parse(readFileSync(PLAN_FILE, "utf8"));
   const repo = repoSlug();
   const rows = await collect(plan, repo);
@@ -221,4 +235,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
   }
   if (process.argv.includes("--strict") && summary.early.length) process.exit(1);
+  } catch (error) {
+    if (!(error instanceof RateLimited)) throw error;
+    console.log(`::warning::Skipped: ${error.message}. The next Merge batches run updates the tracking issue.`);
+  }
 }
