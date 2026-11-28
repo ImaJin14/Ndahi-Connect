@@ -616,6 +616,16 @@
   },
   {
    "batch": 25,
+   "name": "Network: Personal Unlimited policy check",
+   "items": [
+    {
+     "issue": 580,
+     "title": "fix(network): Personal Unlimited vouchers always show \"Session policy outdated\" and are re-synced every 5 minutes"
+    }
+   ]
+  },
+  {
+   "batch": 26,
    "name": "Network: dual-WAN failover monitoring",
    "items": [
     {
@@ -625,7 +635,7 @@
    ]
   },
   {
-   "batch": 26,
+   "batch": 27,
    "name": "Owner tasks (no PR; done when the owner closes the issue)",
    "items": [
     {
