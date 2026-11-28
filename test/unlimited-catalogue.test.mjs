@@ -91,7 +91,7 @@ test("while the switch is legacy (the default), what is on sale is exactly as be
   assert.equal((await f.buy("weekly")).status, 201, "fixed-data still sells");
 });
 
-test("switched to unlimited: the 20 offers in order, fixed-data archived, unavailable combinations refused; switching back restores it", async (t) => {
+test("switched to unlimited: the 20 offers in order, fixed-data archived, unavailable combinations refused; the switch can't be undone", async (t) => {
   const f = await fixture(t);
   assert.equal((await f.call("/api/admin/catalogue/mode", { mode: "unlimited" }, "operator")).status, 403, "only the owner switches");
   const switched = await f.call("/api/admin/catalogue/mode", { mode: "unlimited" }, "owner");
@@ -113,11 +113,12 @@ test("switched to unlimited: the 20 offers in order, fixed-data archived, unavai
   const admin = await f.call("/api/admin/catalogue", null, "owner");
   assert.equal(admin.body.mode, "unlimited");
   assert.ok(admin.body.legacy.every((p) => p.status === "archived"));
-  // Rollback: the old catalogue is back exactly as it was.
-  await f.call("/api/admin/catalogue/mode", { mode: "legacy" }, "owner");
-  assert.deepEqual((await f.call("/api/plans")).body.plans.map((p) => p.id), catalogue(blank()).map((p) => p.id));
+  // One way (owner, 28 Nov 2026): the earlier plans stay archived for good.
+  const back = await f.call("/api/admin/catalogue/mode", { mode: "legacy" }, "owner");
+  assert.deepEqual([back.status, back.body.code], [409, "CATALOGUE_ONE_WAY"]);
+  assert.deepEqual((await f.call("/api/plans")).body.plans.map((p) => [p.id, p.price]), expected, "still the Unlimited catalogue");
   const audits = (await f.store.snapshot()).auditLogs.filter((a) => a.action === "catalogue.mode_changed");
-  assert.deepEqual(audits.map((a) => [a.meta.from, a.meta.to]).reverse(), [["legacy", "unlimited"], ["unlimited", "legacy"]]);
+  assert.deepEqual(audits.map((a) => [a.meta.from, a.meta.to]), [["legacy", "unlimited"]]);
 });
 
 test("admins create, edit, publish, unpublish and reorder; the change is on sale at once", async (t) => {
@@ -193,7 +194,8 @@ test("a legacy bundle is unaffected: seeding and switching leave every voucher, 
   const before = keep(await f.store.snapshot());
   await f.store.transaction((s) => seedCatalogue(s));
   await f.call("/api/admin/catalogue/mode", { mode: "unlimited" }, "owner");
-  await f.call("/api/admin/catalogue/mode", { mode: "legacy" }, "owner");
+  // The switch back is refused now (one way), and refusing it touches nothing either.
+  assert.equal((await f.call("/api/admin/catalogue/mode", { mode: "legacy" }, "owner")).status, 409);
   assert.equal(keep(await f.store.snapshot()), before);
 });
 
