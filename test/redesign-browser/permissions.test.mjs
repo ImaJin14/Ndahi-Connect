@@ -7,8 +7,10 @@ import { createStaticServer } from "../../static-server.mjs";
 import { hashSecret } from "../../lib/security.mjs";
 
 const roles = ["owner", "operator", "auditor", "reseller"];
+// v1 comes only from the server's own default (owner, 28 Nov: visitors can't
+// switch back), so the frozen v1 runs on its own admin server.
 const variants = [
-  { name: "v1", query: "ui=old" },
+  { name: "v1", query: "" },
   { name: "v2", query: "ui=new" },
 ];
 const listen = (server) => new Promise((resolve, reject) => {
@@ -34,10 +36,11 @@ const restrictedRequest = (url) => {
 
 test("admin role permissions stay scoped at phone and desktop sizes on both UI variants", async (t) => {
   const secret = "redesign-permissions-secret";
-  let apiServer, staticServer, browser;
+  let apiServer, staticServer, v1StaticServer, browser;
   t.after(async () => {
     await browser?.close();
     if (staticServer) await close(staticServer);
+    if (v1StaticServer) await close(v1StaticServer);
     if (apiServer) await close(apiServer);
   });
   const store = createStore({ persistent: false });
@@ -74,7 +77,12 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
     env: { NODE_ENV: "test", UI_V2_PERCENT: "0" },
   });
   await listen(staticServer);
-  const admin = `http://127.0.0.1:${staticServer.address().port}`;
+  v1StaticServer = createStaticServer("admin", {
+    apiUrl: `http://127.0.0.1:${apiPort}`,
+    env: { NODE_ENV: "test", UI_V2_PERCENT: "0", ADMIN_UI_DEFAULT: "v1" },
+  });
+  await listen(v1StaticServer);
+  const admin = `http://127.0.0.1:${staticServer.address().port}`, adminV1 = `http://127.0.0.1:${v1StaticServer.address().port}`, staticAdmin = admin;
   apiServer = createServer({
     store,
     validateConfig: false,
@@ -83,7 +91,7 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
       ADMIN_SESSION_SECRET: secret,
       SESSION_COOKIE_SECURE: "false",
       ADMIN_APP_URL: admin,
-      ALLOWED_ADMIN_ORIGINS: admin,
+      ALLOWED_ADMIN_ORIGINS: `${admin},${adminV1}`,
       PAYMENT_MODE: "mock",
       EMAIL_MODE: "mock",
       MIKROTIK_MODE: "mock",
@@ -122,11 +130,11 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
         assert.equal((await context.cookies()).some((cookie) => cookie.name === "ndahi_admin_ui"), false, "computed defaults are not saved as preferences");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         await page.screenshot({ path: `${screenshots}/${legacy ? "legacy" : "fresh"}-${width}.png`, fullPage: true });
+        // ?ui=old no longer switches back (owner, 28 Nov): the page stays on the new design.
         await page.goto(`${admin}/login?ui=old`);
-        await page.getByLabel("Username", { exact: true }).waitFor();
-        assert.notEqual(await page.locator("html").getAttribute("data-ui-variant"), "v2");
-        await page.reload();
-        assert.notEqual(await page.locator("html").getAttribute("data-ui-variant"), "v2", "deliberate old view survives reload");
+        await page.getByLabel("Email", { exact: true }).waitFor();
+        assert.equal(await page.locator("html").getAttribute("data-ui-variant"), "v2");
+        assert.equal(new URL(page.url()).search, "", "the parameter is tidied away");
         await page.goto(`${admin}/login?ui=new`);
         await page.getByLabel("Email", { exact: true }).waitFor();
         assert.equal(await page.locator("html").getAttribute("data-ui-variant"), "v2");
@@ -138,6 +146,7 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
     }
   }
   for (const variant of variants) {
+    const admin = variant.name === "v1" ? adminV1 : staticAdmin;
     for (const role of roles) {
       for (const width of [390, 1280]) {
         console.info(`Checking ${variant.name}/${role}/${width}`);

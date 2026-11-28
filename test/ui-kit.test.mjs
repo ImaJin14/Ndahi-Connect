@@ -180,7 +180,12 @@ test("the static server serves the kit to v2 only and versions its files", async
   const base = `http://127.0.0.1:${server.address().port}`;
   const get = (path, cookie) => fetch(base + path, { redirect: "manual", headers: cookie ? { cookie } : {} });
 
-  assert.equal((await get("/ui-kit.html", "ndahi_portal_ui=v1")).status, 404, "v1 visitors have no kit page");
+  // v1 comes only from the server's own default now (owner, 28 Nov); a v1 server has no kit page.
+  const v1Server = createStaticServer("customer", { apiUrl: "https://api.test", env: { CUSTOMER_UI_DEFAULT: "v1" } });
+  await new Promise((resolve) => v1Server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => v1Server.close(resolve)));
+  assert.equal((await fetch(`http://127.0.0.1:${v1Server.address().port}/ui-kit.html`, { redirect: "manual", headers: { cookie: "ndahi_ui=v1" } })).status, 404, "v1 visitors have no kit page");
+  assert.equal((await get("/ui-kit.html", "ndahi_portal_ui=v1")).status, 200, "a saved v1 choice no longer keeps anyone on v1");
   assert.equal((await get("/ui-kit.html")).status, 200, "v2 is the default");
   const response = await get("/ui-kit.html", "ndahi_ui=v2");
   assert.equal(response.status, 200);
