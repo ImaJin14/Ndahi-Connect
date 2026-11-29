@@ -179,7 +179,7 @@ portal repeatedly cannot repair an installed redirect that drops MAC/IP.
    node scripts/prepare-hotspot-pages.mjs https://portal.ndahiconnect.net /tmp/ndahi-hotspot
    ```
 
-   The pages carry MAC/IP hints into onboarding. Those hints are checked against
+   The pages carry MAC/IP hints into the Wi-Fi start page (`/hotspot`) and on to whichever choice the customer makes. Those hints are checked against
    live router records. With browser storage blocked, keep them in the sign-in
    URL or reopen Wi-Fi sign-in when requested; the shared public IP identifies
    the coverage network and cannot identify an individual device.

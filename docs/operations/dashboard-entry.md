@@ -20,7 +20,9 @@ query parameters alone cannot authorize Wi-Fi. Unknown/unavailable evidence
 keeps account access on Dashboard; confirmed expired/exhausted bundles show
 Bundles unless a necessary payment/settings destination was requested.
 
-Existing onboarding stays intact: the public root remains the package catalogue;
+Existing onboarding stays intact: the public root opens the Wi-Fi start page
+(`/hotspot`, four choices; owner, 29 Nov), and "I'm new — buy a bundle" opens the
+package catalogue;
 checkout recovery and payment confirmation still exchange the request-bound PIN
 setup/login handoff. They are not bypassed by a redirect. The existing onboarding
 completion passes through the normalized hotspot entry when configured; an

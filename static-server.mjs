@@ -118,7 +118,12 @@ export function createStaticServer(
       return res.end(`window.NDAHI_CONFIG=${JSON.stringify({ apiUrl, portalUrl, app: kind, supportEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail) ? supportEmail : "", supportPhone: /^\+?[0-9 ()-]{6,24}$/.test(supportPhone) ? supportPhone : "", ...(hotspotOrigin ? { hotspotLoginUrl } : {}) })}`);
     }
     if (kind !== "store" && (url.pathname === "/" || url.pathname === "/index.html")) {
-      res.writeHead(302, { ...headers, location: kind === "customer" ? "/onboarding.html" : "/login", "cache-control": "no-store" });
+      // Customers start on the Wi-Fi start page with its four choices (canvas:
+      // PhoneHotspot, the first board of ConnectFlow; owner, 29 Nov). Its query
+      // (the router's mac and address) goes along. The frozen v1 pages have no
+      // start page and keep Buy a bundle.
+      const start = variant === "v2" ? "/hotspot" + url.search : "/onboarding.html";
+      res.writeHead(302, { ...headers, location: kind === "customer" ? start : "/login", "cache-control": "no-store" });
       return res.end();
     }
     let path = kind === "store" && url.pathname === "/" ? "/index.html" : url.pathname;
