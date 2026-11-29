@@ -128,7 +128,10 @@ test("fresh PIN can remove a passkey and failed commits never claim successful e
   const f = await fixture(t);
   assert.equal((await f.call("/api/account/passkeys/remove", { passkeyId: f.key.record.id })).status, 401); f.advance(2);
   const transaction = f.store.transaction.bind(f.store); let fail = true;
-  f.store.transaction = (fn, options) => transaction(async (s) => { const result = await fn(s); if (fail) { fail = false; throw Error("Synthetic passkey commit rollback"); } return result; }, options);
+  // The first transaction fails every time its callback runs: the store may run a callback more than once
+  // (a retry, or the comparison with the whole state), so "once" is counted in transactions.
+  f.store.transaction = (fn, options) => { if (!fail) return transaction(fn, options); fail = false;
+    return transaction(async (s) => { await fn(s); throw Error("Synthetic passkey commit rollback"); }, options); };
   const rolledBack = await f.call("/api/account/passkeys/remove", { passkeyId: f.key.record.id, pin: "2468" }); assert.ok(rolledBack.status >= 400); assert.notEqual(rolledBack.body.removed, true);
   assert.equal((await f.store.snapshot()).customers[0].passkeys.length, 1);
   const result = await f.call("/api/account/passkeys/remove", { passkeyId: f.key.record.id, pin: "2468" }); assert.equal(result.status, 200); assert.equal((await f.store.snapshot()).customers[0].passkeys.length, 0);

@@ -91,6 +91,8 @@ const fixtures = {
     { id: "pay-receipt-sent", status: "paid", confirmedAt: "2030-01-01T00:00:00Z", receiptEmail: { status: "sent" } },
     { id: "pay-receipt-cancelled", status: "refund-pending", receiptEmail: { status: "cancelled" } },
     { id: "pay-confirmed-null", status: "unknown", confirmedAt: null },
+    { id: "pay-refund-null", status: "paid", refund: null, receiptEmail: { status: "sent" } },
+    { id: "pay-refund-false", status: "paid", refund: false, receiptEmail: { status: "sent" } },
   ],
   customers: [
     { id: "cus-plain", phone: "650000001" },
@@ -129,11 +131,15 @@ const fixtures = {
     { id: "vou-issue", networkReconciliation: { checkedAt: "2030-01-01T00:00:00Z", issue: "missing_on_router" }, customerId: "c" },
     { id: "vou-issue-resolved", networkReconciliation: { checkedAt: "2030-01-01T00:00:00Z", issue: null }, customerId: "c" },
   ],
+  // Values a refund or a replay count could hold: only JavaScript's truthy ones count.
+  routerCommands: [{ id: "cmd-dead", status: "dead_letter" }, { id: "cmd-resolved", status: "resolved" }, { id: "cmd-replayed", status: "queued", replays: 2 },
+    { id: "cmd-done", status: "processed" }, { id: "cmd-never-replayed", status: "processed", replays: 0 }, { id: "cmd-null", status: "retry", replays: null },
+    { id: "cmd-blank", status: "queued", replays: "" }, { id: "cmd-flag", status: "queued", replays: true }],
   securityAlerts: [{ id: "sec-pending", status: "pending" }, { id: "sec-sent", status: "sent" }, { id: "sec-skipped", status: "skipped" },
     { id: "sec-none" }, { id: "sec-sending", status: "sending" }],
 };
 const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers",
-  reconciliationIssue: "vouchers", securityAlertOpen: "securityAlerts" };
+  reconciliationIssue: "vouchers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands" };
 
 test("every named filter has fixtures and the in-memory store follows its test", async () => {
   assert.deepEqual(Object.keys(filterCollections).sort(), Object.keys(predicates).sort());
@@ -165,6 +171,7 @@ test("on PostgreSQL every named filter selects exactly what its test accepts", {
       s.customers = structuredClone(fixtures.customers);
       s.payments = fixtures.payments.map((p) => ({ ...structuredClone(p), customerId: "c" }));
       s.vouchers = structuredClone(fixtures.vouchers);
+      s.routerCommands = structuredClone(fixtures.routerCommands);
       s.securityAlerts = structuredClone(fixtures.securityAlerts);
     });
     for (const [name, key] of Object.entries(filterCollections)) {

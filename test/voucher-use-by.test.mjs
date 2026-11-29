@@ -5,7 +5,8 @@
 // "Valid until … if not used" from it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createServer, createStore } from "../server.mjs";
+import http from "node:http";
+import { createHandler, createStore } from "../server.mjs";
 import { hashSecret } from "../lib/security.mjs";
 import { USE_BY_DAYS, expireUnusedCodes, pastUseBy } from "../lib/voucher-use-by.mjs";
 import { startWaitingBundle } from "../lib/device-slots.mjs";
@@ -23,7 +24,7 @@ async function start(t, now) {
     s.adminSessions.push({ userId: "staff-owner", role: "owner", tokenHash: hashSecret("token-owner", secret), csrfToken: "csrf-owner", expiresAt: "2099-01-01T00:00:00.000Z" });
     s.customers.push({ id: "c-amina", name: "Amina", phone: "670001245" });
   });
-  const server = createServer({ store, validateConfig: false, env, now: () => now.value });
+  const handler = createHandler({ store, validateConfig: false, env, now: () => now.value }), server = http.createServer(handler);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -34,7 +35,7 @@ async function start(t, now) {
     const r = await fetch(base + path, { method: "POST", headers, body: JSON.stringify(input) });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
-  return { store, post };
+  return { store, post, housekeeping: () => handler.housekeeping() };
 }
 
 test("a batch, a single voucher and an account's voucher get a 90-day use-by date; a reserved one keeps its claim window", async (t) => {
@@ -64,7 +65,9 @@ test("an unused code past its use-by date stops working; one made before the rul
   assert.equal(typeof (await f.store.snapshot()).vouchers.find((v) => v.id === late.id).expiredUnusedAt, "string");
   const old = await f.post("/api/vouchers/redeem", { phone: "670003333", code: "NC-R2DA-8AQN", deviceId: "d2" });
   assert.equal(old.status, 200, "a code made before the rule keeps working: " + JSON.stringify(old.body));
-  // Housekeeping (run with each request here) has expired the other one too.
+  // Housekeeping expires the other one too. A voucher code now tidies only the
+  // rows it loads (#283), so this is the 30-second worker's pass, not the request.
+  await f.housekeeping();
   const s = await f.store.snapshot();
   assert.equal(s.vouchers.find((v) => v.id === onTime.id).status, "expired");
   assert.deepEqual(expireUnusedCodes(s, now.value), [], "nothing left to expire");

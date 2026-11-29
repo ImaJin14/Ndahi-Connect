@@ -2,6 +2,10 @@
 // targeted reads on and off (STORE_TARGETED_READS), in one run.
 //
 //   BENCH_DATABASE_URL=postgres://… node scripts/benchmark-api-reads.mjs [--scales=100x3,300x8] [--modes=off,on] [--out=file.json]
+//     [--routes=all]       every signed-in page, PIN sign-in and voucher codes as well as the polled routes
+//     [--workers=off|text] skip the worker passes, or keep those whose name contains the text
+//     [--billing=off]      skip the billing pass (minutes long on the whole state)
+//     [--history=double]   then double the audit, event and security logs and time the routes again
 //
 // It works only inside its own new schema, which it drops at the end, so any
 // disposable or development database will do. Never point it at production: it
@@ -13,6 +17,7 @@ import http from "node:http";
 import { writeFile, readdir, readFile } from "node:fs/promises";
 import { randomUUID, createHash } from "node:crypto";
 import pg from "pg";
+import argon2 from "argon2";
 import { createHandler, blank } from "../server.mjs";
 import { createPostgresStore } from "../lib/postgres-store.mjs";
 import { hashSecret } from "../lib/security.mjs";
@@ -37,8 +42,9 @@ const env = (extra) => ({ NODE_ENV: "production", PAYMENT_MODE: "mock", EMAIL_MO
 const round = (x) => Math.round(x * 10) / 10;
 const stats = (values) => {
   const v = [...values].sort((a, b) => a - b), at = (q) => v[Math.min(v.length - 1, Math.floor(v.length * q))];
-  return { n: v.length, median: round(at(0.5)), p95: round(at(0.95)), max: round(v.at(-1)) };
+  return { n: v.length, median: round(at(0.5)), p95: round(at(0.95)), p99: round(at(0.99)), max: round(v.at(-1)) };
 };
+const PIN = "482916";
 
 // The mock router, reporting usage for every active bundle as the site's
 // router does each minute: a little more data each read, one device online.
@@ -97,7 +103,9 @@ async function serve(handler) {
     const response = await fetch(base + path, { method, headers: { ...(method === "POST" ? { "content-type": "application/json", origin: from } : {}),
       ...(cookie ? { cookie } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
     const text = await response.text();
-    return { status: response.status, ms: performance.now() - started, bytes: text.length };
+    // What the API reports it spent in the store (Server-Timing, #283).
+    const db = Number(/db;dur=([0-9.]+)/.exec(response.headers.get("server-timing") || "")?.[1]);
+    return { status: response.status, ms: performance.now() - started, bytes: text.length, db: Number.isFinite(db) ? db : null };
   };
 }
 
@@ -121,7 +129,8 @@ try {
   const confirmed = await store.snapshot(), voucher = confirmed.vouchers[0];
   await setup("POST", "/api/vouchers/redeem", { body: { phone: "670000001", deviceId: "template", code: voucher.code } });
   const t = await store.snapshot();
-  const shapes = { customer: t.customers[0], payment: t.payments[0], voucher: t.vouchers[0], session: t.sessions[0] };
+  const shapes = { customer: t.customers[0], payment: t.payments[0], voucher: t.vouchers[0], session: t.sessions[0],
+    pinHash: await argon2.hash(PIN, { type: argon2.argon2id }) };
 
   const results = [];
   for (const [customers, perCustomer] of scales) {
@@ -152,20 +161,29 @@ try {
         ["GET /api/account/store/context", "GET", "/api/account/store/context", { cookie }],
         ["GET /api/purchase/access", "GET", "/api/purchase/access", { cookie }],
         ["GET /api/store/catalogue", "GET", "/api/store/catalogue", {}],
+        // Each call a different customer or code, so no limit is reached. PIN
+        // sign-in includes the PIN hash check, which is fixed work by design.
+        ["POST /api/account/login/pin (PIN sign-in)", "POST", "/api/account/login/pin", () => ({ body: { phone: fixture.next("idle"), pin: PIN } })],
+        ["POST /api/vouchers/redeem (voucher code)", "POST", "/api/vouchers/redeem", () => ({ body: { phone: fixture.next("idle"), code: fixture.next("code"), deviceId: `bench-${randomUUID()}` } })],
       ] : []),
     ];
     const n = size.payments > 20000 ? 6 : size.payments > 5000 ? 10 : 20;
     const row = { customers, perCustomer, payments: size.payments, vouchers: size.vouchers, events: size.events, databaseMB: round(Number(size.bytes) / 1e6), routes: {} };
-    for (const [name, method, path, options] of routes) {
-      progress(name);
-      row.routes[name] = {};
-      for (const mode of modes) {
-        await call[mode](method, path, options);
-        const times = [];
-        let status;
-        for (let i = 0; i < n; i++) { const r = await call[mode](method, path, options); times.push(r.ms); status = r.status; }
-        row.routes[name][mode] = { status, ...stats(times) };
-      }
+    // One route in one mode: a warm-up call, then `count` timed calls.
+    async function time(mode, [, method, path, options], count) {
+      const each = () => (typeof options === "function" ? options() : options);
+      await call[mode](method, path, each());
+      const times = [], store = [];
+      let status;
+      for (let i = 0; i < count; i++) { const r = await call[mode](method, path, each()); times.push(r.ms); if (r.db !== null) store.push(r.db); status = r.status; }
+      return { status, ...stats(times), ...(store.length ? { storeP95: stats(store).p95 } : {}) };
+    }
+    for (const route of routes) {
+      progress(route[0]);
+      row.routes[route[0]] = {};
+      // The whole state takes over a second a call at the large scales; the targeted path can afford more
+      // samples (the gift check allows only so many tries, so it keeps the smaller count).
+      for (const mode of modes) row.routes[route[0]][mode] = await time(mode, route, mode === "on" && !/gift/.test(route[0]) ? Math.max(n, 30) : Math.min(n, 12));
     }
     // 16 different signed-in customers polling Home at the same moment.
     row.concurrent = {};
@@ -174,9 +192,21 @@ try {
       const each = await Promise.all(fixture.sessions.slice(0, 16).map((s) => call[mode]("GET", "/api/account/bundle-status", { cookie: `customer_session=${s.token}` })));
       row.concurrent[mode] = { wallMs: round(performance.now() - started), ...stats(each.map((r) => r.ms)) };
     }
+    // What Home asks for when it opens: the dashboard and security together,
+    // then notifications and Wi-Fi devices. All four at once, as the wall time
+    // one request for everything would have to beat (#283's Home bootstrap).
+    row.home = {};
+    if (arg("routes") === "all") for (const mode of modes) {
+      const paths = ["/api/account/dashboard", "/api/account/security", "/api/account/notifications", "/api/account/wifi-devices"], walls = [], slowest = [];
+      for (let i = 0; i < (mode === "on" ? 20 : 3); i++) {
+        const started = performance.now(), each = await Promise.all(paths.map((path) => call[mode]("GET", path, { cookie })));
+        walls.push(performance.now() - started); slowest.push(Math.max(...each.map((r) => r.ms)));
+      }
+      row.home[mode] = { "four at once, wall p50": stats(walls).median, "wall p95": stats(walls).p95, "slowest single p50": stats(slowest).median };
+    }
     // One billing worker pass: up to 25 payments whose receipt email is not sent.
     row.billingRun = {};
-    for (const mode of modes) {
+    for (const mode of arg("billing", "on") === "off" ? [] : modes) {
       const before = store.stats.committed, started = performance.now();
       await handlers[mode].billing.run();
       row.billingRun[mode] = { ms: round(performance.now() - started), transactions: store.stats.committed - before };
@@ -197,12 +227,32 @@ try {
         }
       }
     }
+    // Request time must not grow with history (#283): the audit, event and
+    // security logs twice as long, and the same routes on the targeted path again.
+    if (arg("history") === "double" && modes.includes("on")) {
+      // Timed again just before, so both sides are equally warm.
+      const history = {};
+      for (const route of routes) if (!/gift/.test(route[0])) history[route[0]] = await time("on", route, 30);
+      progress("doubling the logs");
+      await pool.query(`INSERT INTO audit_logs (id, ordinal, payload) SELECT id || '-again', ordinal + 1000000, payload FROM audit_logs`);
+      await pool.query(`INSERT INTO events (kind, id, ordinal, payload) SELECT kind, id || '-again', ordinal + 1000000, payload FROM events WHERE kind IN ('application', 'security')`);
+      await pool.query("ANALYZE");
+      row.historyDoubled = {};
+      for (const route of routes) {
+        if (/gift/.test(route[0])) continue;
+        const again = await time("on", route, 30), before = history[route[0]];
+        row.historyDoubled[route[0]] = { "p50 before": before.median, "p50 doubled": again.median, "p95 before": before.p95, "p95 doubled": again.p95, "p95 change ms": round(again.p95 - before.p95) };
+      }
+    }
     results.push(row);
     console.log(`\n${customers} customers x ${perCustomer} bundles: ${size.payments} payments, ${size.events} event rows, ${row.databaseMB} MB`);
     console.table(Object.fromEntries(Object.entries(row.routes).map(([name, v]) => [name,
-      Object.fromEntries(modes.flatMap((mode) => [[`${mode} median`, v[mode].median], [`${mode} p95`, v[mode].p95], [`${mode} status`, v[mode].status]]))])));
+      Object.fromEntries(modes.flatMap((mode) => [[`${mode} p50`, v[mode].median], [`${mode} p95`, v[mode].p95], [`${mode} p99`, v[mode].p99],
+        ...(mode === "on" && v[mode].storeP95 !== undefined ? [["on store p95", v[mode].storeP95]] : []), [`${mode} status`, v[mode].status]]))])));
+    if (row.historyDoubled) console.table(row.historyDoubled);
+    if (Object.keys(row.home).length) console.table(row.home);
     console.table({ "16 concurrent Home polls (wall ms)": Object.fromEntries(modes.map((mode) => [mode, row.concurrent[mode].wallMs])),
-      "billing worker pass (ms)": Object.fromEntries(modes.map((mode) => [mode, row.billingRun[mode].ms])) });
+      ...(Object.keys(row.billingRun).length ? { "billing worker pass (ms)": Object.fromEntries(modes.map((mode) => [mode, row.billingRun[mode].ms])) } : {}) });
     if (workersWanted) console.table(row.workers);
   }
   const out = arg("out");
@@ -219,14 +269,18 @@ try {
 // a sixth are signed in. Shapes come from the real flow above.
 function build(shapes, count, perCustomer) {
   const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), state = {
-    customers: [], payments: [], vouchers: [], sessions: [], dashboardSessions: [], providerEvents: [], routerCommands: [], events: [] };
+    customers: [], payments: [], vouchers: [], sessions: [], dashboardSessions: [], providerEvents: [], routerCommands: [], events: [], securityEvents: [], auditLogs: [] };
   const sessions = [];
   const symbols = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   let seq = 1;
   const code = () => { let n = seq++, out = ""; for (let i = 0; i < 8; i++) { out = symbols[n % 31] + out; n = Math.floor(n / 31); } return `NC-${out.slice(0, 4)}-${out.slice(4)}`; };
+  // Customers with no bundle running, taken one per sign-in or voucher code.
+  const idle = [], codes = [];
   for (let i = 0; i < count; i++) {
     const customerId = randomUUID(), phone = String(650000000 + i);
-    state.customers.push({ ...structuredClone(shapes.customer), id: customerId, phone, name: `Customer ${i}`, email: `c${i}@example.test`, createdAt: iso(now - 864e5 * 30) });
+    state.customers.push({ ...structuredClone(shapes.customer), id: customerId, phone, name: `Customer ${i}`, email: `c${i}@example.test`, createdAt: iso(now - 864e5 * 30),
+      pinHash: shapes.pinHash, pinCreatedAt: iso(now - 864e5 * 30) });
+    if (i % 3 !== 0) idle.push(phone);
     for (let k = 0; k < perCustomer; k++) {
       const paymentId = randomUUID(), voucherId = randomUUID(), active = k === 0 && i % 3 === 0;
       const created = now - (active ? 36e5 : 864e5 * (8 + k * 8));
@@ -248,13 +302,25 @@ function build(shapes, count, perCustomer) {
     }
   }
   for (let i = 0; i < 500; i++) state.events.push({ id: randomUUID(), type: "voucher.activated", meta: {}, at: iso(now - i * 6e4) });
-  return { state, sessions };
+  // The security and audit logs at their caps (500 and 1,000 rows), as a site that has run for a while has them.
+  for (let i = 0; i < 500; i++) state.securityEvents.push({ id: randomUUID(), type: "customer.pin_login.succeeded", ip: "10.0.0.1", meta: { customerId: state.customers[i % count].id }, at: iso(now - i * 6e4) });
+  for (let i = 0; i < 1000; i++) state.auditLogs.push({ id: randomUUID(), action: "voucher.viewed", actor: "system", meta: {}, at: iso(now - i * 6e4) });
+  // Unused codes for the voucher-code route.
+  for (let i = 0; i < 200; i++) {
+    const unused = code();
+    codes.push(unused);
+    state.vouchers.push({ id: randomUUID(), code: unused, planId: "weekly", status: "available", quotaBytes: 5e9, usedBytes: 0, deviceLimit: 1, validityHours: 168 });
+  }
+  let fresh = 0;
+  const next = (kind) => (kind === "idle" ? idle[(fresh++ * 7) % idle.length] : kind === "code" ? codes.pop() : String(660000000 + fresh++));
+  return { state, sessions, next };
 }
 
 async function load(pool, state) {
   await pool.query("TRUNCATE network_sessions, dashboard_sessions, admin_sessions, challenges, vouchers, payments, events, audit_logs, bundles, admin_users, customers, app_settings");
   const tables = { customers: ["customers"], payments: ["payments"], vouchers: ["vouchers"], sessions: ["network_sessions"], dashboardSessions: ["dashboard_sessions"],
-    providerEvents: ["events", "provider"], routerCommands: ["events", "router_command"], events: ["events", "application"] };
+    providerEvents: ["events", "provider"], routerCommands: ["events", "router_command"], events: ["events", "application"], securityEvents: ["events", "security"],
+    auditLogs: ["audit_logs"] };
   for (const [key, [table, kind]] of Object.entries(tables)) {
     const rows = state[key].map((item, ordinal) => ({ id: String(item.id), ordinal, next: item }));
     for (let at = 0; at < rows.length; at += 4000) {

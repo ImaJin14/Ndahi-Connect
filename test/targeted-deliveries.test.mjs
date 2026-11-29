@@ -139,4 +139,25 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     await f.usage(); await f.fallback(); await f.activity();
     assert.deepEqual([f.mail.length, f.pushed.length], again);
   });
+
+  test(`${name}: an administrator with push on is notified from what their list shows, not from whole collections`, { skip }, async () => {
+    const store = await make(), f = services(store), device = { ...subscription, endpoint: "https://fcm.googleapis.com/fcm/send/owner-phone" };
+    await store.transaction((s) => {
+      s.adminUsers.push({ id: "staff-owner", username: "owner", displayName: "Owner", role: "owner", active: true }, { id: "staff-op", username: "operator", role: "operator", active: true });
+      s.notificationStates.push({ id: "preferences:admin:staff-owner", actor: "admin:staff-owner", pushEnabled: true, pushSince: at(-60), subscriptions: [device] });
+      // A payment to review and a command that failed for good, among payments and commands that are fine.
+      s.payments.push({ id: "pay-review", customerId: "c3", planId: "weekly", status: "paid", amount: 1500, currency: "XAF", fulfillmentStatus: "needs_review", createdAt: at(-30), updatedAt: at(-30) });
+      s.routerCommands.push({ id: "router:sync_voucher:v1", kind: "router_command", action: "sync_voucher", targetId: "v1", status: "dead_letter", attempts: 8, totalAttempts: 8, at: at(-50), lastAttemptAt: at(-40), deadLetteredAt: at(-40) },
+        { id: "router:sync_voucher:v2", kind: "router_command", action: "sync_voucher", targetId: "v2", status: "processed", attempts: 1, totalAttempts: 1, at: at(-50), processedAt: at(-45) });
+    });
+    const before = { ...store.stats }, sent = await f.activity();
+    assert.equal(sent.sent, 2, "the payment to review and the failed router work");
+    assert.deepEqual(f.pushed.map((p) => [p.endpoint, p.tag]).sort(), [[device.endpoint, "activity-admin-payment:pay-review"], [device.endpoint, "activity-network:sync_voucher"]]);
+    assert.ok(f.pushed.every((p) => p.body === "New administration activity. Open the admin app to review."));
+    assert.equal(store.stats.fullFallbacks, before.fullFallbacks, "both deliveries ran on the rows the list reads");
+    assert.equal(store.stats.targeted - before.targeted, 6);
+    assert.deepEqual(await f.activity(), { sent: 0 }, "sent once");
+    // The operator has push off: nothing is read or sent for them.
+    assert.equal(f.pushed.length, 2);
+  });
 }

@@ -1,12 +1,14 @@
 # API optimization plan
 
-Status, 18 November 2026: phase 1 is merged (#290, `f31cd8f`) and deployed to
-production; see [Production after phase 1](#production-after-phase-1). Phases 2–7
-are not started. The receipt-retry item from phase 3 is also deployed (#291).
-This plan supersedes the ordering in the unmerged
-`api-performance-rollout-plan-2026-11-14.md` draft and keeps its deployment-safety
-rules (one reviewable release at a time, a switch back to the old path, no
-outage).
+Status, 29 November 2026: phases 1–4 are done and deployed under
+[#283](https://github.com/ImaJin14/Ndahi-Connect/issues/283) (steps 1–5 and
+three follow-ups, PRs #573, #602–#604, #608, #612–#614 and the final one).
+The customer routes #283 names, the signed-in pages and every worker on a
+timer read only their own rows; see [#283 results](#283-results-29-november).
+Phase 5 (retiring whole-state housekeeping) and the rest of the write routes
+are not started; [What still reads everything](#what-still-reads-everything)
+lists them. The phase text below is kept as the plan it was, with "Done"
+notes where work landed.
 
 ## Why the API is slow
 
@@ -132,6 +134,19 @@ pages (dashboard, records, export, cash), which read everything by design.
   searches every open incident and command), the recovery that closes one, a
   read after the router's counters restarted (it writes the event log), and
   pairing, saved-device and single-switch commands.
+- Sign-in rate limit (29 November): the limiter in front of every sign-in and
+  voucher code ran its own whole-state transaction to count one address's
+  recent attempts. It loads that address's attempts only. Until then PIN
+  sign-in and voucher codes took as long as the whole state did (about 1.5 s
+  at 40,000 payments), whatever their own loads were.
+- Logs (29 November, #283 step 5): `log`, `sec` and `audit` put each entry
+  first and cut the log to its cap, so a request had to load the whole log
+  (up to 2,000 rows across the three) to add one entry. A log may now gain
+  entries in a transaction that loaded only some of it, or none
+  (`{ id: [] }`): they are placed before every existing entry. Sign-in,
+  voucher codes and the gift check load only the entries their limits count.
+  Such a transaction cannot trim the log, so housekeeping holds the three logs
+  every ten minutes and trims them, as every whole-state write still does.
 - Deliveries (29 November): an email or a push is three short transactions
   (claim, recheck, settle). Each now loads what its checks read (`load` on
   `deliverEmail` and `deliverNotification`): a bundle email its bundle,
@@ -140,9 +155,11 @@ pages (dashboard, records, export, cash), which read everything by design.
 - The notification workers ran every 15 seconds on a snapshot of sixteen whole
   collections. They now start from who could be sent anything: a settings row
   with push on, a usage alert waiting, a staff message in the last day, or
-  email chosen as the fallback. With nobody, a pass is one small read. Kept
-  wide on purpose: an administrator with push on (their list reads whole
-  collections) and the day after an outage notice (it goes to everyone it reached).
+  email chosen as the fallback. With nobody, a pass is one small read. An
+  administrator with push on is read from what their list shows (payments
+  under review or with a refund, router commands that failed, were replayed
+  or were resolved, open incidents). Kept wide on purpose: the day after an
+  outage notice (it goes to everyone it reached).
 - The email worker read every bundle whose email was not sent, on every pass,
   for good: a customer with no confirmed address never settles theirs. Its
   filters now leave those rows out until the customer has an address
@@ -179,6 +196,94 @@ The API runs on Render's starter plan and PostgreSQL on basic-256mb in
 Frankfurt. After phases 1–3, compare CPU and database load during a busy period
 before paying for larger plans. Confirm the API uses the database's internal
 connection.
+
+## #283 results (29 November)
+
+Local PostgreSQL 17, 1,000 customers × 40 bundles (40,000 payments, 190 MB),
+`scripts/benchmark-api-reads.mjs --scales=1000x40 --routes=all --history=double`.
+"Before" is the same code and data with `STORE_TARGETED_READS=false`, which is
+the whole-state path every one of these ran on before #283. Milliseconds of
+server time, p50 / p95 / p99.
+
+| Route | Before | After |
+| --- | ---: | ---: |
+| `GET /api/account/payments/:id/status` (checkout poll) | 6,534 / 6,726 / 6,726 | **7.3 / 8.8 / 8.8** |
+| `POST /api/vouchers/redeem` (voucher code) | 6,504 / 6,659 / 6,659 | **23.8 / 27.7 / 28.0** |
+| `GET /api/account/device-management` | 5,433 / 6,710 / 6,710 | **7.8 / 10.9 / 11.3** |
+| `GET /api/account/wifi-devices` | 4,921 / 6,350 / 6,350 | **8.0 / 10.0 / 10.5** |
+| `POST /api/account/login/pin` (PIN sign-in) | 2,968 / 3,051 / 3,051 | **58.8 / 62.2 / 64.1** |
+| `POST /api/account/gift/recipient` | 2,116 / 2,175 / 2,175 | **9.0 / 11.0 / 11.0** |
+| `GET /api/account/notifications` | 1,476 / 1,531 / 1,531 | **10.5 / 12.0 / 12.8** |
+| `GET /api/account/connectivity` | 1,421 / 1,618 / 1,618 | **6.2 / 7.3 / 9.4** |
+| `GET /api/plans` | 1,449 / 1,605 / 1,605 | **1.5 / 2.6 / 2.7** |
+| `GET /api/account/bundle-status` (Home poll) | 1,438 / 1,471 / 1,471 | **4.7 / 7.4 / 8.7** |
+| `GET /api/account/dashboard` | 1,425 / 1,440 / 1,440 | **11.2 / 13.8 / 14.0** |
+| `GET /api/account/security` | 1,394 / 1,470 / 1,470 | **5.1 / 5.9 / 6.2** |
+| `GET /api/account/push` | 1,455 / 1,468 / 1,468 | **1.8 / 2.6 / 7.2** |
+| `GET /api/account/rewards` (not changed) | 1,394 / 1,423 / 1,423 | 1,403 / 1,457 / 1,468 |
+| `GET /api/account/home` (Home router page, not changed) | 1,400 / 1,422 / 1,422 | 1,400 / 1,474 / 1,487 |
+
+- **Against the 30 ms p95 target:** met on session and Home (dashboard,
+  security, notifications, Wi-Fi devices), bundle status, voucher codes and
+  payment status. **PIN sign-in is 62 ms**, of which the store is 10 ms; the
+  rest is checking the PIN's argon2id hash, which is slow on purpose and runs
+  off the main thread. Making it faster would mean a weaker hash.
+- **History.** With the audit, event and security logs doubled, no targeted
+  route's p95 moved by more than 2 ms (dashboard 14.5 → 15.2, notifications
+  15.0 → 13.1, bundle status 6.5 → 5.9, sign-in 60.3 → 61.8, voucher code
+  31.7 → 31.4 in that run). Across scales, 300 payments to 40,000, the same
+  routes stay within a few milliseconds.
+- **Home's four requests at once** (dashboard, security, notifications, Wi-Fi
+  devices): 31 ms for all four, against 5,000 ms and more before. One combined
+  endpoint could save about 15 ms of that, so it was not built.
+- **Workers**, one pass and the longest pause every request waits through:
+
+| Worker | Before | After |
+| --- | ---: | ---: |
+| usage read: queue, claim, completion (every 60 s) | 6,540 ms / 573 ms | 147 ms / 31 ms |
+| usage alerts and notifications (every 15 s) | 731 ms / 110 ms | 1 ms / 0.2 ms |
+| transactional emails (every 30 s) | 527 ms / 310 ms | 6 ms / 0.9 ms |
+| housekeeping (every 30 s) | 1,417 ms / 417 ms | 25 ms / 0.8 ms |
+| router reconciliation | 5,168 ms / 909 ms | 111 ms / 11 ms |
+| billing (every 30 s) | 2,331 ms / 347 ms | 716 ms / 18 ms |
+| store worker, router queue, webhook replay, payment reconciliation | 1,370–3,527 ms / 351–419 ms | 3–20 ms / under 1 ms |
+
+The usage read's 31 ms is its own work (333 bundles' readings written back)
+and grows with bundles online, not with history. Billing's 716 ms is mostly
+waiting on the database for up to 25 payments; it pauses requests for 18 ms.
+
+**Decided (owner, 29 November: follow the recommendations):**
+- **No in-memory session cache** (#283 step 6). The session check is one
+  indexed read and part of every figure above; a cache would save about a
+  millisecond and could serve a session another instance had revoked.
+  `GET /api/plans` takes 2.6 ms, so the catalogue is not cached either.
+- **Payment start and webhooks keep answering after the work** (step 7).
+  Answering first would change what the provider and the portal are told (a
+  webhook that fails today is retried by the provider; a payment that cannot
+  start says why at once). The provider calls already run outside any lock
+  and off the main thread. Email and router commands were queued already.
+- **No Home bootstrap endpoint** (see the 31 ms above).
+- Compression and connection reuse are on in production: HTTP/2 through
+  Cloudflare with Brotli on the API and the portal's files, HTTP/3 offered,
+  and a second request reuses the connection (checked 29 November).
+
+### What still reads everything
+
+Each is a whole-state transaction when it runs; none is on a timer.
+
+- **Writes that change an account or take money:** payment start and
+  settlement (webhook, confirmation), refunds, profile, PIN, passkey and
+  email changes, device actions (disconnect, forget, replace, pairing),
+  rewards redemption, shop orders, and every admin action. Settlement was
+  left on the whole state on purpose: it is the path where a mistake costs money.
+- **Pages:** Rewards (it creates a referral code that must be unique across
+  all customers), the Home router page, voucher and receipt downloads, and the
+  admin overview pages (dashboard, records, export, cash), which read
+  everything by design.
+- **Router commands** for pairing, saved devices and single-device switching,
+  any command that fails, and the recovery that closes an incident.
+- **Housekeeping** still loads every active, unused and paused bundle every
+  30 seconds (phase 5).
 
 ## Checking a targeted load
 
