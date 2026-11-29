@@ -143,7 +143,9 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     await store.transaction((s) => { enqueueRouterCommand(s, { action: "sync_voucher", targetId: "v2" }, n.now); });
     const results = await Promise.all([n.processor.process(), n.processor.process()]);
     assert.deepEqual(n.calls, ["syncVoucher:v2"], "one router call");
-    assert.deepEqual(results.map((r) => (r.processed ? "processed" : r.skipped ? "skipped" : r.idle ? "idle" : "other")).sort(), ["processed", "skipped"]);
+    // The other worker finds it taken: after its read (it looks again) or before it (nothing due).
+    const outcomes = results.map((r) => (r.processed ? "processed" : r.skipped ? "skipped" : r.idle ? "idle" : "other")).sort();
+    assert.ok(["idle,processed", "processed,skipped"].includes(outcomes.join()), outcomes.join());
     const s = await store.snapshot();
     assert.equal(s.vouchers.find((v) => v.id === "v2").routerSyncStatus, "synchronized");
     assert.equal(s.vouchers.find((v) => v.id === "v2").approvalRequired, true, "the approval policy read from the network setup");
