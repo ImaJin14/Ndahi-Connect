@@ -63,6 +63,37 @@ const stores = {
 };
 
 for (const [name, { skip, make }] of Object.entries(stores)) {
+  // The capped logs (#283): log, sec and audit put each new entry first. A
+  // transaction that loaded none of a log, or only some entries, may still add
+  // entries; they go before every existing one and nothing else moves.
+  test(`${name}: a log gains entries without being loaded, newest first, and the rest is untouched`, { skip }, async () => {
+    const store = await make();
+    await store.transaction((s) => {
+      s.events = [{ id: "e2", type: "newer" }, { id: "e1", type: "older" }];
+      s.securityEvents = [{ id: "s3", type: "customer.pin.failed", meta: { phone: "650000001" } }, { id: "s2", type: "other" }, { id: "s1", type: "customer.pin.failed", meta: { phone: "650000002" } }];
+      s.auditLogs = [{ id: "a1", action: "kept" }];
+    });
+    const before = store.stats.fullFallbacks;
+    let counted;
+    await store.transaction((s) => {
+      // What the request helpers do: add at the front, then cut to the cap.
+      s.events.unshift({ id: "e3", type: "first write" }); s.events = s.events.slice(0, 500);
+      s.events.unshift({ id: "e4", type: "second write" }); s.events = s.events.slice(0, 500);
+      counted = s.securityEvents.filter((e) => e.type === "customer.pin.failed").map((e) => e.id);
+      s.securityEvents.unshift({ id: "s4", type: "customer.pin.failed", meta: { phone: "650000001" } }); s.securityEvents = s.securityEvents.slice(0, 500);
+      s.auditLogs.unshift({ id: "a2", action: "added" });
+    }, { load: [{ rows: { events: { id: [] }, securityEvents: { type: ["customer.pin.failed"] }, auditLogs: { id: [] } } }] });
+    assert.deepEqual(counted, ["s3", "s1"], "the entries its limit counts, in the log's order");
+    assert.equal(store.stats.fullFallbacks, before, "no rerun on the whole state");
+    const after = await store.snapshot();
+    assert.deepEqual(after.events.map((e) => e.id), ["e4", "e3", "e2", "e1"]);
+    assert.deepEqual(after.securityEvents.map((e) => e.id), ["s4", "s3", "s2", "s1"]);
+    assert.deepEqual(after.auditLogs.map((e) => e.id), ["a2", "a1"]);
+    // Any other partly loaded collection still reruns on the whole state when it gains a row.
+    await store.transaction((s) => { s.outages.unshift({ id: "o-new", status: "live" }); }, { load: [{ rows: { outages: { id: [] } } }] });
+    assert.equal(store.stats.fullFallbacks, before + 1);
+  });
+
   test(`${name}: a partial load never deletes or reorders what it didn't load`, { skip }, async () => {
     const store = await make(), before = store.stats.fullFallbacks;
     let seen;

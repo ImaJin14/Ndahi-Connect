@@ -48,6 +48,8 @@ test("PIN sign-in, a voucher code and the gift check run on their own rows", { s
       { id: "v-other", code: "NC-ZX9C-V2BN", planId: "weekly", status: "active", customerId: "c2", expiresAt: later, quotaBytes: 5e9, usedBytes: 0, deviceLimit: 1 });
     // History the requests must not need: other people's sessions and logs.
     for (let i = 0; i < 50; i++) s.events.push({ id: `e${i}`, type: "noise", meta: {}, at: now.toISOString() });
+    for (let i = 0; i < 50; i++) s.securityEvents.push({ id: `s${i}`, type: "noise", ip: "10.9.9.9", meta: { customerId: "c9" }, at: now.toISOString() });
+    for (let i = 0; i < 50; i++) s.auditLogs.push({ id: `a${i}`, action: "noise", actor: "system", meta: {}, at: now.toISOString() });
   });
   const server = await new Promise((resolve) => { const s = http.createServer(createHandler({ store, validateConfig: false, logger: silentLogger, env })); s.listen(0, "127.0.0.1", () => resolve(s)); });
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
@@ -86,6 +88,16 @@ test("PIN sign-in, a voucher code and the gift check run on their own rows", { s
 
   assert.equal(store.stats.fullFallbacks, fallbacks, "none needed the whole state");
   assert.ok(store.stats.targeted - targeted >= 6);
-  // The 50 log rows stayed (a partial load never deletes what it didn't load).
-  assert.equal((await store.snapshot()).events.filter((e) => e.type === "noise").length, 50);
+  // The logs were added to without being loaded (#283): the new entries are
+  // first, newest first, and every older entry is where it was.
+  s = await store.snapshot();
+  for (const key of ["events", "securityEvents", "auditLogs"]) {
+    const old = s[key].filter((e) => (e.type || e.action) === "noise").map((e) => e.id);
+    assert.deepEqual(old, Array.from({ length: 50 }, (_, i) => `${key[0]}${i}`), `${key}: the older entries, in order`);
+    assert.deepEqual(s[key].slice(-50).map((e) => e.id), old, `${key}: new entries all go before them`);
+  }
+  assert.ok(s.securityEvents.length > 50 && s.events.length > 50);
+  const added = s.securityEvents.slice(0, s.securityEvents.length - 50).map((e) => e.type);
+  assert.equal(added.at(-1), "customer.pin.failed", "the first thing that happened is the oldest of the new entries");
+  assert.equal(added[0], "gift.recipient_lookup", "and the last is first");
 });

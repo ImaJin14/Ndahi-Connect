@@ -61,6 +61,20 @@ test("housekeeping outside the load is allowed only where the transaction declar
   assert.deepEqual((await store.snapshot()).vouchers.map((v) => [v.id, v.checked, v.note]), [["v1", true, "x"], ["v2", true, undefined]], "the whole-state run is the one kept");
 });
 
+test("a row housekeeping adds outside the load is allowed, like a row it changes", async () => {
+  const store = await seeded();
+  // Housekeeping expires c2's bundle and queues its disconnection; the request loaded only c1's.
+  const tidy = (s) => { for (const v of s.vouchers) if (v.customerId === "c2" && v.status === "active") { v.status = "expired"; s.routerCommands.push({ id: `router:disconnect_voucher:${v.id}`, status: "queued" }); } };
+  const run = (extra, options) => store.transaction((s) => { tidy(s); extra?.(s); }, { load: [{ rows: { vouchers: { customerId: ["c1"] }, routerCommands: { id: ["none"] } } }], ...options });
+  await assert.rejects(run(), mismatch(/state\.vouchers\[v2\]\.status/));
+  await run(null, { tidy });
+  assert.deepEqual((await store.snapshot()).routerCommands.map((c) => c.id), ["router:disconnect_voucher:v2"], "the whole-state run is kept");
+  // A command the callback itself adds only on the whole state is still a difference.
+  const again = await seeded();
+  await assert.rejects(again.transaction((s) => { tidy(s); if (s.vouchers.length > 1) s.routerCommands.push({ id: "router:sync_usage:global", status: "queued" }); },
+    { load: [{ rows: { vouchers: { customerId: ["c1"] }, routerCommands: { id: ["none"] } } }], tidy }), mismatch(/state\.routerCommands \(rows added\)/));
+});
+
 test("a transaction that falls back is not compared, and without the option nothing is", async () => {
   const store = await seeded();
   // Reads a collection it did not load: rerun on the whole state, as always.
