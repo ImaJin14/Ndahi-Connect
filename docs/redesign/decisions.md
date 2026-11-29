@@ -272,13 +272,15 @@ Owner, 29 Nov: "I'd like each user to be able to see their consumption even thou
 
 **What the admin sees**
 - **Customer → Usage** (`AdminCustomerDetail`, a tab after Overview): this bundle, today, the last 30 days and all time; a bar for each of the last 30 days, coloured by bundle, with the days without a bundle left empty; what each device used on this bundle, replaced or removed devices included; and each bundle with what it used. Overview adds "Used this bundle: 2.9 GB · 420 MB today".
-- **Insights** (`AdminInsights`, owners): a **Data used** figure beside the others; data used by all customers per day (per week over 90 days) with the average, the busiest day and the share used by Home WISP homes; and **Top users** for the period, each with their share of all data, opening the customer. It is for planning capacity and spotting a bundle shared past its devices, not for limiting anyone.
+- **Insights** (`AdminInsights`, owners): a **Data used** figure beside the others; data used by all customers per day (per week over 90 days) with the average, the busiest day and the share used by Home WISP homes; and **Top users** for the period, each with their share of all data, opening the customer's Usage tab. It is for planning capacity and spotting a bundle shared past its devices, not for limiting anyone.
 - Live devices (data today per device) and a voucher's page (data used) stay as they are.
 
 **Rules**
 - The figures come from the router readings the bundle's status already uses, every few minutes. "Updated 3 min ago" says how old the last reading is. Days run midnight to midnight, Douala time.
 - A bundle's figures start when it's activated and include every device that used it, replaced or removed ones too. The device rows add up to the bundle's total: anything the router counted that can't be tied to one device (a session that ended between two readings) is one more row, "Other devices" ("Autres appareils").
 - Home WISP: the home router is the only device NDAHI sees, so "By device" is one row, the router.
+- A bundle longer than 14 days (Home WISP, 30 days) shows its last 14 days on a phone; desktop and admin show them all, up to 30.
+- Before the first reading, or when readings are unavailable: customers see "Unavailable" and no bars, and Home leaves the strip out; the admin panels say "No usage recorded yet". A late reading keeps its figures and says how old it is.
 - Amounts: MB below 1 GB, then GB with one decimal ("420 MB", "2.9 GB"); French "420 Mo", "2,9 Go". Insights writes totals of 1,000 GB or more in TB.
 - A customer sees only their own usage. In admin, a customer's usage follows the same access as the customer's page; Insights and Top users are for owners, like the rest of Insights.
 - The boards share one example: today is Mon 23 Nov, the active bundle started Wed 18 Nov at 18:03, and the earlier bundles ran on 28 Oct, 29 Oct – 5 Nov and 5 – 12 Nov. `Main`'s date and "Used this week" now match it.
