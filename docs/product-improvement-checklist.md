@@ -2666,7 +2666,7 @@ Owner decisions are on each issue (25 Nov).
     - an Admin control to list and download backups (needs a design);
     - the first export checked on the RB5009 (the API user needs the `test` policy) (owner).
 - [-] **NET-443 — IPv6 for Personal Unlimited, behind `ROUTER_IPV6_PERSONAL`** ([#443](https://github.com/ImaJin14/Ndahi-Connect/issues/443)). Owner decision (29 Nov): build it behind a switch.
-  - **What it does:** per-device IPv6 authorization by MAC (no gap on privacy addresses), Hop Limit 1 toward Personal devices, Home WISP routers exempt, legacy bundles never matched, and expiry removal on the router. **Implemented, tested and merged** (PR #610, `1a7b0501`), off by default; nothing changes on the router until the switch is on and the owner applies the IPv6 preview.
+  - **What it does:** per-device IPv6 authorization by MAC (no gap on privacy addresses), Hop Limit 1 toward Personal devices, Home WISP routers exempt, legacy bundles never matched, and expiry removal on the router. **Implemented, tested, merged and deployed** (PR #610, `1a7b0501`), off by default; nothing changes on the router until the switch is on and the owner applies the IPv6 preview.
   - **Not yet:**
     - IPv6 upstream at the site (none today);
     - tests 6.1–6.7 in `docs/operations/unlimited-sharing-rules-test-plan.md`;
