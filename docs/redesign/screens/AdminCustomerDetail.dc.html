@@ -43,7 +43,7 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start">
         <section aria-label="Bundle" class="panel">
           <div class="row"><span style="color: #5c6963">Active bundle</span><strong>[PLAN 2]</strong></div>
-          <div class="row"><span style="color: #5c6963">Time left</span><strong>2 days 14 h</strong></div><div class="row"><span style="color: #5c6963">Device slots</span><strong>2 of 2 used</strong></div>
+          <div class="row"><span style="color: #5c6963">Time left</span><strong>2 days 14 h</strong></div><div class="row"><span style="color: #5c6963">Used this bundle</span><strong>2.9 GB · 420 MB today</strong></div><div class="row"><span style="color: #5c6963">Device slots</span><strong>2 of 2 used</strong></div>
           <div class="row"><span style="color: #5c6963">Ends</span><strong>25 Nov · 18:03</strong></div>
           <div class="row" style="border-bottom: 0"><span style="color: #5c6963">Home WISP router</span><strong>None registered</strong></div>
         </section>
@@ -55,6 +55,41 @@ a{color:#003b2b}a:hover{color:#062a20}
           <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">Revoke current subscription</button>
           <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">Suspend customer</button>
           <p style="margin: 0; color: #5c6963; font-size: 13px">Each action asks you to confirm and is written to the audit log.</p>
+        </section>
+      </div>
+    </sc-if>
+    <sc-if value="{{isUsage}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">2.9 GB</b><span style="color: #5c6963; font-size: 13px">This bundle · since Wed 18 Nov 18:03</span></div>
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">420 MB</b><span style="color: #5c6963; font-size: 13px">Today</span></div>
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">10.3 GB</b><span style="color: #5c6963; font-size: 13px">Last 30 days</span></div>
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">23.6 GB</b><span style="color: #5c6963; font-size: 13px">All time · since 12 Sep</span></div>
+      </div>
+      <section aria-labelledby="cuDays" class="panel">
+        <h2 id="cuDays" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">Data used per day</h2>
+        <p style="margin: 4px 0 16px; color: #5c6963; font-size: 13px">Last 30 days, Douala time. From the router, updated 3 min ago. Unlimited has no cap.</p>
+        <div role="img" aria-label="{{daysLabel}}" style="display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; align-items: end; height: 140px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="30">
+            <span title="{{d.t}}" style="{{d.bar}}"></span>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #5c6963"><span>25 Oct</span><span>Today</span></div>
+        <p style="display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 0; font-size: 12px; color: #3d4a44"><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #003b2b"></span>This bundle</span><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #6f9500"></span>Earlier bundles</span><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000"></span>Today</span><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; height: 3px; vertical-align: middle; border-radius: 0; background: repeating-linear-gradient(90deg, #7c8a82 0 3px, transparent 3px 5px)"></span>No bundle</span></p>
+      </section>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start">
+        <section aria-labelledby="cuDev" class="panel">
+          <h2 id="cuDev" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px; margin-bottom: 6px">By device, this bundle</h2>
+          <div class="row"><span><strong>Android phone</strong> · <span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">••:••:••:4F:A2:10</span></span><strong>2.1 GB</strong></div>
+          <div class="row"><span><strong>HP laptop</strong> · <span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">••:••:••:19:C7:5E</span></span><strong>800 MB</strong></div>
+          <div class="row" style="border-bottom: 0"><span><strong>Tablet</strong> · replaced on 19 Nov</span><strong>40 MB</strong></div>
+          <p style="margin: 8px 0 0; color: #5c6963; font-size: 13px">A device that was replaced or removed keeps what it used on this bundle.</p>
+        </section>
+        <section aria-labelledby="cuB" class="panel">
+          <h2 id="cuB" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px; margin-bottom: 6px">Bundles</h2>
+          <div class="row"><span><strong>[PLAN 2]</strong> · 18 – 25 Nov</span><span style="display: flex; gap: 10px; align-items: center"><strong>2.9 GB so far</strong><span class="pill" style="background: #eaf6d5; color: #345000">Active</span></span></div>
+          <div class="row"><span><strong>[PLAN 2]</strong> · 5 – 12 Nov</span><strong>1.8 GB</strong></div>
+          <div class="row"><span><strong>[PLAN 2]</strong> · 29 Oct – 5 Nov · voucher</span><strong>5 GB</strong></div>
+          <div class="row" style="border-bottom: 0"><span><strong>[PLAN 1]</strong> · 28 Oct</span><strong>0.6 GB</strong></div>
         </section>
       </div>
     </sc-if>
@@ -83,8 +118,21 @@ class Component extends DCLogic {
   renderVals() {
     const t = this.state.tab;
     const base = 'min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: 700 14px "DM Sans", sans-serif; cursor: pointer; margin-bottom: -1px; ';
-    const tabs = [['overview', 'Overview'], ['money', 'Payments & orders'], ['devices', 'Devices']].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
-    return { tabs, isOverview: t === 'overview', isMoney: t === 'money', isDevices: t === 'devices' };
+    const tabs = [['overview', 'Overview'], ['usage', 'Usage'], ['money', 'Payments & orders'], ['devices', 'Devices']].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
+    // 25 Oct to today (23 Nov), MB; null where there was no bundle. Earlier
+    // bundles: 28 Oct, 29 Oct – 5 Nov and 5 – 12 Nov; this one from 18 Nov.
+    const mb = [null, null, null, 600, 420, 610, 780, 850, 560, 640, 690, 450, 220, 380, 300, 0, 260, 330, 310,
+      null, null, null, null, null, 290, 510, 640, 760, 290, 420], top = 850, first = 24;
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dateOf = (i) => { const d = new Date(Date.UTC(2026, 9, 25 + i)); return d.getUTCDate() + ' ' + mon[d.getUTCMonth()]; };
+    const days = mb.map((v, i) => {
+      const today = i === mb.length - 1, date = today ? 'today' : dateOf(i);
+      if (v === null) return { t: date + ' · no bundle', bar: 'display: block; height: 3px; background: repeating-linear-gradient(90deg, #7c8a82 0 3px, transparent 3px 5px)' };
+      const fill = today ? '#b9ee2e; box-shadow: inset 0 0 0 1px #345000' : i >= first ? '#003b2b' : '#6f9500';
+      return { t: date + ' · ' + v + ' MB', bar: 'display: block; height: ' + Math.max(2, Math.round(v / top * 100)) + '%; border-radius: 3px 3px 0 0; background: ' + fill };
+    });
+    return { tabs, isOverview: t === 'overview', isUsage: t === 'usage', isMoney: t === 'money', isDevices: t === 'devices',
+      days, daysLabel: 'Data used per day over the last 30 days. This bundle started on 18 Nov. ' + days.map((d) => d.t).join(', ') };
   }
 }
 </script>

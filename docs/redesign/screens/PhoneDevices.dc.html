@@ -34,7 +34,7 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div class="slot" style="{{d.cardStyle}}">
         <div style="display: flex; gap: 12px; align-items: center">
           <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#003b2b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{d.icon}}"></path></svg></span>
-          <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 11px; font-weight: 700; color: #5c6963; letter-spacing: .1em; text-transform: uppercase">{{d.slot}}</span><strong style="display: block; font-size: 15px">{{d.name}}</strong><span style="font-size: 13px; color: #5c6963">{{d.meta}}</span></span>
+          <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 11px; font-weight: 700; color: #5c6963; letter-spacing: .1em; text-transform: uppercase">{{d.slot}}</span><strong style="display: block; font-size: 15px">{{d.name}}</strong><span style="display: block; font-size: 13px; color: #5c6963">{{d.meta}}</span><span style="display: block; font-size: 13px; font-weight: 600; color: #3d4a44">{{d.use}}</span></span>
           <span style="{{d.dot}}" aria-hidden="true"></span>
         </div>
         <sc-if value="{{d.filled}}" hint-placeholder-val="{{ true }}">
@@ -76,12 +76,12 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state;
     const devs = [
-      { id: 'a', slot: 'Slot 1', name: 'This phone', meta: 'Online now', mac: '••:••:••:4F:A2:10', online: true, icon: 'M7 2h10v20H7ZM11 18h2' },
-      { id: 'b', slot: 'Slot 2', name: 'HP laptop', meta: 'Offline · last seen 2 h ago', mac: '••:••:••:19:C7:5E', online: false, icon: 'M4 5h16v11H4ZM2 19h20' }
+      { id: 'a', slot: 'Slot 1', name: 'This phone', meta: 'Online now', use: '2.1 GB on this bundle', mac: '••:••:••:4F:A2:10', online: true, icon: 'M7 2h10v20H7ZM11 18h2' },
+      { id: 'b', slot: 'Slot 2', name: 'HP laptop', meta: 'Offline · last seen 2 h ago', use: '800 MB on this bundle', mac: '••:••:••:19:C7:5E', online: false, icon: 'M4 5h16v11H4ZM2 19h20' }
     ];
     const slots = devs.map((d) => {
       const gone = s.removed.includes(d.id);
-      if (gone) return { slot: d.slot, name: 'Empty slot', meta: 'Free for a new device', filled: false, empty: true, asking: false, icon: 'M12 5v14M5 12h14',
+      if (gone) return { slot: d.slot, name: 'Empty slot', meta: 'Free for a new device', use: '', filled: false, empty: true, asking: false, icon: 'M12 5v14M5 12h14',
         cardStyle: 'border: 1px dashed #b8c7bd; background: transparent;', dot: 'display: none', mac: '', removeLabel: '' };
       return { ...d, filled: true, empty: false, asking: s.asking === d.id, removeLabel: 'Remove ' + d.name,
         cardStyle: '', dot: 'width: 10px; height: 10px; border-radius: 50%; background: ' + (d.online ? '#6f9500' : '#b8c7bd'),
