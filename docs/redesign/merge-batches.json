@@ -668,11 +668,25 @@
   },
   {
    "batch": 27,
-   "name": "Fixes: sign-in notices",
+   "name": "Fixes: sign-in notices · Usage on Unlimited bundles",
    "items": [
     {
      "issue": 600,
      "title": "Sign-in notices show the raw browser string and IP address"
+    },
+    {
+     "issue": 621,
+     "title": "Usage on Unlimited bundles: keep each day, each device and the network total, and serve them (server)"
+    },
+    {
+     "issue": 622,
+     "title": "Redesign: usage on Unlimited bundles for customers — Home strip, Internet → Usage, Device slots, desktop Internet",
+     "base": "#621"
+    },
+    {
+     "issue": 623,
+     "title": "Redesign: usage on Unlimited bundles for the admin — Customer → Usage, Insights data used and Top users",
+     "base": "#621"
     }
    ]
   },
