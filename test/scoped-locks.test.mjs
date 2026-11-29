@@ -81,7 +81,9 @@ test("pages answer while another customer's transaction holds its lock", { skip 
       ["/api/account/connectivity", customer("b")], ["/api/account/dashboard", customer("b")],
       ["/api/admin/catalogue", staff], ["/api/admin/outages", staff], ["/api/admin/dashboard", staff]]) {
       const answer = call("GET", path, options);
-      assert.equal(await within(answer, 3000), "answered", `${path} answered beside another customer's transaction`);
+      // Generous: other test files share the database's advisory locks. Without
+      // scoping, the page waits for A's lock, which is held until released below.
+      assert.equal(await within(answer, 20000), "answered", `${path} answered beside another customer's transaction`);
       assert.equal((await answer).status, 200, path);
     }
     // A's own page waits for A's lock: the same customer stays serialized.
