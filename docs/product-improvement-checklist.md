@@ -2636,3 +2636,38 @@ Owner decisions are on each issue (25 Nov).
   - **Implemented, tested and merged** (PR #582, `8981c97d`): the network check reads the `-personal` router profiles. A Personal profile counts as ready only while it keeps its `ndahi-personal` address list. Reconciliation flags a voucher on the wrong kind of profile (Personal Unlimited on an ordinary one, or the reverse).
   - **Deploy:** Render's 22:52 UTC deploy ran `080f933e` (#585), recorded as `8981c97d`, the same race as #584. This entry's merge carries #582.
   - **Not yet:** Admin → Network checks on the RB5009 showing no "Session policy outdated" for Personal Unlimited vouchers (owner).
+
+## API speed, router checks, backups and IPv6 (batch 24, 29 November 2026)
+
+- [-] **PERF-283 — API server time under 30 ms p95, not growing with history** ([#283](https://github.com/ImaJin14/Ndahi-Connect/issues/283)). Owner decision (29 Nov): steps merged one by one without review stops.
+  - **Cause found in production (29 Nov, 01:55 UTC):** `GET /api/plans`, a one-table read with no lock, took 3–5 ms of store time, but 0.3–1.8 s about every 30 s. Background workers loaded and diffed the whole state on the API's one process every 15–30 s, and every request waited through them.
+  - **Implemented, tested, merged and deployed:**
+    - step 2, reads load only what they use (PR #602, `4cbd2c86`): the in-memory store now applies targeted reads exactly as PostgreSQL does and throws on anything not loaded; named row filters let workers read only due rows; the rollback switch `STORE_TARGETED_READS=false` covers workers too;
+    - step 3, writes load only what they use (PR #603, `45393d61`): reading anything not loaded reruns a transaction on the whole state; the dashboard, the 30-second housekeeping pass, router reconciliation, the router queue, webhook replay, billing, payment reconciliation and the store worker load only their rows;
+    - step 4, page loads take only their own lock (PR #604, `a4766f20`): every admin GET and the customer pages on Home run scoped, no longer behind the global lock; the Bundles and Outages admin pages load only what they show.
+  - **Step 5** (PR #608): PIN sign-in, voucher codes and the gift-recipient check load only their rows. **Implemented, tested, merged and deployed** (`5ea1902e`).
+  - **Measured locally** (PostgreSQL 17, 1,000 customers × 40 bundles, 189 MB):
+    - dashboard 1,419 → 12 ms;
+    - gift-recipient check 1,401 → 10 ms;
+    - housekeeping stall 417 → 0.3 ms, router reconciliation stall 909 → 5 ms, store worker stall 419 → 0.7 ms.
+  - **Measured in production** (60 samples of `/api/plans` store time):
+    - before: p95 676 ms, worst 1.77 s;
+    - after step 3: p95 202 ms, worst 306 ms.
+    - after step 5 (`5ea1902e`): median 3.4 ms, p95 53 ms, worst 168 ms, 3 of 60 samples over 50 ms.
+  - **Open (owner):** step 6 (an in-memory session cache) and step 7 (webhooks answered before processing, payment start answered before the provider). Both change security or payment behaviour that tests and clients rely on; see #283.
+- [-] **NET-326 — Why a bundle's upload limit isn't applied** ([#326](https://github.com/ImaJin14/Ndahi-Connect/issues/326))
+  - **Implemented, tested, merged and deployed** (PR #605, `0133b5f1`): with `ROUTER_SPEED_LIMITS=on`, router reconciliation reads every speed queue and the FastTrack rules.
+    - Admin → Network checks names: speed queue missing, speed limit mismatch (both re-synced), queue shadowed, upload or download left to FastTrack, uploads not passing through the queue.
+    - On-site steps for each are in `docs/operations/router-command-queue.md`.
+  - **Not yet:** the finding Network checks shows on the RB5009 with a limited test bundle, and an upload speed test that follows the limit (owner).
+- [-] **NET-120 — Daily router configuration backups** ([#120](https://github.com/ImaJin14/Ndahi-Connect/issues/120))
+  - **What it does** (PR #609): a daily `/export terse` from the saved live router; NDAHI's own voucher entries and every secret are left out; sealed with `NETWORK_CONFIG_KEY`, newest 14 kept; owner download through `GET /api/admin/router-backups/<id>`. **Implemented, tested, merged and deployed** (`cf2e6ba0`).
+  - **Not yet:**
+    - an Admin control to list and download backups (needs a design);
+    - the first export checked on the RB5009 (the API user needs the `test` policy) (owner).
+- [-] **NET-443 — IPv6 for Personal Unlimited, behind `ROUTER_IPV6_PERSONAL`** ([#443](https://github.com/ImaJin14/Ndahi-Connect/issues/443)). Owner decision (29 Nov): build it behind a switch.
+  - **What it does:** per-device IPv6 authorization by MAC (no gap on privacy addresses), Hop Limit 1 toward Personal devices, Home WISP routers exempt, legacy bundles never matched, and expiry removal on the router. **Implemented, tested, merged and deployed** (PR #610, `1a7b0501`), off by default; nothing changes on the router until the switch is on and the owner applies the IPv6 preview.
+  - **Not yet:**
+    - IPv6 upstream at the site (none today);
+    - tests 6.1–6.7 in `docs/operations/unlimited-sharing-rules-test-plan.md`;
+    - turning it on (owner).
