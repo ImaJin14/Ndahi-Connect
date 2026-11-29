@@ -184,7 +184,9 @@ export function createHandler(opts = {}) {
   handler.routerQueueEnabled = env.NETWORK_QUEUE_ENABLED !== "false";
   handler.routerQueueIntervalMs = positiveInteger(env.NETWORK_QUEUE_INTERVAL_SECONDS, 15) * 1000;
   handler.routerReconciliationConfig = routerReconciliationConfig(env);
-  handler.reconcileRouter = createRouterReconciler({ store, router, now: clock, requireScopedDisconnect: env.MIKROTIK_MODE === "live" });
+  handler.reconcileRouter = createRouterReconciler({ store, router, now: clock, requireScopedDisconnect: env.MIKROTIK_MODE === "live",
+    // Speed limits are checked on the router only when NDAHI manages them (#326).
+    speedLimits: env.ROUTER_SPEED_LIMITS === "on" });
   // The daily router configuration backup (#120): checked hourly beside
   // reconciliation; ROUTER_BACKUP_HOURS=0 turns it off.
   handler.scheduleRouterBackup = createRouterBackupScheduler({ store, env, now: clock });
