@@ -94,6 +94,31 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     assert.equal(store.stats.fullFallbacks, before + 1);
   });
 
+  // A router command is queued under an id made from what it is for, so the
+  // same id comes round again (a bundle synced when it started and again when
+  // it resumes). A transaction that did not load the earlier command would
+  // add a second row under its id: PostgreSQL refuses that row, every time it
+  // is retried. It reruns on the whole state, which finds the command.
+  test(`${name}: adding a row whose id the collection already holds reruns on the whole state, which finds it`, { skip }, async () => {
+    const store = await make(), before = { ...store.stats };
+    const order = (await store.snapshot()).routerCommands.map((c) => c.id);
+    const queue = (targetId) => store.transaction((s) => {
+      const id = `router:sync_voucher:${targetId}`, existing = s.routerCommands.find((c) => c.id === id);
+      if (existing) Object.assign(existing, { status: "queued", attempts: 0 });
+      else s.routerCommands.push({ id, kind: "router_command", action: "sync_voucher", targetId, status: "queued", attempts: 0 });
+      return existing ? "queued again" : "added";
+    }, { load: [{ rows: { vouchers: { id: [targetId] }, routerCommands: { id: ["router:sync_usage:global"] } } }] });
+    assert.equal(await queue("v1"), "queued again", "the answer of the run that saw the earlier command");
+    assert.equal(store.stats.fullFallbacks - before.fullFallbacks, 1, "one rerun on the whole state, not a failure");
+    let s = await store.snapshot();
+    assert.deepEqual(s.routerCommands.map((c) => [c.id, c.status]), [["router:sync_voucher:v1", "queued"], ["router:sync_voucher:v4", "processed"]], "one row for the id, in its place");
+    // A command that really is new is added after the others, on its own rows.
+    assert.equal(await queue("v2"), "added");
+    assert.equal(store.stats.fullFallbacks - before.fullFallbacks, 1);
+    s = await store.snapshot();
+    assert.deepEqual(s.routerCommands.map((c) => c.id), [...order, "router:sync_voucher:v2"]);
+  });
+
   test(`${name}: a partial load never deletes or reorders what it didn't load`, { skip }, async () => {
     const store = await make(), before = store.stats.fullFallbacks;
     let seen;
