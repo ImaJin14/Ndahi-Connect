@@ -23,6 +23,7 @@ if (!url) { console.error("Set BENCH_DATABASE_URL to a disposable PostgreSQL dat
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
 const scales = arg("scales", "100x3,300x8,600x20,1000x40").split(",").map((s) => s.split("x").map(Number));
 const modes = arg("modes", "off,on").split(",").filter((mode) => ["off", "on"].includes(mode));
+const workersWanted = arg("workers", "on") !== "off";
 const secret = "benchmark-secret", schema = `ndahi_bench_${process.pid}`, origin = "http://customer.bench";
 const env = (extra) => ({ NODE_ENV: "production", PAYMENT_MODE: "mock", EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock",
   SECRET_PEPPER: secret, CUSTOMER_SESSION_SECRET: secret, ADMIN_SESSION_SECRET: secret, SESSION_COOKIE_SECURE: "false",
@@ -33,6 +34,34 @@ const stats = (values) => {
   const v = [...values].sort((a, b) => a - b), at = (q) => v[Math.min(v.length - 1, Math.floor(v.length * q))];
   return { n: v.length, median: round(at(0.5)), p95: round(at(0.95)), max: round(v.at(-1)) };
 };
+
+// The periodic workers server.mjs runs, in its timer order.
+const workers = (h) => [
+  ["housekeeping (30 s)", () => h.housekeeping()],
+  ["store worker (15 s)", () => h.storeCommerce.run()],
+  ["billing (30 s)", () => h.billing.run()],
+  ["transactional emails (30 s)", () => h.transactionalEmails.run()],
+  ["security alerts (30 s)", () => h.securityAlerts.run()],
+  ["webhook replay (30 s)", () => h.webhookProcessor.run()],
+  ["router queue (15 s)", () => h.routerProcessor.run()],
+  ["usage sync schedule", () => h.scheduleUsageSync()],
+  ["usage alerts + notifications (15 s)", () => h.sendUsageAlerts()],
+  ["router reconciliation", () => h.reconcileRouter()],
+  ["payment reconciliation", () => h.reconcilePayments()],
+  ["service health (60 s)", () => h.serviceHealth.run()],
+  ["device places (60 s)", () => h.devicePlaces.run()],
+];
+// A pass's time and its longest event-loop stall (lag of a 5 ms timer).
+async function stall(run) {
+  let last = performance.now(), worst = 0;
+  const tick = setInterval(() => { const now = performance.now(); worst = Math.max(worst, now - last - 5); last = now; }, 5);
+  const started = performance.now();
+  try { await run(); } catch { /* a failing pass still counts its time */ }
+  const ms = performance.now() - started;
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  clearInterval(tick);
+  return { ms: round(ms), stallMs: round(Math.max(0, worst)) };
+}
 
 const admin = new pg.Client({ connectionString: url });
 await admin.connect();
@@ -114,12 +143,25 @@ try {
       await handlers[mode].billing.run();
       row.billingRun[mode] = { ms: round(performance.now() - started), transactions: store.stats.committed - before };
     }
+    // One pass of every periodic worker server.mjs starts (#283): its time and
+    // the longest event-loop stall, which every request waits through. In
+    // production they share one process with the requests.
+    row.workers = {};
+    if (workersWanted) {
+      for (const [name, run] of workers(handlers.on)) {
+        await run().catch(() => {});
+        const passes = [];
+        for (let i = 0; i < 3; i++) passes.push(await stall(run));
+        row.workers[name] = { ms: Math.max(...passes.map((p) => p.ms)), stallMs: Math.max(...passes.map((p) => p.stallMs)) };
+      }
+    }
     results.push(row);
     console.log(`\n${customers} customers x ${perCustomer} bundles: ${size.payments} payments, ${size.events} event rows, ${row.databaseMB} MB`);
     console.table(Object.fromEntries(Object.entries(row.routes).map(([name, v]) => [name,
       Object.fromEntries(modes.flatMap((mode) => [[`${mode} median`, v[mode].median], [`${mode} p95`, v[mode].p95], [`${mode} status`, v[mode].status]]))])));
     console.table({ "16 concurrent Home polls (wall ms)": Object.fromEntries(modes.map((mode) => [mode, row.concurrent[mode].wallMs])),
       "billing worker pass (ms)": Object.fromEntries(modes.map((mode) => [mode, row.billingRun[mode].ms])) });
+    if (workersWanted) console.table(row.workers);
   }
   const out = arg("out");
   if (out) await writeFile(out, JSON.stringify({ node: process.version, measuredAt: new Date().toISOString(), results }, null, 1));
