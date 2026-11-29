@@ -17,13 +17,18 @@ import { createHandler, blank } from "../server.mjs";
 import { createPostgresStore } from "../lib/postgres-store.mjs";
 import { hashSecret } from "../lib/security.mjs";
 import { silentLogger } from "../lib/logger.mjs";
+import { MockRouterOSAdapter } from "../lib/routeros.mjs";
+import { createUsageSyncScheduler } from "../lib/router-reconciliation.mjs";
+import { wholeStateStore } from "../lib/store-selection.mjs";
 
 const url = process.env.BENCH_DATABASE_URL;
 if (!url) { console.error("Set BENCH_DATABASE_URL to a disposable PostgreSQL database."); process.exit(2); }
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
 const scales = arg("scales", "100x3,300x8,600x20,1000x40").split(",").map((s) => s.split("x").map(Number));
 const modes = arg("modes", "off,on").split(",").filter((mode) => ["off", "on"].includes(mode));
-const workersWanted = arg("workers", "on") !== "off";
+// --workers=off skips the worker passes; any other text keeps the workers whose name contains it.
+const workerFilter = arg("workers", "on"), workersWanted = workerFilter !== "off";
+const progress = (text) => process.stderr.write(`${new Date().toISOString().slice(11, 19)} ${text}\n`);
 const secret = "benchmark-secret", schema = `ndahi_bench_${process.pid}`, origin = "http://customer.bench";
 const env = (extra) => ({ NODE_ENV: "production", PAYMENT_MODE: "mock", EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock",
   SECRET_PEPPER: secret, CUSTOMER_SESSION_SECRET: secret, ADMIN_SESSION_SECRET: secret, SESSION_COOKIE_SECURE: "false",
@@ -35,8 +40,23 @@ const stats = (values) => {
   return { n: v.length, median: round(at(0.5)), p95: round(at(0.95)), max: round(v.at(-1)) };
 };
 
-// The periodic workers server.mjs runs, in its timer order.
-const workers = (h) => [
+// The mock router, reporting usage for every active bundle as the site's
+// router does each minute: a little more data each read, one device online.
+class BenchRouter extends MockRouterOSAdapter {
+  bundles = [];
+  reads = 0;
+  async readUsage() {
+    this.reads++;
+    return this.bundles.map((voucherId, i) => ({ voucherId, usedBytes: this.reads * 1e6, counterBytes: this.reads * 1e6,
+      devices: [{ mac: `02:00:00:${[i >> 16, i >> 8, i].map((n) => (n & 255).toString(16).padStart(2, "0").toUpperCase()).join(":")}`,
+        address: `10.20.${(i >> 8) & 255}.${i & 255}`, sessionId: `*${i}`, startedAt: new Date(Date.now() - 6e5).toISOString(), usedBytes: this.reads * 1e6 }] }));
+  }
+}
+const router = new BenchRouter();
+// The periodic workers server.mjs runs, in its timer order. `usageRead`
+// queues the minute's usage read as the scheduler does against a live router.
+const workers = (h, usageRead) => [
+  ["usage read: queue, claim, complete (60 s)", async () => { await usageRead(); await h.routerProcessor.run(); }],
   ["housekeeping (30 s)", () => h.housekeeping()],
   ["store worker (15 s)", () => h.storeCommerce.run()],
   ["billing (30 s)", () => h.billing.run()],
@@ -87,8 +107,10 @@ try {
     await pool.query(await readFile(new URL(file, directory), "utf8"));
   }
   const store = createPostgresStore({ pool, initialState: blank });
-  const handlers = { on: createHandler({ store, validateConfig: false, logger: silentLogger, env: env({ STORE_TARGETED_READS: "true" }) }),
-    off: createHandler({ store, validateConfig: false, logger: silentLogger, env: env({ STORE_TARGETED_READS: "false" }) }) };
+  const handlers = { on: createHandler({ store, router, validateConfig: false, logger: silentLogger, env: env({ STORE_TARGETED_READS: "true" }) }),
+    off: createHandler({ store, router, validateConfig: false, logger: silentLogger, env: env({ STORE_TARGETED_READS: "false" }) }) };
+  const live = { MIKROTIK_MODE: "live", MIKROTIK_API_URL: "http://router.bench" };
+  const usageRead = { on: createUsageSyncScheduler({ store, env: live }), off: createUsageSyncScheduler({ store: wholeStateStore(store), env: live }) };
   const call = { on: await serve(handlers.on), off: await serve(handlers.off) };
   // Record shapes from the real flow: a guest purchase, mock confirmation and voucher sign-in.
   const setup = await serve(createHandler({ store, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test" }) }));
@@ -105,6 +127,7 @@ try {
   for (const [customers, perCustomer] of scales) {
     const fixture = build(shapes, customers, perCustomer);
     await load(pool, fixture.state);
+    router.bundles = fixture.state.vouchers.filter((v) => v.status === "active").map((v) => v.id);
     const size = (await pool.query(`SELECT (SELECT count(*) FROM payments)::int AS payments, (SELECT count(*) FROM vouchers)::int AS vouchers,
       (SELECT count(*) FROM events)::int AS events, pg_database_size(current_database())::bigint AS bytes`)).rows[0];
     const signedIn = fixture.sessions[Math.floor(fixture.sessions.length / 2)];
@@ -120,6 +143,7 @@ try {
     const n = size.payments > 20000 ? 6 : size.payments > 5000 ? 10 : 20;
     const row = { customers, perCustomer, payments: size.payments, vouchers: size.vouchers, events: size.events, databaseMB: round(Number(size.bytes) / 1e6), routes: {} };
     for (const [name, method, path, options] of routes) {
+      progress(name);
       row.routes[name] = {};
       for (const mode of modes) {
         await call[mode](method, path, options);
@@ -146,13 +170,17 @@ try {
     // One pass of every periodic worker server.mjs starts (#283): its time and
     // the longest event-loop stall, which every request waits through. In
     // production they share one process with the requests.
+    // "off" is the whole state everywhere (STORE_TARGETED_READS=false), as before #283.
     row.workers = {};
     if (workersWanted) {
-      for (const [name, run] of workers(handlers.on)) {
-        await run().catch(() => {});
-        const passes = [];
-        for (let i = 0; i < 3; i++) passes.push(await stall(run));
-        row.workers[name] = { ms: Math.max(...passes.map((p) => p.ms)), stallMs: Math.max(...passes.map((p) => p.stallMs)) };
+      for (const mode of modes) {
+        for (const [name, run] of workers(handlers[mode], usageRead[mode]).filter(([name]) => workerFilter === "on" || name.includes(workerFilter))) {
+          progress(`${mode}: ${name}`);
+          await run().catch(() => {});
+          const passes = [];
+          for (let i = 0; i < 3; i++) passes.push(await stall(run));
+          row.workers[name] = { ...row.workers[name], [`${mode} ms`]: Math.max(...passes.map((p) => p.ms)), [`${mode} stall`]: Math.max(...passes.map((p) => p.stallMs)) };
+        }
       }
     }
     results.push(row);
