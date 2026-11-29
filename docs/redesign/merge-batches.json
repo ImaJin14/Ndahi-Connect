@@ -616,11 +616,23 @@
   },
   {
    "batch": 25,
-   "name": "Network: Personal Unlimited policy check",
+   "name": "Fixes: Personal Unlimited policy check · Sign in on Buy a bundle · 29 Nov design check",
    "items": [
     {
      "issue": 580,
      "title": "fix(network): Personal Unlimited vouchers always show \"Session policy outdated\" and are re-synced every 5 minutes"
+    },
+    {
+     "issue": 588,
+     "title": "Redesign: PhoneBuyBundle — Sign in for returning customers (signed out)"
+    },
+    {
+     "issue": 589,
+     "title": "Fix: payment problems, Devices and desktop Buy a bundle differ from their boards (29 Nov check)"
+    },
+    {
+     "issue": 590,
+     "title": "Store product page: show specifications as the drawn label | value table"
     }
    ]
   },
