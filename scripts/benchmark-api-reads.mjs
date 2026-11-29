@@ -144,6 +144,7 @@ try {
         ["GET /api/account/notifications", "GET", "/api/account/notifications", { cookie }],
         ["GET /api/account/wifi-devices", "GET", "/api/account/wifi-devices", { cookie }],
         ["GET /api/account/device-management", "GET", "/api/account/device-management", { cookie }],
+        ["GET /api/account/connectivity", "GET", "/api/account/connectivity", { cookie }],
         ["GET /api/account/rewards", "GET", "/api/account/rewards", { cookie }],
         ["GET /api/account/push", "GET", "/api/account/push", { cookie }],
         ["GET /api/account/hotspot-credentials", "GET", "/api/account/hotspot-credentials", { cookie }],
