@@ -616,11 +616,15 @@
   },
   {
    "batch": 25,
-   "name": "Fixes: Personal Unlimited policy check · Sign in on Buy a bundle · 29 Nov design check",
+   "name": "Fixes: Personal Unlimited policy check · start page first · Sign in on Buy a bundle · 29 Nov design check",
    "items": [
     {
      "issue": 580,
      "title": "fix(network): Personal Unlimited vouchers always show \"Session policy outdated\" and are re-synced every 5 minutes"
+    },
+    {
+     "issue": 593,
+     "title": "Entry: every client lands on the Wi-Fi start page (four choices), not Buy a bundle"
     },
     {
      "issue": 588,
