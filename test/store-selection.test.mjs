@@ -139,7 +139,8 @@ const fixtures = {
     { id: "sec-none" }, { id: "sec-sending", status: "sending" }],
 };
 const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers",
-  reconciliationIssue: "vouchers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands" };
+  reconciliationIssue: "vouchers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands",
+  customerEmailConfirmed: "customers" };
 
 test("every named filter has fixtures and the in-memory store follows its test", async () => {
   assert.deepEqual(Object.keys(filterCollections).sort(), Object.keys(predicates).sort());

@@ -140,6 +140,29 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     assert.deepEqual([f.mail.length, f.pushed.length], again);
   });
 
+  test(`${name}: an outage notice is emailed to those it reached who have a confirmed address, without reading whole collections`, { skip }, async () => {
+    const store = await make(), wide = [], watched = Object.create(store);
+    // Any read of whole collections by the worker would come through here.
+    watched.snapshot = (...args) => { wide.push(args); return store.snapshot(...args); };
+    const f = services(watched);
+    await store.transaction((s) => {
+      s.outages.push({ id: "out-1", notify: true, showToCustomers: true, status: "live", area: "Bonamoussadi", message: { en: "Internet is down while we repair the link.", fr: "Internet est coupé." },
+        updates: [], createdAt: at(-600), startedAt: at(-600) });
+    });
+    const before = { ...store.stats };
+    assert.deepEqual(await f.fallback(), { sent: 1 }, "c1 has a confirmed address and a bundle that was running; c2 never confirmed theirs; c3 has none");
+    assert.deepEqual(f.mail.map((m) => [m.kind, m.to]), [["AccountMessage", "reader@example.test"]]);
+    assert.deepEqual(wide, [], "no snapshot of whole collections");
+    assert.equal(store.stats.fullFallbacks, before.fullFallbacks);
+    assert.equal(store.stats.committed - before.committed, 3, "the one delivery's claim, recheck and settling");
+    assert.deepEqual(await f.fallback(), { sent: 0 }, "sent once");
+    // A day and more after the notice nobody is read for it.
+    f.advance(25 * 3600);
+    const later = store.stats.committed;
+    assert.deepEqual(await f.fallback(), { sent: 0 });
+    assert.deepEqual([store.stats.committed, wide.length], [later, 0]);
+  });
+
   test(`${name}: an administrator with push on is notified from what their list shows, not from whole collections`, { skip }, async () => {
     const store = await make(), f = services(store), device = { ...subscription, endpoint: "https://fcm.googleapis.com/fcm/send/owner-phone" };
     await store.transaction((s) => {

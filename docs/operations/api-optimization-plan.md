@@ -158,8 +158,10 @@ pages (dashboard, records, export, cash), which read everything by design.
   email chosen as the fallback. With nobody, a pass is one small read. An
   administrator with push on is read from what their list shows (payments
   under review or with a refund, router commands that failed, were replayed
-  or were resolved, open incidents). Kept wide on purpose: the day after an
-  outage notice (it goes to everyone it reached).
+  or were resolved, open incidents). For a day after an outage notice, which
+  goes to everyone it reached, the email worker reads the customers with a
+  confirmed address and their rows; it used to read the sixteen collections
+  whole, every 15 seconds, on the very day customers check the portal most.
 - The email worker read every bundle whose email was not sent, on every pass,
   for good: a customer with no confirmed address never settles theirs. Its
   filters now leave those rows out until the customer has an address
