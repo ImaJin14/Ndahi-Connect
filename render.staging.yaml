@@ -216,6 +216,12 @@ services:
       # docs/operations/router-command-queue.md (FastTrack excluded).
       - key: ROUTER_SPEED_LIMITS
         sync: false
+      # IPv6 for Personal Unlimited (#443): per-device IPv6 authorization and
+      # Hop Limit 1. Unset or "off" changes nothing on the router. Set it to
+      # "on" only after the IPv6 tests in
+      # docs/operations/unlimited-sharing-rules-test-plan.md.
+      - key: ROUTER_IPV6_PERSONAL
+        sync: false
       - key: OMADA_MODE
         value: standalone
       - key: OMADA_API_URL

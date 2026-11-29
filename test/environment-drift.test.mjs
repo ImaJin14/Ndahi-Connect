@@ -33,6 +33,7 @@ function apiEnv(overrides = {}, services = bootstrapBlueprint) {
     COVERAGE_ACCESS_ENABLED: "true",
     COVERAGE_ALLOWED_IPS: "203.0.113.10",
     ROUTER_SPEED_LIMITS: "off",
+    ROUTER_IPV6_PERSONAL: "off",
     ...overrides,
   };
 }
