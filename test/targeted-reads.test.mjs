@@ -93,6 +93,9 @@ test("targeted routes answer exactly as the full-state routes", { skip }, async 
     ["GET", `/api/payments/${pending.body.payment.id}/status`],
     ["POST", "/api/account/gift/recipient", { cookie, body: { phone: "670000209" }, headers: { "x-csrf-token": "wrong" } }],
     ["POST", "/api/account/gift/recipient", { body: { phone: "670000209" }, headers: { "x-csrf-token": csrf } }],
+    // Home's full account answer (#283 step 3).
+    ["GET", "/api/account/dashboard", { cookie }],
+    ["GET", "/api/account/dashboard", { cookie: "customer_session=unknown" }],
   ];
   for (const [method, path, options] of requests) {
     const expected = await full(method, path, options), actual = await targeted(method, path, options);
@@ -113,7 +116,10 @@ test("targeted routes answer exactly as the full-state routes", { skip }, async 
   const state = await store.snapshot(), voucher = state.vouchers.find((v) => v.paymentId === bought.body.payment.id);
   assert.equal(voucher.status, "expired");
   assert.ok(state.routerCommands.some((c) => c.id === `router:disconnect_voucher:${voucher.id}` && c.status === "queued"));
-  assert.ok(store.stats.fullFallbacks >= 1, "the expiry write reran on the full state");
+  // Router commands are only ever appended, so the new one is added after every
+  // other row without the whole state (#283 step 3).
+  assert.equal(store.stats.fullFallbacks, 0, "the expiry write appended its router command");
+  assert.equal(state.routerCommands.at(-1).id, `router:disconnect_voucher:${voucher.id}`);
 });
 
 test("the housekeeping worker expires bundles without any request", async () => {

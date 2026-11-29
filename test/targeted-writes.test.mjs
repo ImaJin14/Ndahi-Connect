@@ -1,0 +1,164 @@
+// Targeted writes (#283 step 3). A transaction with `load` sees only the rows
+// its steps select, on PostgreSQL and in memory alike:
+// - a partial load never deletes or reorders data it didn't load;
+// - reading anything it didn't load reruns it on the whole state, even when the
+//   callback catches the error;
+// - a partly loaded collection may gain rows only where they always go last
+//   (router commands and the like); anywhere else the transaction reruns.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import pg from "pg";
+import { createStore, createServer, blank } from "../server.mjs";
+import { createPostgresStore } from "../lib/postgres-store.mjs";
+import { silentLogger } from "../lib/logger.mjs";
+
+const url = process.env.TEST_DATABASE_URL;
+const pgSkip = url ? false : "TEST_DATABASE_URL is not set";
+let admin, pool;
+const schema = `ndahi_targeted_writes_${process.pid}`;
+
+test.before(async () => {
+  if (pgSkip) return;
+  admin = new pg.Client({ connectionString: url });
+  await admin.connect();
+  await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE; CREATE SCHEMA ${schema}`);
+  pool = new pg.Pool({ connectionString: url, options: `-c search_path=${schema}`, max: 6 });
+  const directory = new URL("../migrations/", import.meta.url);
+  for (const file of (await readdir(directory)).filter((name) => /^\d+_.+\.sql$/.test(name)).sort()) {
+    await pool.query(await readFile(new URL(file, directory), "utf8"));
+  }
+});
+test.after(async () => {
+  if (pgSkip) return;
+  await pool.end();
+  await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+  await admin.end();
+});
+
+const seed = {
+  customers: [{ id: "c1", phone: "650000001" }, { id: "c2", phone: "650000002" }, { id: "c3", phone: "650000003" }, { id: "c4", phone: "650000004" }],
+  vouchers: [
+    { id: "v1", customerId: "c1", status: "active", code: "NC-AAAA-AAA1" },
+    { id: "v2", customerId: "c2", status: "expired", code: "NC-AAAA-AAA2" },
+    { id: "v3", customerId: "c1", status: "expired", code: "NC-AAAA-AAA3" },
+    { id: "v4", customerId: "c3", status: "active", code: "NC-AAAA-AAA4" },
+  ],
+  routerCommands: [{ id: "router:sync_voucher:v1", kind: "router_command", action: "sync_voucher", targetId: "v1", status: "processed" },
+    { id: "router:sync_voucher:v4", kind: "router_command", action: "sync_voucher", targetId: "v4", status: "processed" }],
+  outages: [{ id: "o1", status: "fixed" }],
+};
+const stores = {
+  memory: { skip: false, make: async () => {
+    const store = createStore({ persistent: false });
+    await store.transaction((s) => { Object.assign(s, structuredClone(seed)); });
+    return store;
+  } },
+  postgres: { skip: pgSkip, make: async () => {
+    await pool.query("TRUNCATE customers, vouchers, payments, events, app_settings CASCADE");
+    const store = createPostgresStore({ pool, initialState: blank });
+    await store.transaction((s) => { Object.assign(s, structuredClone(seed)); });
+    return store;
+  } },
+};
+
+for (const [name, { skip, make }] of Object.entries(stores)) {
+  test(`${name}: a partial load never deletes or reorders what it didn't load`, { skip }, async () => {
+    const store = await make(), before = store.stats.fullFallbacks;
+    let seen;
+    await store.transaction((s) => {
+      seen = s.vouchers.map((v) => v.id);
+      // Remove one loaded bundle and change the other; empty a whole collection loaded by id.
+      s.vouchers = s.vouchers.filter((v) => v.id !== "v3");
+      s.vouchers[0].status = "paused";
+      s.customers = [];
+    }, { load: [{ rows: { vouchers: { customerId: ["c1"] }, customers: { id: ["c4"] } } }] });
+    assert.deepEqual(seen, ["v1", "v3"]);
+    assert.equal(store.stats.fullFallbacks, before, "no rerun on the whole state");
+    const after = await store.snapshot();
+    assert.deepEqual(after.vouchers.map((v) => [v.id, v.status]), [["v1", "paused"], ["v2", "expired"], ["v4", "active"]]);
+    assert.deepEqual(after.customers.map((c) => c.id), ["c1", "c2", "c3"]);
+    assert.deepEqual(after.outages, seed.outages);
+    assert.equal(after.routerCommands.length, 2);
+  });
+
+  test(`${name}: reading anything not loaded reruns on the whole state, even if caught`, { skip }, async () => {
+    const store = await make(), before = store.stats.fullFallbacks, runs = [];
+    await store.transaction((s) => {
+      let outages;
+      try { outages = s.outages.length; } catch { outages = "unloaded"; }
+      runs.push({ vouchers: s.vouchers.length, outages });
+      s.vouchers[0].status = "checked";
+    }, { load: [{ rows: { vouchers: { id: ["v1"] } } }] });
+    assert.deepEqual(runs, [{ vouchers: 1, outages: "unloaded" }, { vouchers: 4, outages: 1 }]);
+    assert.equal(store.stats.fullFallbacks, before + 1);
+    assert.equal((await store.snapshot()).vouchers.find((v) => v.id === "v1").status, "checked");
+    // A setting that wasn't named reruns too.
+    const settingRuns = [];
+    await store.transaction((s) => { settingRuns.push("run"); settingRuns.push(s.catalogue?.mode ?? "none"); }, { load: [{ rows: { vouchers: { id: ["v1"] } } }] });
+    assert.deepEqual(settingRuns, ["run", "run", "none"]);
+  });
+
+  test(`${name}: new rows go last in appendable collections, and rerun elsewhere`, { skip }, async () => {
+    const store = await make(), before = store.stats.fullFallbacks;
+    await store.transaction((s) => {
+      s.routerCommands.push({ id: "router:disconnect_voucher:v1", kind: "router_command", action: "disconnect_voucher", targetId: "v1", status: "queued" });
+    }, { load: [{ rows: { routerCommands: { id: ["router:disconnect_voucher:v1"] } } }] });
+    assert.equal(store.stats.fullFallbacks, before, "appended without the whole state");
+    assert.deepEqual((await store.snapshot()).routerCommands.map((c) => c.id),
+      ["router:sync_voucher:v1", "router:sync_voucher:v4", "router:disconnect_voucher:v1"]);
+    // A new bundle in a partly loaded vouchers collection: its place is unknown.
+    let runs = 0;
+    await store.transaction((s) => {
+      runs++;
+      s.vouchers.unshift({ id: "v5", customerId: "c1", status: "available", code: "NC-AAAA-AAA5" });
+    }, { load: [{ rows: { vouchers: { customerId: ["c1"] } } }] });
+    assert.equal(runs, 2);
+    assert.equal(store.stats.fullFallbacks, before + 1);
+    assert.deepEqual((await store.snapshot()).vouchers.map((v) => v.id), ["v5", "v1", "v2", "v3", "v4"]);
+  });
+}
+
+test("postgres: appended rows follow the last row even when it wasn't loaded", { skip: pgSkip }, async () => {
+  const store = await stores.postgres.make();
+  for (const id of ["a", "b"]) {
+    await store.transaction((s) => { s.routerCommands.push({ id: `router:mark_inactive:${id}`, kind: "router_command", action: "mark_inactive", targetId: id, status: "queued" }); },
+      { load: [{ rows: { routerCommands: { id: [`router:mark_inactive:${id}`] } } }] });
+  }
+  const { rows } = await pool.query("SELECT id, ordinal FROM events WHERE kind = 'router_command' ORDER BY ordinal, id");
+  assert.deepEqual(rows.map((r) => r.id), ["router:sync_voucher:v1", "router:sync_voucher:v4", "router:mark_inactive:a", "router:mark_inactive:b"]);
+  assert.ok(rows[2].ordinal > rows[1].ordinal && rows[3].ordinal > rows[2].ordinal);
+});
+
+test("housekeeping touches only what could change, and still expires, resumes and tidies", async () => {
+  let now = new Date("2030-03-01T10:00:00Z");
+  const store = createStore({ persistent: false });
+  const iso = (ms) => new Date(+now + ms).toISOString();
+  await store.transaction((s) => {
+    s.customers.push({ id: "c", phone: "670000301" });
+    s.vouchers.push(
+      { id: "ends", customerId: "c", status: "active", expiresAt: iso(60000), quotaBytes: null, usedBytes: 0 },
+      { id: "old", customerId: "c", status: "expired", expiresAt: iso(-864e5), quotaBytes: null, usedBytes: 0 },
+      { id: "bonus", customerId: "c", status: "expired", expiresAt: iso(-1000) },
+      { id: "paused", customerId: "c", status: "paused", expiresAt: iso(-1000), pausedFor: { voucherId: "bonus", remainingMs: 36e5 } },
+    );
+    s.sessions.push({ id: "online", voucherId: "ends", status: "online", lastSeenAt: iso(-3600000) });
+    s.dashboardSessions.push({ id: "gone", customerId: "c", tokenHash: "x", expiresAt: iso(-1) }, { id: "live", customerId: "c", tokenHash: "y", expiresAt: iso(864e5) });
+  });
+  const server = createServer({ store, now: () => now, validateConfig: false, logger: silentLogger,
+    env: { NODE_ENV: "test", PAYMENT_MODE: "mock", EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", LOG_LEVEL: "silent", STORE_TARGETED_READS: "true" } });
+  const handler = server.listeners("request")[0];
+  now = new Date(+now + 120000);
+  const fallbacks = store.stats.fullFallbacks;
+  await handler.housekeeping();
+  const s = await store.snapshot();
+  const status = Object.fromEntries(s.vouchers.map((v) => [v.id, v.status]));
+  assert.deepEqual(status, { ends: "expired", old: "expired", bonus: "expired", paused: "active" });
+  assert.equal(s.sessions[0].status, "inactive");
+  assert.deepEqual(s.dashboardSessions.map((x) => x.id), ["live"]);
+  assert.ok(s.routerCommands.some((c) => c.id === "router:disconnect_voucher:ends"));
+  assert.ok(s.routerCommands.some((c) => c.id === "router:sync_voucher:paused"));
+  // The expired bundle with nothing to do was never part of the pass; the
+  // router commands it queued were appended. Its log notes need the whole state.
+  assert.ok(store.stats.fullFallbacks - fallbacks <= 1);
+});
