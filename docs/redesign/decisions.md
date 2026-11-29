@@ -260,6 +260,29 @@ Owner, 27 Nov: a points system customers redeem for bundles, and a referral syst
 - Insights shows the outstanding points (as an estimated XAF liability) and redemptions per month.
 - Current customers: the programme starts on the day it's switched on; no points are back-dated.
 
+## Consumption on Unlimited bundles (owner, 29 Nov)
+
+Owner, 29 Nov: "I'd like each user to be able to see their consumption even though all bundles are unlimited. Let them see their consumption and so should I the admin." Usage is shown so people know what they use. It never limits a bundle, never becomes a cap and never brings a warning. Designs: `PhoneHome`, `PhoneHomeFR`, `PhoneInternet` (Usage tab), `PhoneDevices`, `DesktopInternet`, `AdminCustomerDetail` (Usage tab) and `AdminInsights`.
+
+**What customers see**
+- **Home** (`PhoneHome`, `PhoneHomeFR`): under the bundle card, "2.9 GB used so far · 420 MB today" with **Usage ›**, which opens Internet → Usage. French: "2,9 Go utilisés · 420 Mo aujourd’hui", **Utilisation ›**. Desktop Home (`Main`) keeps its "Used this week" tile (27 Nov).
+- **Internet → Usage** (`PhoneInternet`, a tab between Bundles and Vouchers): this bundle's total since it started, today and yesterday; a bar for each day of this bundle, today in lime; what each device used on this bundle; then "Unlimited means no cap: this is so you can see what you use. It comes from NDAHI Wi-Fi and updates every few minutes." The active bundle on Bundles adds "2.9 GB used so far" and **See usage ›**.
+- **Device slots** (`PhoneDevices`): each slot says what its device used on this bundle ("2.1 GB on this bundle").
+- **Desktop Internet** (`DesktopInternet`): "Your usage, this bundle", with the same figures and days, beside "By device". In Bundle history the active bundle says "2.9 GB so far"; earlier bundles keep their totals, as before.
+
+**What the admin sees**
+- **Customer → Usage** (`AdminCustomerDetail`, a tab after Overview): this bundle, today, the last 30 days and all time; a bar for each of the last 30 days, coloured by bundle, with the days without a bundle left empty; what each device used on this bundle, replaced or removed devices included; and each bundle with what it used. Overview adds "Used this bundle: 2.9 GB · 420 MB today".
+- **Insights** (`AdminInsights`, owners): a **Data used** figure beside the others; data used by all customers per day (per week over 90 days) with the average, the busiest day and the share used by Home WISP homes; and **Top users** for the period, each with their share of all data, opening the customer. It is for planning capacity and spotting a bundle shared past its devices, not for limiting anyone.
+- Live devices (data today per device) and a voucher's page (data used) stay as they are.
+
+**Rules**
+- The figures come from the router readings the bundle's status already uses, every few minutes. "Updated 3 min ago" says how old the last reading is. Days run midnight to midnight, Douala time.
+- A bundle's figures start when it's activated and include every device that used it, replaced or removed ones too. The device rows add up to the bundle's total: anything the router counted that can't be tied to one device (a session that ended between two readings) is one more row, "Other devices" ("Autres appareils").
+- Home WISP: the home router is the only device NDAHI sees, so "By device" is one row, the router.
+- Amounts: MB below 1 GB, then GB with one decimal ("420 MB", "2.9 GB"); French "420 Mo", "2,9 Go". Insights writes totals of 1,000 GB or more in TB.
+- A customer sees only their own usage. In admin, a customer's usage follows the same access as the customer's page; Insights and Top users are for owners, like the rest of Insights.
+- The boards share one example: today is Mon 23 Nov, the active bundle started Wed 18 Nov at 18:03, and the earlier bundles ran on 28 Oct, 29 Oct – 5 Nov and 5 – 12 Nov. `Main`'s date and "Used this week" now match it.
+
 ## Buy a bundle: Sign in for returning customers (29 Nov)
 
 Owner, 29 Nov: the bundle page had no way for a returning customer to sign in. A guest who arrives from the Wi-Fi page or the store could only buy as a new number. Design: `PhoneBuyBundle` with `who = signedOut` (signed in stays as drawn before).

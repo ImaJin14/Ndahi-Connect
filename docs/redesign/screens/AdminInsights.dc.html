@@ -43,11 +43,12 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div class="panel metric" style="padding: 18px"><b>{{bundles}}</b><span>Bundles sold · <span class="up">▲ 8%</span></span></div>
       <div class="panel metric" style="padding: 18px"><b>{{custs}}</b><span>Paying customers · <span class="up">▲ 5%</span></span></div>
       <div class="panel metric" style="padding: 18px"><b>31%</b><span>Bought again within 2 days · <span class="down">▼ 3 pts</span></span></div>
+      <div class="panel metric" style="padding: 18px"><b>{{dataTotal}}</b><span>Data used · <span class="up">▲ 9%</span></span></div>
     </div>
 
     <section aria-labelledby="rv" class="panel">
       <h2 id="rv" class="h2">Revenue per day</h2>
-      <p class="sub">Bundles and store, {{periodWord}}. Tallest day: Sat 7 Nov.</p>
+      <p class="sub">Bundles and store, {{periodWord}}. Tallest day: Fri 20 Nov.</p>
       <div role="img" aria-label="Bar chart of daily revenue, rising towards weekends" style="display: flex; align-items: flex-end; gap: 4px; height: 150px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc">
         <sc-for list="{{bars}}" as="b" hint-placeholder-count="30">
           <span title="{{b.t}}" style="{{b.style}}"></span>
@@ -55,6 +56,32 @@ a{color:#003b2b}a:hover{color:#062a20}
       </div>
       <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #5c6963"><span>{{startLabel}}</span><span>Today</span></div>
     </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px">
+      <section aria-labelledby="du" class="panel" style="flex: 999 1 460px">
+        <h2 id="du" class="h2">{{dataTitle}}</h2>
+        <p class="sub">All customers, {{periodWord}}.</p>
+        <div role="img" aria-label="{{dataLabel}}" style="display: flex; align-items: flex-end; gap: 4px; height: 150px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc">
+          <sc-for list="{{dataBars}}" as="b" hint-placeholder-count="30">
+            <span title="{{b.t}}" style="{{b.style}}"></span>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #5c6963"><span>{{startLabel}}</span><span>Today</span></div>
+        <p style="display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 0; font-size: 12px; color: #3d4a44"><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #003b2b"></span>{{busyLabel}}</span><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #6f9500"></span>Other {{unitWord}}s</span><span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000"></span>{{nowLabel}}</span></p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px">
+          <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9"><b style="display: block; font-size: 20px; color: #003b2b">{{avgValue}}</b><span style="font-size: 13px; color: #5c6963">{{avgLabel}}</span></div>
+          <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9"><b style="display: block; font-size: 20px; color: #003b2b">{{peakValue}}</b><span style="font-size: 13px; color: #5c6963">{{peakLabel}}</span></div>
+          <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9"><b style="display: block; font-size: 20px; color: #003b2b">{{homeShare}}</b><span style="font-size: 13px; color: #5c6963">used by Home WISP homes</span></div>
+        </div>
+      </section>
+      <section aria-labelledby="tu" class="panel" style="flex: 1 1 320px; display: flex; flex-direction: column">
+        <h2 id="tu" class="h2">Top users</h2>
+        <p class="sub" style="margin-bottom: 4px">{{periodShort}}. Unlimited has no cap: use this to plan capacity and to spot a bundle shared past its devices.</p>
+        <sc-for list="{{top}}" as="u" hint-placeholder-count="5">
+          <a href="AdminCustomerDetail.dc.html" style="display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #dfe5dc; text-decoration: none; color: #10241c"><span style="flex: 1; min-width: 0"><strong style="display: block; font-size: 14px">{{u.name}}</strong><span style="font-size: 12px; color: #5c6963">{{u.plan}}</span></span><span style="text-align: right"><strong style="display: block; font-size: 14px">{{u.used}}</strong><span style="font-size: 12px; color: #5c6963">{{u.share}} of all</span></span></a>
+        </sc-for>
+      </section>
+    </div>
 
     <div style="display: flex; flex-wrap: wrap; gap: 20px">
       <section aria-labelledby="hr" class="panel" style="flex: 1 1 380px">
@@ -102,7 +129,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1776}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { p: '30' }; }
   renderVals() {
@@ -111,6 +138,20 @@ class Component extends DCLogic {
     const seed = [42, 38, 45, 51, 66, 88, 72, 40, 43, 47, 55, 61, 92, 79, 44, 41, 50, 58, 64, 97, 83, 46, 48, 53, 60, 69, 100, 86, 52, 57];
     const data = seed.slice(-n);
     const bars = data.map((v, i) => ({ t: `${v}% of best day`, style: `flex: 1; height: ${v}%; border-radius: 4px 4px 0 0; background: ${i === data.length - 1 ? '#b9ee2e' : (v >= 85 ? '#003b2b' : '#6f9500')};` }));
+    // Data used by all customers (GB): a day each for 7 and 30 days, a week each
+    // (the 7 days to each bar's end) for 90. Today is Mon 23 Nov.
+    const daily = [52, 48, 55, 61, 79, 92, 84, 50, 53, 57, 66, 72, 95, 88, 54, 51, 60, 69, 74, 96, 90, 56, 58, 63, 71, 80, 96, 89, 61, 66];
+    const weekly = [398, 402, 409, 418, 425, 431, 440, 447, 452, 474, 483, 503, 526];
+    const week = p === '90', gb = week ? weekly : daily.slice(-n), busy = week ? 480 : 85;
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const ago = (k) => { const d = new Date(Date.UTC(2026, 10, 23 - k)); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + mon[d.getUTCMonth()]; };
+    const when = (i) => (week ? 'the 7 days to ' : '') + (i === gb.length - 1 ? 'today' : ago((gb.length - 1 - i) * (week ? 7 : 1)));
+    const dataBars = gb.map((v, i) => ({ t: `${when(i)} · ${v} GB`, style: `flex: 1; height: ${Math.round(v / Math.max(...gb) * 100)}%; border-radius: 4px 4px 0 0; background: ${i === gb.length - 1 ? '#b9ee2e; box-shadow: inset 0 0 0 1px #345000' : (v >= busy ? '#003b2b' : '#6f9500')};` }));
+    const peak = gb.lastIndexOf(Math.max(...gb)), total = gb.reduce((a, b) => a + b, 0);
+    const used = { '7': [52.6, 9.8, 6.4, 4.1, 2.9], '30': [186.4, 41.7, 24.8, 15.3, 10.3], '90': [512.0, 118.3, 66.2, 41.9, 23.6] }[p];
+    const top = [['Ngum family', 'Home WISP Unlimited · 1 home router'], ['J. Fon', '[PLAN 3] · 4 devices'], ['Kofi T.', 'Personal Unlimited · 30 days · 3 devices'],
+      ['Paul E.', 'Personal Unlimited · 7 days · 1 device'], ['Amina N.', 'Personal Unlimited · 7 days · 2 devices']]
+      .map(([name, plan], i) => ({ name, plan, used: used[i].toFixed(1) + ' GB', share: (used[i] / total * 100).toFixed(1) + '%' }));
     const load = [8, 5, 3, 2, 2, 3, 9, 18, 26, 30, 33, 36, 40, 38, 35, 37, 44, 58, 76, 94, 100, 91, 62, 28];
     const hours = load.map((v, i) => ({ t: `${String(i).padStart(2, '0')}:00 · ${Math.round(v * 0.62)} devices`, style: `height: 34px; border-radius: 4px; background: rgba(0,59,43,${(0.08 + v / 100 * 0.92).toFixed(2)});` }));
     const aps = [['AP-Market', 92], ['AP-Junction', 61], ['AP-School road', 38]].map(([name, pct]) => ({
@@ -124,9 +165,17 @@ class Component extends DCLogic {
     const base = 'min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; font: 700 14px "DM Sans", sans-serif; cursor: pointer; ';
     const periods = [['7', '7 days'], ['30', '30 days'], ['90', '90 days']].map(([id, label]) => ({ label, pressed: id === p ? 'true' : 'false', style: base + (id === p ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ p: id }) }));
     return {
-      periods, bars, hours, aps, funnel,
+      periods, bars, hours, aps, funnel, dataBars, top,
+      dataTotal: total < 1000 ? total + ' GB' : (total / 1000).toFixed(1) + ' TB',
+      dataTitle: week ? 'Data used per week' : 'Data used per day',
+      avgValue: Math.round(total / gb.length) + ' GB', avgLabel: week ? 'average a week' : 'average a day',
+      peakValue: gb[peak] + ' GB', peakLabel: (week ? 'busiest week, ' : 'busiest day, ') + (week && peak === gb.length - 1 ? 'the last 7 days' : when(peak)),
+      homeShare: { '7': '33%', '30': '31%', '90': '30%' }[p],
+      dataLabel: (week ? 'Data used per week' : 'Data used per day') + ' by all customers: ' + dataBars.map((b) => b.t).join(', '),
+      busyLabel: week ? 'Busy week, 480 GB or more' : 'Busy day, 85 GB or more', unitWord: week ? 'week' : 'day', nowLabel: week ? 'The last 7 days' : 'Today',
+      periodShort: { '7': 'Last 7 days', '30': 'Last 30 days', '90': 'Last 90 days' }[p],
       periodWord: { '7': 'last 7 days', '30': 'last 30 days', '90': 'last 90 days (weekly bars)' }[p],
-      startLabel: { '7': '7 Nov', '30': '14 Oct', '90': '15 Aug' }[p],
+      startLabel: { '7': '17 Nov', '30': '25 Oct', '90': '25 Aug' }[p],
       bundles: { '7': 96, '30': 412, '90': 1180 }[p], custs: { '7': 71, '30': 203, '90': 318 }[p]
     };
   }

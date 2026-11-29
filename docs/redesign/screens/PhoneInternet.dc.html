@@ -37,14 +37,47 @@ a{color:#003b2b}a:hover{color:#062a20}
         <div style="display: flex; justify-content: space-between; align-items: center"><p style="margin: 0; color: #b9ee2e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Active · [PLAN 2]</p><span style="font-size: 13px; color: #c8d8d0">Ends Wed 25 Nov</span></div>
         <p style="margin: 10px 0 0; font-size: 30px; font-weight: 700">2 days 14 h <span style="font-size: 14px; font-weight: 500; color: #c8d8d0">left · unlimited data</span></p>
         <div style="height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); margin: 12px 0 0; overflow: hidden"><div style="width: 64%; height: 100%; background: #b9ee2e"></div></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: #c8d8d0"><span><strong style="color: #ffffff; font-size: 15px">2.9 GB</strong> used so far</span><button type="button" onClick="{{showUsage}}" style="min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: #b9ee2e; font: 700 13px 'DM Sans', sans-serif; cursor: pointer">See usage ›</button></div>
       </section>
       <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9; font-size: 14px; color: #3d4a44; line-height: 1.45">You can buy your next bundle once this one ends. <a href="PhoneBillingTerms.dc.html" style="font-weight: 700">Why?</a></div>
       <a class="btn" href="PhoneBuyBundle.dc.html">See bundles and prices</a>
       <section aria-labelledby="hist">
         <h2 id="hist" style="margin: 4px 0 0; font-size: 15px; font-weight: 700">Earlier bundles</h2>
+        <div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">[PLAN 2]</strong><span style="font-size: 13px; color: #5c6963">5 – 12 Nov · 1.8 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Finished</span></div>
         <div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">[PLAN 2]</strong><span style="font-size: 13px; color: #5c6963">29 Oct – 5 Nov · 5 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Finished</span></div>
         <div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">[PLAN 1]</strong><span style="font-size: 13px; color: #5c6963">28 Oct · 0.6 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Expired</span></div>
       </section>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{isUsage}}" hint-placeholder-val="{{ false }}">
+    <main style="flex: 1; overflow: hidden; padding: 12px 18px; display: flex; flex-direction: column; gap: 14px">
+      <section aria-labelledby="useBundle" style="padding: 16px 18px; border-radius: 16px; background: #fffef9; border: 1px solid #dfe5dc">
+        <p id="useBundle" style="margin: 0; color: #4d6b00; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">This bundle · [PLAN 2]</p>
+        <p style="margin: 8px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em">2.9 GB <span style="font-size: 14px; font-weight: 500; color: #5c6963">used since Wed 18 Nov</span></p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px">
+          <div style="padding: 10px 12px; border-radius: 10px; background: #eef3e9"><span style="display: block; font-size: 12px; color: #5c6963">Today</span><strong style="font-size: 17px">420 MB</strong></div>
+          <div style="padding: 10px 12px; border-radius: 10px; background: #eef3e9"><span style="display: block; font-size: 12px; color: #5c6963">Yesterday</span><strong style="font-size: 17px">290 MB</strong></div>
+        </div>
+      </section>
+      <section aria-labelledby="useDays">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="useDays" style="margin: 0; font-size: 15px; font-weight: 700">Each day of this bundle</h2><span style="font-size: 12px; color: #5c6963">Updated 3 min ago</span></div>
+        <div role="img" aria-label="{{daysLabel}}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; height: 132px; margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="6">
+            <span style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%"><span style="font-size: 10px; color: #5c6963; white-space: nowrap">{{d.val}}</span><span style="{{d.bar}}"></span></span>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 6px">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="6"><span style="{{d.lbl}}">{{d.day}}</span></sc-for>
+        </div>
+      </section>
+      <section aria-labelledby="useDev">
+        <h2 id="useDev" style="margin: 0; font-size: 15px; font-weight: 700">By device, this bundle</h2>
+        <sc-for list="{{devs}}" as="v" hint-placeholder-count="2">
+          <div class="row"><span style="flex: 1; min-width: 0"><strong style="display: block; font-size: 15px">{{v.name}}</strong><span style="display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: #e7ece5; overflow: hidden"><span style="{{v.bar}}"></span></span></span><strong style="font-size: 15px">{{v.val}}</strong></div>
+        </sc-for>
+      </section>
+      <p style="margin: 0; font-size: 13px; color: #5c6963; line-height: 1.45">Unlimited means no cap: this is so you can see what you use. It comes from NDAHI Wi-Fi and updates every few minutes.</p>
     </main>
   </sc-if>
 
@@ -80,10 +113,21 @@ class Component extends DCLogic {
   constructor(props) { super(props); this.state = { tab: 'bundles', qr: false }; }
   renderVals() {
     const s = this.state;
+    // The days of this bundle so far: it started Wed 18 Nov at 18:03.
+    const mb = [290, 510, 640, 760, 290, 420], top = Math.max(...mb);
+    const names = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Today'];
+    const days = mb.map((v, i) => { const today = i === mb.length - 1; return { day: names[i], today, val: v + ' MB',
+      bar: 'display: block; width: 100%; height: ' + Math.round(v / top * 96) + 'px; border-radius: 5px 5px 0 0; background: ' + (today ? '#b9ee2e; box-shadow: inset 0 0 0 1px #345000' : '#003b2b'),
+      lbl: 'text-align: center; font-size: 11px; ' + (today ? 'font-weight: 700; color: #10241c' : 'color: #5c6963') }; });
+    const devs = [['This phone', 2.1, '2.1 GB'], ['HP laptop', 0.8, '800 MB']].map(([name, gb, val]) => ({ name, val,
+      bar: 'display: block; height: 100%; width: ' + Math.round(gb / 2.9 * 100) + '%; border-radius: 999px; background: #003b2b' }));
     const base = 'flex: 1; min-height: 40px; border: 0; border-radius: 9px; font: 700 14px "DM Sans", sans-serif; cursor: pointer; ';
-    const tabs = [['bundles', 'Bundles'], ['vouchers', 'Vouchers']].map(([id, label]) => ({ label, sel: id === s.tab ? 'true' : 'false', style: base + (id === s.tab ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ tab: id }) }));
+    const tabs = [['bundles', 'Bundles'], ['usage', 'Usage'], ['vouchers', 'Vouchers']].map(([id, label]) => ({ label, sel: id === s.tab ? 'true' : 'false', style: base + (id === s.tab ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ tab: id }) }));
     return {
-      tabs, isBundles: s.tab === 'bundles', isVouchers: s.tab === 'vouchers',
+      tabs, isBundles: s.tab === 'bundles', isUsage: s.tab === 'usage', isVouchers: s.tab === 'vouchers',
+      showUsage: () => this.setState({ tab: 'usage' }),
+      days, daysLabel: 'Data used each day of this bundle: ' + days.map((d) => (d.today ? 'today' : d.day) + ' ' + d.val).join(', '),
+      devs,
       qr: s.qr, qrLabel: s.qr ? 'Hide QR' : 'Show QR', qrPressed: s.qr ? 'true' : 'false',
       toggleQr: () => this.setState({ qr: !s.qr })
     };

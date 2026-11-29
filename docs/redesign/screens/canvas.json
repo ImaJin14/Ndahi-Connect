@@ -209,7 +209,7 @@
   },
   "DesktopInternet.dc.html": {
    "expand": "fill",
-   "h": 1180,
+   "h": 1286,
    "is_interactive": true,
    "title": "Internet \u2014 desktop",
    "w": 1280,
@@ -590,7 +590,7 @@
   },
   "AdminInsights.dc.html": {
    "expand": "fill",
-   "h": 1180,
+   "h": 1776,
    "is_interactive": true,
    "title": "Insights + new-design funnel",
    "w": 1280,
@@ -629,7 +629,7 @@
    "title": "Public store during Black Friday \u2014 desktop",
    "w": 1280,
    "x": 0,
-   "y": 16400
+   "y": 17000
   },
   "PhonePromoBuy.dc.html": {
    "h": 844,
@@ -637,7 +637,7 @@
    "title": "Black Friday deal: product \u2192 checkout \u2192 order (account or guest)",
    "w": 390,
    "x": 1360,
-   "y": 16400
+   "y": 17000
   },
   "AdminPromotions.dc.html": {
    "expand": "fill",
@@ -646,7 +646,7 @@
    "title": "Promotions (set up \u00b7 while it runs)",
    "w": 1280,
    "x": 1830,
-   "y": 16400
+   "y": 17000
   },
   "PhoneStarterKit.dc.html": {
    "h": 844,
@@ -654,7 +654,7 @@
    "title": "Home starter kit (setup option \u00b7 pay in full or in 3)",
    "w": 390,
    "x": 0,
-   "y": 18600
+   "y": 19200
   },
   "PhoneInstallBooking.dc.html": {
    "h": 844,
@@ -662,7 +662,7 @@
    "title": "Book an installation (day + slot \u2192 where \u2192 booked)",
    "w": 390,
    "x": 470,
-   "y": 18600
+   "y": 19200
   },
   "PhoneInstalments.dc.html": {
    "h": 844,
@@ -670,7 +670,7 @@
    "title": "Pay in 3 (choose \u2192 paying \u2192 fully paid)",
    "w": 390,
    "x": 940,
-   "y": 18600
+   "y": 19200
   },
   "AdminStoreServices.dc.html": {
    "expand": "fill",
@@ -679,7 +679,7 @@
    "title": "Kits, installations and payment plans (admin)",
    "w": 1280,
    "x": 1410,
-   "y": 18600
+   "y": 19200
   },
   "PhoneReplaceDevice.dc.html": {
    "h": 844,
@@ -896,7 +896,7 @@
    "text": "Promotions \u2014 Black Friday: AX1500 for 100,000 FCFA + 1 month Unlimited free",
    "w": 240,
    "x": 0,
-   "y": 16100
+   "y": 16700
   },
   "promo": {
    "fill": "yellow",
@@ -904,7 +904,7 @@
    "text": "Promotion rules in this design:\n\n\u2022 Sale price for a set window, capped units, 1 per customer.\n\u2022 Free bundle given when the router is collected (option: at payment). Signed-in: added to account. Guest: reserved for the paying number, code on a slip.\n\u2022 Free month starts when they press Start, within 60 days \u2014 works even with a bundle running.\n\u2022 Refund before collection \u2192 free month never given. Gift, not revenue.\n\u2022 Crossed-out price only if it's the real recent price.",
    "w": 380,
    "x": 3190,
-   "y": 16400
+   "y": 17000
   },
   "row12": {
    "kind": "title1",
@@ -912,7 +912,7 @@
    "text": "Store \u2014 starter kits, installation booking, pay in instalments",
    "w": 240,
    "x": 0,
-   "y": 18300
+   "y": 18900
   },
   "svc": {
    "fill": "yellow",
@@ -920,7 +920,7 @@
    "text": "Rules in this design (to confirm):\n\n\u2022 Home kit = router set up for the buyer's account + first bundle, one price. Needs an account.\n\u2022 Installation: pick day + morning/afternoon slot, landmark directions, area travel fee. Free to move/cancel up to 24 h before; weak signal \u2192 no install, fee refunded.\n\u2022 Pay in 3: 40% today, rest within 30 days, no interest; each payment has its own MoMo fee. 7 days late \u2192 cancelled, refund minus MoMo fees, stock released. Items from 50,000 FCFA.",
    "w": 400,
    "x": 2770,
-   "y": 18600
+   "y": 19200
   },
   "catalog": {
    "fill": "blue",

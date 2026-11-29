@@ -58,12 +58,41 @@ th{color:#5c6963;font-weight:600;font-size:13px}
     </div>
 
     <div style="display: flex; flex-wrap: wrap; gap: 22px">
+      <section aria-labelledby="us" class="panel" style="flex: 999 1 520px; min-width: 0">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px"><h2 id="us" class="h2">Your usage, this bundle</h2><span style="font-size: 13px; color: #5c6963">Updated 3 min ago</span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 18px">
+          <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9"><span style="display: block; font-size: 13px; color: #5c6963">This bundle</span><strong style="font-size: 22px">2.9 GB</strong><span style="display: block; font-size: 12px; color: #5c6963">since Wed 18 Nov</span></div>
+          <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9"><span style="display: block; font-size: 13px; color: #5c6963">Today</span><strong style="font-size: 22px">420 MB</strong></div>
+          <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9"><span style="display: block; font-size: 13px; color: #5c6963">Yesterday</span><strong style="font-size: 22px">290 MB</strong></div>
+        </div>
+        <div role="img" aria-label="{{daysLabel}}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; align-items: end; height: 150px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="6">
+            <span style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%"><span style="font-size: 12px; color: #5c6963; white-space: nowrap">{{d.val}}</span><span style="{{d.bar}}"></span></span>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 8px">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="6"><span style="{{d.lbl}}">{{d.day}}</span></sc-for>
+        </div>
+        <p style="margin: 14px 0 0; font-size: 13px; color: #5c6963">Unlimited means no cap: this is so you can see what you use. It comes from NDAHI Wi-Fi and updates every few minutes.</p>
+      </section>
+      <section aria-labelledby="ud" class="panel" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column">
+        <h2 id="ud" class="h2">By device</h2>
+        <p style="margin: 4px 0 6px; font-size: 13px; color: #5c6963">This bundle</p>
+        <sc-for list="{{devs}}" as="v" hint-placeholder-count="2">
+          <div style="display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #dfe5dc"><span style="flex: 1; min-width: 0"><strong style="display: block; font-size: 15px">{{v.name}}</strong><span style="display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: #e7ece5; overflow: hidden"><span style="{{v.bar}}"></span></span></span><strong style="font-size: 15px">{{v.val}}</strong></div>
+        </sc-for>
+        <a href="PhoneDevices.dc.html" style="margin-top: 12px; font-size: 14px; font-weight: 700; min-height: 44px; display: flex; align-items: center">Manage devices ›</a>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 22px">
       <section aria-labelledby="hb" class="panel" style="flex: 999 1 520px; min-width: 0">
         <h2 id="hb" class="h2" style="margin-bottom: 8px">Bundle history</h2>
         <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse">
           <thead><tr><th scope="col">Bundle</th><th scope="col">Dates</th><th scope="col">Used</th><th scope="col">Status</th></tr></thead>
           <tbody>
-            <tr><td><strong>[PLAN 2]</strong></td><td>5 – 12 Nov</td><td>1.8 GB</td><td><span style="padding: 3px 9px; border-radius: 999px; background: #eaf6d5; color: #345000; font-size: 12px; font-weight: 700">Active</span></td></tr>
+            <tr><td><strong>[PLAN 2]</strong></td><td>18 – 25 Nov</td><td>2.9 GB so far</td><td><span style="padding: 3px 9px; border-radius: 999px; background: #eaf6d5; color: #345000; font-size: 12px; font-weight: 700">Active</span></td></tr>
+            <tr><td><strong>[PLAN 2]</strong></td><td>5 – 12 Nov</td><td>1.8 GB</td><td><span style="padding: 3px 9px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700">Finished</span></td></tr>
             <tr><td><strong>[PLAN 2]</strong></td><td>29 Oct – 5 Nov</td><td>5 GB</td><td><span style="padding: 3px 9px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700">Finished</span></td></tr>
             <tr><td><strong>[PLAN 1]</strong></td><td>28 Oct</td><td>0.6 GB</td><td><span style="padding: 3px 9px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700">Expired</span></td></tr>
           </tbody>
@@ -78,9 +107,19 @@ th{color:#5c6963;font-weight:600;font-size:13px}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1286}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    // The days of this bundle so far: it started Wed 18 Nov at 18:03.
+    const mb = [290, 510, 640, 760, 290, 420], top = Math.max(...mb);
+    const names = ['Wed 18', 'Thu 19', 'Fri 20', 'Sat 21', 'Sun 22', 'Today'];
+    const days = mb.map((v, i) => { const today = i === mb.length - 1; return { day: names[i], val: v + ' MB',
+      bar: 'display: block; width: 100%; max-width: 56px; height: ' + Math.round(v / top * 110) + 'px; border-radius: 6px 6px 0 0; background: ' + (today ? '#b9ee2e; box-shadow: inset 0 0 0 1px #345000' : '#003b2b'),
+      lbl: 'text-align: center; font-size: 12px; ' + (today ? 'font-weight: 700; color: #10241c' : 'color: #5c6963') }; });
+    const devs = [['Android phone', 2.1, '2.1 GB'], ['HP laptop', 0.8, '800 MB']].map(([name, gb, val]) => ({ name, val,
+      bar: 'display: block; height: 100%; width: ' + Math.round(gb / 2.9 * 100) + '%; border-radius: 999px; background: #003b2b' }));
+    return { days, devs, daysLabel: 'Data used each day of this bundle: ' + days.map((d) => d.day + ' ' + d.val).join(', ') };
+  }
 }
 </script>
 </body>
