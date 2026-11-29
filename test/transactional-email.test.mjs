@@ -330,11 +330,14 @@ test("fresh consent or recipient changes cancel a claimed voucher before provide
     let count = 0;
     const store = {
       snapshot: () => f.store.snapshot(),
-      transaction: (fn, options) =>
-        original(async (s) => {
-          if (++count === 2) change(s);
-          return fn(s);
-        }, options),
+      // The change lands between the claim and the check that follows it. It
+      // is made before that second transaction, not inside its callback: the
+      // store may run a callback more than once (a retry, or the comparison
+      // with the whole state).
+      transaction: async (fn, options) => {
+        if (++count === 2) await original((s) => { change(s); });
+        return original(fn, options);
+      },
     };
     await f.service({ store }).voucher("v1");
     assert.equal(f.deliveries.length, 0);
