@@ -12,8 +12,8 @@
 <style>
 body{margin:0}
 a{color:#003b2b}a:hover{color:#062a20}
-.btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;padding:0 16px;border:0;border-radius:10px;background:#b9ee2e;color:#15210c;font:700 16px 'DM Sans',sans-serif;text-decoration:none;cursor:pointer}
-.btn2{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;padding:0 16px;border:1px solid #e3b4b4;border-radius:10px;background:#fffef9;color:#a73535;font:700 16px 'DM Sans',sans-serif;cursor:pointer}
+.prApprove{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;padding:0 16px;border:0;border-radius:10px;background:#b9ee2e;color:#15210c;font:700 16px 'DM Sans',sans-serif;text-decoration:none;cursor:pointer}
+.prDeny{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;padding:0 16px;border:1px solid #e3b4b4;border-radius:10px;background:#fffef9;color:#a73535;font:700 16px 'DM Sans',sans-serif;cursor:pointer}
 .back{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;text-decoration:none;color:#10241c}
 .dr{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #dfe5dc;font-size:14px}
 </style>
@@ -38,8 +38,8 @@ a{color:#003b2b}a:hover{color:#062a20}
         <div class="dr"><dt style="color: #5c6963">After approving</dt><dd style="margin: 0; font-weight: 600">2 of 2 device slots used</dd></div>
       </dl>
       <div style="display: flex; gap: 10px; margin-top: auto">
-        <button type="button" class="btn2" onClick="{{deny}}">Deny</button>
-        <button type="button" class="btn" onClick="{{approve}}">Approve</button>
+        <button type="button" class="prDeny" onClick="{{deny}}">Deny</button>
+        <button type="button" class="prApprove" onClick="{{approve}}">Approve</button>
       </div>
     </main>
   </sc-if>

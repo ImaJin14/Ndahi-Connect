@@ -252,9 +252,9 @@
   "PhoneBuyBundle.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "4 \u00b7 Buy a bundle (Personal Unlimited 1\u20136 devices \u00b7 Home WISP \u2192 pay with 2% fee \u2192 payment confirmed \u2192 activating \u2192 online)",
+   "title": "D1 \u00b7 I'm new \u2192 buy a bundle (Personal Unlimited 1\u20136 devices \u00b7 Home WISP) \u2192 pay with 2% fee \u2192 confirmed \u2192 activating \u2192 online on Home",
    "w": 390,
-   "x": 1410,
+   "x": 5520,
    "y": 1600
   },
   "PhoneChangePin.dc.html": {
@@ -292,9 +292,9 @@
   "PhoneForgotPin.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Forgot PIN \u2192 reset by email",
+   "title": "A \u00b7 Forgot PIN \u2192 reset by email \u2192 back to Sign in",
    "w": 390,
-   "x": 2350,
+   "x": 1490,
    "y": 1600
   },
   "PhoneGuestCheckout.dc.html": {
@@ -340,7 +340,7 @@
   "PhoneHome.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Home",
+   "title": "Home \u2014 every get-connected path ends here",
    "w": 390,
    "x": 0,
    "y": 2864
@@ -356,7 +356,7 @@
   "PhoneHotspot.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "1 \u00b7 Hotspot: connect to Wi-Fi",
+   "title": "1 \u00b7 Hotspot: connect to Wi-Fi \u2014 every client starts here",
    "w": 390,
    "x": 0,
    "y": 1600
@@ -372,9 +372,9 @@
   "PhoneLogin.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "2 \u00b7 Sign in",
+   "title": "A1 \u00b7 I have an account \u2192 Sign in",
    "w": 390,
-   "x": 470,
+   "x": 550,
    "y": 1600
   },
   "PhoneNotifications.dc.html": {
@@ -396,18 +396,18 @@
   "PhonePairRequest.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "New device: request access",
+   "title": "C1 \u00b7 Use a bundle from another phone \u2192 ask with the pairing code",
    "w": 390,
-   "x": 3290,
+   "x": 4500,
    "y": 1600
   },
   "PhonePairReview.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Review a device request",
+   "title": "C2 \u00b7 The owner approves on their phone \u2192 online on Home",
    "w": 390,
-   "x": 5640,
-   "y": 2864
+   "x": 4970,
+   "y": 1600
   },
   "PhonePasskey.dc.html": {
    "h": 844,
@@ -436,17 +436,17 @@
   "PhoneScanConnect.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Scan to connect (active bundle \u2192 PIN or passkey)",
+   "title": "B \u00b7 Scanned a QR \u2192 checks the code \u2192 PIN or passkey (also: not on NDAHI Wi-Fi, someone else signed in)",
    "w": 390,
-   "x": 4260,
+   "x": 2510,
    "y": 1600
   },
   "PhoneScanNoBundle.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Scan to connect \u2014 no active bundle \u2192 buy",
+   "title": "B \u00b7 Scanned, but no active bundle \u2192 buy one (path D)",
    "w": 390,
-   "x": 4730,
+   "x": 2980,
    "y": 1600
   },
   "PhoneSessions.dc.html": {
@@ -468,25 +468,25 @@
   "PhoneVoucher.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "5 \u00b7 Use a voucher",
+   "title": "B1 \u00b7 I have a code \u2192 enter it, or scan the QR",
    "w": 390,
-   "x": 1880,
+   "x": 2040,
    "y": 1600
   },
   "PhoneVoucherReady.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Your saved voucher",
+   "title": "B \u00b7 Your saved voucher (after buying a code)",
    "w": 390,
-   "x": 2820,
+   "x": 3450,
    "y": 1600
   },
   "PhoneWifiConnected.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "3 \u00b7 Finish Wi-Fi sign-in",
+   "title": "A2 \u00b7 Finish Wi-Fi sign-in \u2192 online on Home",
    "w": 390,
-   "x": 940,
+   "x": 1020,
    "y": 1600
   },
   "ProductDesktop.dc.html": {
@@ -526,9 +526,9 @@
   "VoucherSlip.dc.html": {
    "h": 595,
    "print": "flow",
-   "title": "Printed voucher slip (A6)",
+   "title": "B \u00b7 Printed voucher slip (A6): its QR opens path B",
    "w": 420,
-   "x": 3760,
+   "x": 3920,
    "y": 1600
   },
   "AdminVoucherDetail.dc.html": {
@@ -615,10 +615,10 @@
    "y": 13200
   },
   "ConnectFlow.dc.html": {
-   "h": 2780,
+   "h": 3064,
    "is_interactive": true,
-   "title": "Get connected \u2014 full flow (5 paths + recoveries)",
-   "w": 2400,
+   "title": "Get connected \u2014 the client workflow (Hotspot first \u00b7 paths A\u2013D \u00b7 recoveries \u00b7 rules)",
+   "w": 2280,
    "x": -2700,
    "y": 1300
   },
@@ -791,7 +791,7 @@
    "size": 24,
    "text": "How to try it: press Play on any screen and tap through.\n\nCustomer tabs: Home \u00b7 Internet \u00b7 Shop \u00b7 Activity \u00b7 Account.\nInternet = bundles + vouchers. Activity = bundle payments and shop orders together.\n\nSign-in uses only a PIN or a passkey \u2014 no SMS codes, no authenticator app.\n\nPrices, plan names and the pickup location are placeholders.",
    "w": 360,
-   "x": 5200,
+   "x": 6070,
    "y": 1600
   },
   "row1": {
@@ -804,8 +804,8 @@
   },
   "row2": {
    "kind": "title1",
-   "maxW": 5120,
-   "text": "Phone \u2014 get connected, sign in and recover",
+   "maxW": 5910,
+   "text": "Phone \u2014 get connected: start on the Hotspot page, then paths A\u2013D",
    "w": 240,
    "x": 0,
    "y": 1300
@@ -884,8 +884,8 @@
   },
   "flow": {
    "kind": "title1",
-   "maxW": 2400,
-   "text": "Flow \u2014 get connected, end to end",
+   "maxW": 2280,
+   "text": "Get connected \u2014 the client workflow, Hotspot first",
    "w": 240,
    "x": -2700,
    "y": 1000
