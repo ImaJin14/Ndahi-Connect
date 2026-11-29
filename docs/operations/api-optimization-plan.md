@@ -132,6 +132,22 @@ pages (dashboard, records, export, cash), which read everything by design.
   searches every open incident and command), the recovery that closes one, a
   read after the router's counters restarted (it writes the event log), and
   pairing, saved-device and single-switch commands.
+- Deliveries (29 November): an email or a push is three short transactions
+  (claim, recheck, settle). Each now loads what its checks read (`load` on
+  `deliverEmail` and `deliverNotification`): a bundle email its bundle,
+  customer and payment; a notification the customer's notification rows
+  (`notificationRows` in `lib/notifications.mjs`, also the page's load).
+- The notification workers ran every 15 seconds on a snapshot of sixteen whole
+  collections. They now start from who could be sent anything: a settings row
+  with push on, a usage alert waiting, a staff message in the last day, or
+  email chosen as the fallback. With nobody, a pass is one small read. Kept
+  wide on purpose: an administrator with push on (their list reads whole
+  collections) and the day after an outage notice (it goes to everyone it reached).
+- The email worker read every bundle whose email was not sent, on every pass,
+  for good: a customer with no confirmed address never settles theirs. Its
+  filters now leave those rows out until the customer has an address
+  (`voucherEmailDue`, `customerEmailDue`); the email goes out on the next pass
+  after they confirm one.
 - Receipts blocked on a missing email or on transactional email being off were
   retried on every billing pass, forever. Owner-approved on 18 November and
   deployed in #291 (`ec7cbf2`): they are checked hourly, and

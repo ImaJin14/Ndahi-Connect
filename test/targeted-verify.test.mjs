@@ -75,6 +75,12 @@ test("differences are reported by row and field; ids, tokens, codes and times a 
   assert.equal(firstDifference({ id: randomUUID(), at: "2031-01-01T10:00:00.000Z", code: "NC-ABCD-2345", pin: "482916" },
     { id: randomUUID(), at: "2031-01-01T10:00:00.250Z", code: "NC-WXYZ-6789", pin: "135790" }), null);
   assert.match(firstDifference({ status: "queued" }, { status: "failed" }), /returned\.status/);
+  // A token inside a link is made up; two ids that merely differ are not, however long.
+  assert.equal(firstDifference("https://portal.test/connect.html?action=connect#qr=SeZMlyLGY5mM5We8gWWr33mG7THZyZ495OO73P-SIXY",
+    "https://portal.test/connect.html?action=connect#qr=teA_JHiVcN2juqSbYV0-pqbKdUS4DKXjrI4q1T9rcfM"), null);
+  assert.match(firstDifference("router:disconnect_wifi_device:mine-done", "router:disconnect_wifi_device:mine-old1"), /returned: /);
+  assert.match(firstDifference({ id: "router:sync_voucher:v1" }, { id: "router:sync_voucher:v2" }), /returned\.id/);
+  assert.equal(firstDifference("$argon2id$v=19$m=65536,t=3,p=4$c29tZVNhbHRWYWx1ZTEyMzQ1$Qm9keU9mVGhlSGFzaFZhbHVlMTIzNDU2Nzg5MA", "$argon2id$v=19$m=65536,t=3,p=4$b3RoZXJTYWx0VmFsdWU5ODc2$QW5vdGhlckhhc2hWYWx1ZTk4NzY1NDMyMTBhYg"), null);
   assert.match(firstDifference({ at: "2031-01-01T10:00:00Z" }, { at: "2031-01-01T12:00:00Z" }), /returned\.at/, "two hours apart is not the clock");
   const base = { vouchers: [{ id: "v1", n: 1 }, { id: "v2", n: 1 }], zone: { status: "online" } };
   const whole = { vouchers: [{ id: "v2", n: 1 }, { id: "v1", n: 2 }, { id: randomUUID(), n: 0 }], zone: { status: "online" } };

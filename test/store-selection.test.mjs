@@ -97,9 +97,17 @@ const fixtures = {
     { id: "cus-link", phone: "650000002", pendingEmail: { delivery: { status: "pending" } } },
     { id: "cus-link-sent", phone: "650000003", pendingEmail: { delivery: { status: "sent" } } },
     { id: "cus-link-none", phone: "650000004", pendingEmail: { email: "a@example.test" } },
-    { id: "cus-welcome", phone: "650000005", welcomeEmail: { status: "failed", attempts: 1 } },
-    { id: "cus-welcome-sent", phone: "650000006", welcomeEmail: { status: "sent" } },
+    { id: "cus-welcome", phone: "650000005", email: "welcome@example.test", welcomeEmail: { status: "failed", attempts: 1 } },
+    // Waiting for an address the customer never added: not read until they add one.
+    { id: "cus-welcome-no-email", phone: "650000008", welcomeEmail: { status: "needs_email" } },
+    { id: "cus-welcome-blank-email", phone: "650000010", email: "", welcomeEmail: { status: "needs_email" } },
+    // An address typed but not confirmed, where confirmation is required; and one confirmed.
+    { id: "cus-welcome-unconfirmed", phone: "650000011", email: "typed@example.test", emailVerificationRequired: true, welcomeEmail: { status: "needs_email" } },
+    { id: "cus-welcome-confirmed", phone: "650000012", email: "ok@example.test", emailVerificationRequired: true, emailVerifiedAt: "2030-01-01T00:00:00Z", welcomeEmail: { status: "pending" } },
+    { id: "cus-welcome-sent", phone: "650000006", email: "sent@example.test", welcomeEmail: { status: "sent" } },
     { id: "cus-welcome-null", phone: "650000007", welcomeEmail: null },
+    // Who the bundles below belong to.
+    { id: "c", phone: "650000009", email: "owner@example.test" },
   ],
   vouchers: [
     { id: "vou-paid", paymentId: "pay-pending", customerId: "c" },
@@ -107,6 +115,12 @@ const fixtures = {
     { id: "vou-paid-delivered", paymentId: "pay-expired", emailDelivery: { status: "sent" }, customerId: "c" },
     { id: "vou-paid-retry", paymentId: "pay-cancelled", emailDelivery: { status: "retrying" }, customerId: "c" },
     { id: "vou-gift", paymentId: null, customerId: "c" },
+    // The same emails for customers with no address (or no customer at all) wait unread.
+    { id: "vou-paid-no-email", paymentId: "pay-pending", emailStatus: "needs_email", emailDelivery: { status: "needs_email" }, customerId: "cus-plain" },
+    { id: "vou-activation-no-email", activationEmail: { status: "pending" }, customerId: "cus-welcome-blank-email" },
+    { id: "vou-paid-unowned", paymentId: "pay-pending" },
+    { id: "vou-paid-unconfirmed", paymentId: "pay-pending", emailStatus: "needs_email", customerId: "cus-welcome-unconfirmed" },
+    { id: "vou-paid-confirmed", paymentId: "pay-pending", emailStatus: "needs_email", customerId: "cus-welcome-confirmed" },
     { id: "vou-activation", activationEmail: { status: "pending" }, customerId: "c" },
     { id: "vou-activation-sent", activationEmail: { status: "sent" }, customerId: "c" },
     { id: "vou-alert", usageAlerts: { 90: { status: "pending" }, low: { status: "skipped" } }, customerId: "c" },
@@ -126,7 +140,7 @@ test("every named filter has fixtures and the in-memory store follows its test",
   const store = await memory(structuredClone(fixtures));
   for (const [name, key] of Object.entries(filterCollections)) {
     const s = await store.read([{ rows: { [key]: { $match: name } } }]);
-    const expected = fixtures[key].filter(predicates[name].test).map((row) => row.id);
+    const expected = fixtures[key].filter((row) => predicates[name].test(row, fixtures)).map((row) => row.id);
     assert.deepEqual(s[key].map((row) => row.id), expected, name);
     assert.ok(expected.length > 0 && expected.length < fixtures[key].length, `${name} needs rows on both sides`);
   }
@@ -148,15 +162,16 @@ test("on PostgreSQL every named filter selects exactly what its test accepts", {
     const store = createPostgresStore({ pool, initialState: blank });
     await store.transaction((s) => {
       // Customers first: vouchers and payments reference them.
-      s.customers = [...structuredClone(fixtures.customers), { id: "c", phone: "650000009" }];
+      s.customers = structuredClone(fixtures.customers);
       s.payments = fixtures.payments.map((p) => ({ ...structuredClone(p), customerId: "c" }));
       s.vouchers = structuredClone(fixtures.vouchers);
       s.securityAlerts = structuredClone(fixtures.securityAlerts);
     });
     for (const [name, key] of Object.entries(filterCollections)) {
       const s = await store.read([{ rows: { [key]: { $match: name } } }]);
-      const all = (await store.snapshot({ only: [key] }))[key];
-      assert.deepEqual(s[key].map((row) => row.id).sort(), all.filter(predicates[name].test).map((row) => row.id).sort(), name);
+      const whole = await store.snapshot(), all = whole[key];
+      assert.deepEqual(s[key].map((row) => row.id).sort(), all.filter((row) => predicates[name].test(row, whole)).map((row) => row.id).sort(), name);
+      assert.deepEqual(s[key].map((row) => row.id).sort(), fixtures[key].filter((row) => predicates[name].test(row, fixtures)).map((row) => row.id).sort(), `${name}, as in memory`);
     }
     // Unloaded collections read as blank on PostgreSQL (the in-memory store throws instead).
     const partial = await store.read([{ rows: { securityAlerts: { $match: "securityAlertOpen" } } }]);
