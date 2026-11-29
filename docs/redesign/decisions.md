@@ -269,3 +269,20 @@ Owner, 29 Nov: the bundle page had no way for a returning customer to sign in. A
 - **Back** on step 1 goes to the Wi-Fi start page when signed out, and to Internet when signed in.
 - Sign in opens the customer sign-in and comes back to Buy a bundle afterwards, with the bundle the customer picked still chosen and the Wi-Fi sign-in hint kept. Signed in, none of this shows.
 - Signed out, every width uses this phone layout (the desktop table is for signed-in customers), so desktop guests get the same strip.
+
+## Get connected: the client workflow, Hotspot first (29 Nov)
+
+Owner, 29 Nov: the first page every client sees is the Hotspot page, **Connect to the internet** (`PhoneHotspot`). The flow board `ConnectFlow` is redrawn around it, and is the map the build follows:
+
+- **One start.** The Wi-Fi pop-up, `portal.ndahiconnect.net` and a sign-in that ended all open the Hotspot page. A signed-out visitor who opens Dashboard goes there too. The QR on a voucher slip opens path B.
+- **Four choices, four paths**, lettered on the page and on the board:
+  - **A**, I have an account: Sign in → Finish Wi-Fi sign-in → Home. With no active bundle, Buy a bundle while signed in (path D).
+  - **B**, I have a code: enter it or scan the QR. A code reserved for a number → Claim a gift → Home; a plain voucher → Home from the code screen.
+  - **C**, Use a bundle from another phone: ask with the pairing code → the owner approves on their phone → Home.
+  - **D**, I'm new — buy a bundle: choose (Sign in shown for returning customers) → pay with Mobile Money → approved → Home.
+- **Every path ends on Home.**
+  - Problems show one recovery screen and send the client back to their path: not on NDAHI Wi-Fi, someone else signed in, forgot PIN, payment didn't go through, network down.
+  - A client still signed in with an active bundle skips the choices: the page connects the device and opens Home.
+- **Each screen has one main action, and Back to the Hotspot page.** On a computer, these screens sit in one centred 390 px column (#598).
+- **Canvas:** the phone row is in this order (1 · Hotspot, then A, B, C and D), with the owner's approval screen (`PhonePairReview`) moved into it.
+- **`PhonePairReview` fix:** its buttons are `.prApprove` and `.prDeny`. Its old `.btn` and `.btn2` rules (`flex: 1`, a red outline) leaked into every other screen shown on the same board, which stretched their buttons and turned them red. It looks the same on its own.
