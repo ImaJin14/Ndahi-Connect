@@ -153,6 +153,31 @@ Both new rules must sit above the fasttrack rule. Connections already fast-track
 4. Run `/ip firewall filter print stats where comment~"ndahi: no fasttrack"`: both rules count packets, and the fasttrack rule's counter stops rising for hotspot traffic.
 5. Disconnect both devices. The queue is removed after the next usage read.
 
+**What Network checks reports (#326).** With `ROUTER_SPEED_LIMITS=on`, the 5-minute router check also reads every `ndahi-speed` queue and the forward FastTrack rules. Admin → Connections → More router checks → Network checks then shows one finding per limited bundle with a device online:
+
+| Finding | What it means | What happens |
+|---|---|---|
+| Speed queue missing | No queue for a bundle that has a limit and a device online. | `sync_speed` is queued again. |
+| Speed limit mismatch | The queue's `max-limit` isn't the bundle's upload/download, for example 10M/10M for a 2 up / 10 down bundle. | `sync_speed` is queued again with the bundle's own limits. If it comes back, the voucher was issued before the limit changed: a voucher keeps the speed it was bought with. |
+| Speed queue shadowed | A queue above it takes the same addresses first (a dynamic hotspot queue, or one for the whole network). | Reported only. Move or remove the other queue on the router. |
+| Speed upload fasttracked / download fasttracked | No accept rule for established hotspot traffic in that direction sits above the FastTrack rule, so that traffic skips every queue. | Reported only. Add the missing rule from step 3, above the FastTrack rule, and reconnect the devices. |
+| Speed upload not queued | The queue counted over 1 MB of download and no upload at all, so uploads reach the internet without passing through it. | Reported only. See below. |
+
+The first two repair themselves. The other three need someone at the router.
+
+When "Speed upload not queued" appears with both FastTrack rules in place, check how upload traffic leaves the hotspot:
+
+```routeros
+/queue simple print stats where name~"ndahi-speed"
+/ip firewall nat print where chain=srcnat
+/ip firewall mangle print where chain~"prerouting|forward|postrouting"
+/ip route print where routing-table!=main
+```
+
+A simple queue matches upload by the device's own address. A rule that changes the source address before the queue sees the packet (a `src-nat`, or traffic routed into the WireGuard tunnel by mangle), or a `passthrough=no` mangle rule, can leave it unmatched while downloads still match. Note what these show on the issue (#326) before changing anything.
+
+The bridge reports speed queues from the version that ships with this change; an older bridge reports none, and the check stays silent.
+
 **5. Turn it on, or back off.**
 - **On:** Render → `ndahi-api` → Environment → `ROUTER_SPEED_LIMITS` = `on` → Save, rebuild and deploy. The deploy's environment check accepts only `on` or `off`.
   - Admin → Bundles → Edit no longer says "Not applied on the router yet".

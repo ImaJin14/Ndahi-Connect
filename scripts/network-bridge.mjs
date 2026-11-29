@@ -38,7 +38,7 @@ export function bridgeHandler({ router, username, password, logger = createLogge
         : action === "readGuestDevice" ? router.readGuestDevice(input.device)
         : action === "disconnectVoucher" ? router.disconnectVoucher(input.voucherId)
         : action === "readUsage" ? router.readUsage({ secondaryApprovalExpiry: input.secondaryApprovalExpiry === true })
-        : action === "readState" ? router.readState()
+        : action === "readState" ? router.readState(input)
         : router.markInactive();
       const task = tail.then(execute); tail = task.catch(() => {});
       try {
