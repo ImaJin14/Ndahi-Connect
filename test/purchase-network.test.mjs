@@ -51,15 +51,15 @@ test("malformed origins, router names and non-public DNS cannot broaden a repair
   await assert.rejects(preparePurchaseNetwork(config, async () => { throw Error("DNS unavailable"); }), /DNS unavailable/);
 });
 
-test("prepared captive-portal entry pages show bundles before login, while router errors retain retry", async (t) => {
+test("prepared captive-portal entry pages open the Wi-Fi start page, while router errors retain retry", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "ndahi-landing-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await promisify(execFile)(process.execPath, ["scripts/prepare-hotspot-pages.mjs", config.portal, directory]);
   assert.deepEqual((await readdir(directory)).sort(), ["flogin.html", "login.html", "rlogin.html"]);
   for (const name of ["login.html", "rlogin.html"]) {
     const html = await readFile(join(directory, name), "utf8");
-    assert.match(html, /https:\/\/portal.example.test\/onboarding.html/);
-    assert.match(html, /\?mac=\$\(mac\)&amp;address=\$\(ip\)/);
+    assert.match(html, /https:\/\/portal.example.test\/hotspot\?mac=\$\(mac\)&amp;address=\$\(ip\)/);
+    assert.doesNotMatch(html, /onboarding/);
     assert.doesNotMatch(html, /https:\/\/portal.example.test\/login/);
   }
   assert.match(await readFile(join(directory, "flogin.html"), "utf8"), /\/hotspot\?router-error=1/);

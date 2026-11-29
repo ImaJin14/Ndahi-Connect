@@ -67,7 +67,9 @@ test("customer application has no admin dashboard route or admin assets", async 
   assert.equal((await fetch(base + "/admin")).status, 404);
   const home = await fetch(base + "/", { redirect: "manual" });
   assert.equal(home.status, 302);
-  assert.equal(home.headers.get("location"), "/onboarding.html");
+  assert.equal(home.headers.get("location"), "/hotspot", "customers start on the Wi-Fi start page (PhoneHotspot)");
+  const fromRouter = await fetch(base + "/?mac=AA%3ABB%3ACC%3ADD%3AEE%3A01&address=10.20.0.30", { redirect: "manual" });
+  assert.equal(fromRouter.headers.get("location"), "/hotspot?mac=AA%3ABB%3ACC%3ADD%3AEE%3A01&address=10.20.0.30", "the Wi-Fi details go along");
   assert.equal((await fetch(base + "/dashboard")).status, 200);
 });
 test("admin domain root redirects to login and dashboard has a dedicated route", async (t) => {
