@@ -16,6 +16,7 @@ import { createCustomerAuthRoutes } from "./lib/api/customer-auth.mjs";
 import { createAccountRoutes } from "./lib/api/account.mjs";
 import { createRewardsRoutes } from "./lib/api/rewards.mjs";
 import { pointsSweepDue } from "./lib/rewards.mjs";
+import { createRouterBackupScheduler } from "./lib/router-backup.mjs";
 import { createAuthenticatorManagementRoutes } from "./lib/api/authenticator-management.mjs";
 import { createDeviceManagementRoutes } from "./lib/api/device-management.mjs";
 import { createWifiPairingRoutes } from "./lib/api/wifi-pairing.mjs";
@@ -184,6 +185,9 @@ export function createHandler(opts = {}) {
   handler.routerQueueIntervalMs = positiveInteger(env.NETWORK_QUEUE_INTERVAL_SECONDS, 15) * 1000;
   handler.routerReconciliationConfig = routerReconciliationConfig(env);
   handler.reconcileRouter = createRouterReconciler({ store, router, now: clock, requireScopedDisconnect: env.MIKROTIK_MODE === "live" });
+  // The daily router configuration backup (#120): checked hourly beside
+  // reconciliation; ROUTER_BACKUP_HOURS=0 turns it off.
+  handler.scheduleRouterBackup = createRouterBackupScheduler({ store, env, now: clock });
   handler.routerUsageSyncConfig = routerUsageSyncConfig(env);
   handler.scheduleUsageSync = createUsageSyncScheduler({ store, env, now: clock });
   handler.usageAlertConfig = usageAlertConfig(env);
@@ -240,6 +244,7 @@ export const createServer = (opts) => {
     healthTimer,
     placesTimer,
     housekeepingTimer,
+    routerBackupTimer,
     storeTimer;
   const runBilling = () =>
     Promise.all([handler.billing.run(), handler.transactionalEmails.run()]).catch((error) => {
@@ -341,6 +346,10 @@ export const createServer = (opts) => {
     usageAlertTimer = setInterval(runUsageAlerts, 15000);
     usageAlertTimer.unref();
     if (handler.routerReconciliationConfig.enabled) {
+      routerBackupTimer = setInterval(() => {
+        void handler.scheduleRouterBackup().catch((error) => handler.logger.error("network.backup_schedule_failed", databaseDiagnostic(error)));
+      }, 36e5);
+      routerBackupTimer.unref();
       void runRouterReconciliation();
       routerReconciliationTimer = setInterval(
         runRouterReconciliation,
@@ -355,6 +364,7 @@ export const createServer = (opts) => {
   });
   server.on("close", () => {
     clearInterval(housekeepingTimer);
+    clearInterval(routerBackupTimer);
     clearInterval(storeTimer);
     clearInterval(networkSetupTimer);
     clearInterval(billingTimer);
