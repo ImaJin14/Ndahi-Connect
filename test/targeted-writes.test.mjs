@@ -50,7 +50,7 @@ const seed = {
 };
 const stores = {
   memory: { skip: false, make: async () => {
-    const store = createStore({ persistent: false });
+    const store = createStore({ persistent: false, verifyTargeted: false });
     await store.transaction((s) => { Object.assign(s, structuredClone(seed)); });
     return store;
   } },
@@ -132,7 +132,7 @@ test("postgres: appended rows follow the last row even when it wasn't loaded", {
 
 test("housekeeping touches only what could change, and still expires, resumes and tidies", async () => {
   let now = new Date("2030-03-01T10:00:00Z");
-  const store = createStore({ persistent: false });
+  const store = createStore({ persistent: false, verifyTargeted: false });
   const iso = (ms) => new Date(+now + ms).toISOString();
   await store.transaction((s) => {
     s.customers.push({ id: "c", phone: "670000301" });

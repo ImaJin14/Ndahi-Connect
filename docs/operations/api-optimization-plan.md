@@ -110,6 +110,17 @@ Target: the dashboard as flat as bundle status is after phase 1.
   notification delivery, store orders and security alerts claim their job with
   a targeted load, and pick candidates with an indexed query instead of a full
   snapshot.
+- Done under #283 (29 November): every worker picks its candidates with a
+  targeted read, and most claims run on a targeted load. The router's usage
+  read was the last one on a timer: queueing it, claiming it and writing its
+  readings back were three whole-state transactions a minute. They now load
+  the commands waiting, the bundles the router reported, the saved device
+  approvals and the hour's counters. So do the commands a purchase or an
+  expiry queues (`sync_voucher`, `disconnect_voucher`, `sync_speed`). Kept on
+  the whole state on purpose: a failed command (it opens an incident, which
+  searches every open incident and command), the recovery that closes one, a
+  read after the router's counters restarted (it writes the event log), and
+  pairing, saved-device and single-switch commands.
 - Receipts blocked on a missing email or on transactional email being off were
   retried on every billing pass, forever. Owner-approved on 18 November and
   deployed in #291 (`ec7cbf2`): they are checked hourly, and
@@ -141,6 +152,31 @@ The API runs on Render's starter plan and PostgreSQL on basic-256mb in
 Frankfurt. After phases 1–3, compare CPU and database load during a busy period
 before paying for larger plans. Confirm the API uses the database's internal
 connection.
+
+## Checking a targeted load
+
+A load is right only if its callback reads nothing outside it. Three checks,
+all of which a new load must pass:
+
+1. **Guards.** Reading a collection or setting that was not loaded at all
+   reruns the transaction on the whole state. That is always safe, only
+   slower; `store.stats.fullFallbacks` counts it, and the tests of a targeted
+   path assert the count did not move.
+2. **`npm run test:targeted`** (also in CI). The guards cannot see a search of
+   a *partly* loaded collection for a row the load left out: it reads as "no
+   such row". With `STORE_VERIFY_TARGETED=1` the in-memory store runs every
+   targeted transaction a second time on the whole state and fails it if what
+   it returned, threw or left in the state differs. Ids, tokens and times each
+   run makes up are not differences. Housekeeping is: a request tidies only the
+   rows it loaded, so the transaction names its housekeeping (`tidy`) and the
+   comparison allows the whole-state run to have tidied the other rows too.
+   A difference names the row and field and where the transaction was called.
+3. **Order.** Rows loaded in several steps come back in the collection's own
+   order, on PostgreSQL and in memory, so code that takes the first match
+   finds the row it would find in the whole state.
+
+A test that inspects the targeted rows themselves (rather than the outcome)
+creates its store with `verifyTargeted: false`.
 
 ## Rolling out phase 1
 

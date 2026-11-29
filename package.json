@@ -9,6 +9,7 @@
     "start:customer": "APP_KIND=customer node static-server.mjs",
     "start:admin": "APP_KIND=admin node static-server.mjs",
     "test": "LOG_LEVEL=warn node --test test/*.test.mjs",
+    "test:targeted": "STORE_VERIFY_TARGETED=1 TEST_DATABASE_URL= LOG_LEVEL=warn node --test test/*.test.mjs",
     "check:billing": "node scripts/check-billing-journeys.mjs && npm run check:payment-network:browser",
     "check:subscription:browser": "node scripts/check-active-subscription-journeys.mjs && node scripts/check-plan-journeys.mjs",
     "check:status:authorization": "node scripts/check-status-authorization-journeys.mjs",

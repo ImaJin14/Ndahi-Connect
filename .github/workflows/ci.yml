@@ -39,6 +39,10 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - run: npm run check
       - run: npm test
+      # Every targeted transaction also runs on the whole state and must give
+      # the same outcome (in-memory store; the PostgreSQL files skip).
+      - name: Check targeted loads against the whole state
+        run: npm run test:targeted
       - name: Verify provider contracts with offline fixtures
         run: npm run check:providers
       - name: Verify 300 concurrent customer journeys
