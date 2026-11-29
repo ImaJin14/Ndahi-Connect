@@ -71,6 +71,58 @@ Test IPv4 and IPv6 separately, with mobile data off.
 | 9 | **Idempotent** | Preview again: `await post("preview", { kind: "router", plan: "sharing" })`. | No operations: "Configuration already matches" if applied. |
 | 10 | **Rollback** | On the test HotSpot only: apply on a router without the rules, wait past the deadline without keeping. | After about 10 minutes the five rules are gone and the job shows *recovery required* or *rolled back*; legacy and Personal phones browse as before. |
 
+## IPv6 for Personal Unlimited (#443)
+
+Off until `ROUTER_IPV6_PERSONAL=on` on the API and the IPv6 preview below is applied and kept. Run these tests **after** the IPv4 tests above pass, on the test HotSpot first, then on the RB5009.
+
+**What it adds.** HotSpot sign-in covers IPv4 only, so IPv6 is authorized per registered device instead:
+- **Who:** a Personal Unlimited device whose slot is approved on the current router (#334), while its bundle is active.
+- **How a device gets listed:** the API keeps one rule per device in the `/ipv6 firewall mangle` chain `ndahi-v6-devices` (`src-mac-address=<MAC> action=add-src-to-address-list address-list=ndahi-v6-personal`, comment `ndahi:v6:<voucher>:<MAC>`). Every packet from the device lists its current address before the filter sees it, so privacy addresses and reconnects leave no gap. Nothing but that MAC can list an address.
+- **Filter:** `sharing-ipv6-personal-out` and `-in` accept traffic from listed addresses and replies to them, above the `sharing-ipv6-in/out` drops. Those drops stay last for everyone else, legacy bundles included.
+- **Hop Limit:** `sharing-hop-limit` (first in the IPv6 mangle `forward` chain) sets Hop Limit 1 on forwarded replies toward `ndahi-v6-personal`, the IPv6 twin of the TTL rule.
+- **Home WISP routers** (#336): listed on `ndahi-v6-home`, accepted the same way and never Hop Limited.
+- **Removal:** when a device or bundle loses IPv6, the API removes its rule and empties both lists; every other device re-lists itself with its next packet. At expiry the voucher's own router scheduler removes its rules too, after the IPv4 cut-off, so it happens even if the API can't reach the router.
+- **Timing:** the API syncs the device rules after each usage read (every minute), so a newly approved device gets IPv6 within about a minute.
+
+**Before you start.**
+- **The site needs IPv6 upstream.** Today it has none: Starlink isn't bypassed (double NAT), and guest traffic leaves through the WireGuard VM. Without IPv6 egress there, these rules change nothing visible. The preview warns when the HotSpot interface has no IPv6 address.
+- **On the router:** give the HotSpot interface a prefix (for example from a delegated pool) with router advertisements on. Check with `/ipv6 address print where interface=vlan20-hotspot` and `/ipv6 nd print`.
+- **On the API:** set `ROUTER_IPV6_PERSONAL=on` (Render → `ndahi-api` → Environment; the deploy check accepts only `on` or `off`). The API user's group needs write access to `/ipv6/firewall`.
+
+**Apply.** In the Admin console, as in "Apply the rules" above:
+
+```js
+const { job } = await post("preview", { kind: "router", plan: "sharing", ipv6: true });
+job.plan.conflicts; job.plan.operations;
+```
+
+Expect no conflicts and these operations (fewer if some already exist):
+- four IPv6 `accept` rules, placed above `sharing-ipv6-in/out`;
+- the `prerouting` jump to `ndahi-v6-devices`;
+- the Hop Limit rule.
+
+Apply, check quickly, then keep, as before.
+
+| # | Test | Steps | Expected |
+|---|---|---|---|
+| 6.1 | **Registered phone uses IPv6** | On Phone A, open `https://ipv6.google.com` and `https://test-ipv6.com`. | IPv6 works. `/ipv6 firewall address-list print where list=ndahi-v6-personal` shows Phone A's addresses; `/ipv6 firewall mangle print stats where comment="ndahi:sharing-hop-limit"` counts packets. |
+| 6.2 | **Hotspot sharing restricted (IPv6)** | Turn on Phone A's hotspot; join Phone B; try IPv6 sites on Phone B. | Phone B gets no IPv6 internet through ordinary forwarding. Phone A still does. |
+| 6.3 | **WISP router on Personal Unlimited (IPv6)** | The test WISP router (routing IPv6 downstream) as the Personal device, laptop behind it. | The router reaches IPv6; the laptop doesn't through it. |
+| 6.4 | **Privacy address and reconnect** | On Phone A, toggle Wi-Fi off and on, then keep using IPv6 sites for 10 minutes. | No break: each new address appears on `ndahi-v6-personal` with its first packet. |
+| 6.5 | **Expiry and replacement** | Let a 1-hour test bundle expire; separately replace Phone A with Phone C. | The expired phone loses IPv6 at expiry (`/ipv6 firewall mangle print where chain=ndahi-v6-devices` no longer lists it). After replacement Phone C has IPv6 and Phone A doesn't. |
+| 6.6 | **Legacy and unregistered** | The legacy phone, a phone with no bundle, and an unapproved second device on Phone A's account. | None gets IPv6 internet. |
+| 6.7 | **Home WISP keeps IPv6** | After #336: the Home WISP router with a laptop behind it. | The laptop uses IPv6; the router's addresses are on `ndahi-v6-home`. |
+
+To turn IPv6 off again: set `ROUTER_IPV6_PERSONAL=off`, deploy, and on the router:
+
+```
+/ipv6 firewall filter remove [find where comment~"^ndahi:sharing-ipv6-(personal|home)-"]
+/ipv6 firewall mangle remove [find where comment~"^ndahi:(sharing-ipv6-devices|sharing-hop-limit|v6:)"]
+/ipv6 firewall address-list remove [find where list~"^ndahi-v6-"]
+```
+
+The `sharing-ipv6-in/out` drops stay, so the HotSpot is IPv4-only again.
+
 ## Turn the rules off after keeping them
 
 Keeping removes the automatic rollback. To remove the rules later, on the router:
@@ -97,5 +149,6 @@ Personal Unlimited phones then share like any other session. The `-personal-` Ho
 | 8 | | | | | | |
 | 9 | | | | | | |
 | 10 | | | | | | |
+| 6.1–6.7 | | | | n/a | | |
 
 Also note the router's CPU load during test 2, and anything that differed from this plan.
