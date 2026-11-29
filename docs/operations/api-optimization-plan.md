@@ -321,6 +321,16 @@ all of which a new load must pass:
 A test that inspects the targeted rows themselves (rather than the outcome)
 creates its store with `verifyTargeted: false`.
 
+One thing the checks above did not cover until 29 November: a row added under
+an id the collection already holds, in a row the load left out. A router
+command's id is made from what it is for, so the same id comes round again (a
+bundle synced when it started and again when it resumes, a bundle disconnected
+by staff and later expiring). The in-memory store used to add a second row;
+PostgreSQL refused the insert, and the transaction failed after ten retries,
+housekeeping and a customer's bundle-status poll included. Both stores now
+rerun such a transaction on the whole state, which finds the row and changes
+it. `test/targeted-writes.test.mjs` covers it on both.
+
 ## Rolling out phase 1
 
 1. Done: merged as `f31cd8f`, live at 17:39 UTC on 18 November.
