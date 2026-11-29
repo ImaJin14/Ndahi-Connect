@@ -269,7 +269,8 @@ try {
 // a sixth are signed in. Shapes come from the real flow above.
 function build(shapes, count, perCustomer) {
   const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), state = {
-    customers: [], payments: [], vouchers: [], sessions: [], dashboardSessions: [], providerEvents: [], routerCommands: [], events: [], securityEvents: [], auditLogs: [] };
+    customers: [], payments: [], vouchers: [], sessions: [], dashboardSessions: [], providerEvents: [], routerCommands: [], events: [], securityEvents: [], auditLogs: [],
+    wifiDeviceGrants: [] };
   const sessions = [];
   const symbols = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   let seq = 1;
@@ -281,6 +282,10 @@ function build(shapes, count, perCustomer) {
     state.customers.push({ ...structuredClone(shapes.customer), id: customerId, phone, name: `Customer ${i}`, email: `c${i}@example.test`, createdAt: iso(now - 864e5 * 30),
       pinHash: shapes.pinHash, pinCreatedAt: iso(now - 864e5 * 30) });
     if (i % 3 !== 0) idle.push(phone);
+    // A saved device each, as customers who have connected through device approval have: anything that reads
+    // "the customers with saved devices and their bundles" reads every customer's whole history here.
+    state.wifiDeviceGrants.push({ id: createHash("sha256").update(customerId).digest("hex"), customerId, mac: `06:00:00:${[i >> 16, i >> 8, i].map((n) => (n & 255).toString(16).padStart(2, "0").toUpperCase()).join(":")}`,
+      status: "approved", routerRevision: "bench", generation: randomUUID(), approvedAt: iso(now - 864e5), name: `Phone ${i}` });
     for (let k = 0; k < perCustomer; k++) {
       const paymentId = randomUUID(), voucherId = randomUUID(), active = k === 0 && i % 3 === 0;
       const created = now - (active ? 36e5 : 864e5 * (8 + k * 8));
@@ -320,7 +325,7 @@ async function load(pool, state) {
   await pool.query("TRUNCATE network_sessions, dashboard_sessions, admin_sessions, challenges, vouchers, payments, events, audit_logs, bundles, admin_users, customers, app_settings");
   const tables = { customers: ["customers"], payments: ["payments"], vouchers: ["vouchers"], sessions: ["network_sessions"], dashboardSessions: ["dashboard_sessions"],
     providerEvents: ["events", "provider"], routerCommands: ["events", "router_command"], events: ["events", "application"], securityEvents: ["events", "security"],
-    auditLogs: ["audit_logs"] };
+    auditLogs: ["audit_logs"], wifiDeviceGrants: ["challenges", "wifi_device_grant"] };
   for (const [key, [table, kind]] of Object.entries(tables)) {
     const rows = state[key].map((item, ordinal) => ({ id: String(item.id), ordinal, next: item }));
     for (let at = 0; at < rows.length; at += 4000) {

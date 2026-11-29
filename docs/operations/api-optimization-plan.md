@@ -134,6 +134,14 @@ pages (dashboard, records, export, cash), which read everything by design.
   searches every open incident and command), the recovery that closes one, a
   read after the router's counters restarted (it writes the event log), and
   pairing, saved-device and single-switch commands.
+- Usage-read scheduler (29 November): once a minute it decides whether to
+  queue a read, and to decide it loaded every customer with a saved device
+  and all of their bundles, twice (once to look, once to queue). It only asks
+  about saved devices where their approvals expire and no bundle is active, so
+  it now reads the active bundles and the read's own job, and the rest only
+  in that case. Production showed it as a pause once a minute at the second
+  the read is queued. The benchmark missed it because its customers had no
+  saved devices; they have one each now.
 - Sign-in rate limit (29 November): the limiter in front of every sign-in and
   voucher code ran its own whole-state transaction to count one address's
   recent attempts. It loads that address's attempts only. Until then PIN
@@ -242,7 +250,7 @@ server time, p50 / p95 / p99.
 
 | Worker | Before | After |
 | --- | ---: | ---: |
-| usage read: queue, claim, completion (every 60 s) | 6,540 ms / 573 ms | 147 ms / 31 ms |
+| usage read: queue, claim, completion (every 60 s), a saved device per customer | 810 ms / 99 ms after #612 (6,540 ms / 573 ms before it, without saved devices) | 181 ms / 31 ms |
 | usage alerts and notifications (every 15 s) | 731 ms / 110 ms | 1 ms / 0.2 ms |
 | transactional emails (every 30 s) | 527 ms / 310 ms | 6 ms / 0.9 ms |
 | housekeeping (every 30 s) | 1,417 ms / 417 ms | 25 ms / 0.8 ms |

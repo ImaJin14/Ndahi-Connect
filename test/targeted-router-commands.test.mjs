@@ -215,6 +215,31 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     assert.equal(store.stats.fullFallbacks, before.fullFallbacks, "the expiry itself ran on its own rows too");
   });
 
+  test(`${name}: queueing the usage read reads no bundle history while any bundle is active`, { skip }, async () => {
+    const store = await make(), seen = [], watched = Object.create(store);
+    // What the scheduler's read loaded of the bundles, pass by pass.
+    watched.read = async (steps) => { const s = await store.read(steps); seen.push(s.vouchers.map((v) => v.id)); return s; };
+    const clock = () => start, expiring = { WIFI_SECONDARY_EXPIRY_ENABLED: "true" };
+    // c1 has two saved devices and an ended bundle; with or without saved-approval expiry, only the active bundles are read.
+    for (const env of [{}, expiring]) {
+      assert.deepEqual(await createUsageSyncScheduler({ store: watched, now: clock, env })(), { queued: env === expiring ? false : true }, "one read is queued, then it is in flight");
+    }
+    assert.deepEqual(seen, [["v1", "v2"], ["v1", "v2"]], "never v0 or v3, the ended ones");
+    // Every bundle ends. Where saved approvals expire they are still watched:
+    // the approved devices' customer and that customer's bundles are read, and no one else's.
+    await store.transaction((s) => {
+      for (const v of s.vouchers) v.status = "expired";
+      s.routerCommands.find((c) => c.id === "router:sync_usage:global").status = "processed";
+    });
+    seen.length = 0;
+    assert.deepEqual(await createUsageSyncScheduler({ store: watched, now: clock, env: {} })(), { queued: false }, "nothing to read usage for");
+    assert.deepEqual(seen, [[]]);
+    const before = store.stats.fullFallbacks;
+    assert.deepEqual(await createUsageSyncScheduler({ store: watched, now: clock, env: expiring })(), { queued: true });
+    assert.deepEqual(seen.at(-1), ["v0", "v1"], "c1's bundles, in the collection's order; not c2's or c3's");
+    assert.equal(store.stats.fullFallbacks, before);
+  });
+
   test(`${name}: rows loaded in several steps keep the collection's order`, { skip }, async () => {
     // This one looks at the targeted rows themselves, so it is not compared with the whole state.
     const store = await make({ verifyTargeted: false });
