@@ -139,6 +139,19 @@ try {
       ["GET /api/account/payments/:id/status (checkout poll)", "GET", `/api/account/payments/${payment.id}/status`, { cookie }],
       ["POST /api/account/gift/recipient (CSRF check + write)", "POST", "/api/account/gift/recipient", { cookie, body: { phone: "650099999" }, headers: { "x-csrf-token": signedIn.csrf } }],
       ["GET /api/account/dashboard (not yet targeted)", "GET", "/api/account/dashboard", { cookie }],
+      ...(arg("routes") === "all" ? [
+        ["GET /api/account/security", "GET", "/api/account/security", { cookie }],
+        ["GET /api/account/notifications", "GET", "/api/account/notifications", { cookie }],
+        ["GET /api/account/wifi-devices", "GET", "/api/account/wifi-devices", { cookie }],
+        ["GET /api/account/device-management", "GET", "/api/account/device-management", { cookie }],
+        ["GET /api/account/rewards", "GET", "/api/account/rewards", { cookie }],
+        ["GET /api/account/push", "GET", "/api/account/push", { cookie }],
+        ["GET /api/account/hotspot-credentials", "GET", "/api/account/hotspot-credentials", { cookie }],
+        ["GET /api/account/home", "GET", "/api/account/home", { cookie }],
+        ["GET /api/account/store/context", "GET", "/api/account/store/context", { cookie }],
+        ["GET /api/purchase/access", "GET", "/api/purchase/access", { cookie }],
+        ["GET /api/store/catalogue", "GET", "/api/store/catalogue", {}],
+      ] : []),
     ];
     const n = size.payments > 20000 ? 6 : size.payments > 5000 ? 10 : 20;
     const row = { customers, perCustomer, payments: size.payments, vouchers: size.vouchers, events: size.events, databaseMB: round(Number(size.bytes) / 1e6), routes: {} };

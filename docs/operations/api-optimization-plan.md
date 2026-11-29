@@ -104,6 +104,17 @@ SQL. Each callback's reads must be audited before it gets a `load` (the
 dashboard alone reads router jobs, device grants, revocations and Home links).
 Target: the dashboard as flat as bundle status is after phase 1.
 
+Done under #283 for the customer pages: the dashboard (step 3) and, on 29
+November, security, notifications, Wi-Fi devices and their operation poll, this
+device's connection, hotspot credentials, push settings and device controls.
+Each names what it reads through `sessionScope(req, page)` in
+`lib/api/services.mjs`: the session, its customer, the customer's own rows in
+the collections listed, and the device commands found through their bundles (a
+filter on a nested field, `device.voucherId`). Measured at 40,000 payments:
+1,400–1,700 ms each before, 2–14 ms after. Still on the whole state: the
+Rewards page, the Home router page, voucher downloads, and the admin overview
+pages (dashboard, records, export, cash), which read everything by design.
+
 ### Phase 3 — workers
 
 - Webhook processor, payment reconciliation, router queue, usage sync,
