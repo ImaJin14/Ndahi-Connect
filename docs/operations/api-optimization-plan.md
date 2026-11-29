@@ -269,7 +269,8 @@ waiting on the database for up to 25 payments; it pauses requests for 18 ms.
 
 ### What still reads everything
 
-Each is a whole-state transaction when it runs; none is on a timer.
+Each is a whole-state transaction when it runs; none is on a timer. Tracked in
+[#617](https://github.com/ImaJin14/Ndahi-Connect/issues/617).
 
 - **Writes that change an account or take money:** payment start and
   settlement (webhook, confirmation), refunds, profile, PIN, passkey and
