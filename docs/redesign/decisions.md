@@ -259,3 +259,13 @@ Owner, 27 Nov: a points system customers redeem for bundles, and a referral syst
 - Points and referrals are separate on/off switches. Turning a programme off stops new earning; existing points stay redeemable unless the owner says otherwise.
 - Insights shows the outstanding points (as an estimated XAF liability) and redemptions per month.
 - Current customers: the programme starts on the day it's switched on; no points are back-dated.
+
+## Buy a bundle: Sign in for returning customers (29 Nov)
+
+Owner, 29 Nov: the bundle page had no way for a returning customer to sign in. A guest who arrives from the Wi-Fi page or the store could only buy as a new number. Design: `PhoneBuyBundle` with `who = signedOut` (signed in stays as drawn before).
+
+- **Step 1, signed out:** under "Choose your bundle", a strip "Already a customer? Sign in to use your saved number." with a **Sign in** button. French: "Déjà client ? Connectez-vous avec votre numéro enregistré.", **Se connecter**.
+- **Step 2, signed out:** the Mobile Money number is empty for the guest to type (`6XX XX XX XX`), with "Have an account? Sign in" ("Déjà client ? Se connecter") beside its label.
+- **Back** on step 1 goes to the Wi-Fi start page when signed out, and to Internet when signed in.
+- Sign in opens the customer sign-in and comes back to Buy a bundle afterwards, with the bundle the customer picked still chosen and the Wi-Fi sign-in hint kept. Signed in, none of this shows.
+- Signed out, every width uses this phone layout (the desktop table is for signed-in customers), so desktop guests get the same strip.

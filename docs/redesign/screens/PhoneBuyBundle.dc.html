@@ -26,7 +26,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
   <div style="display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #dfe5dc">
     <sc-if value="{{isPlan}}" hint-placeholder-val="{{ true }}">
-      <a class="back" href="PhoneInternet.dc.html" aria-label="{{t.back}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
+      <a class="back" href="{{backHref}}" aria-label="{{t.back}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
     </sc-if>
     <sc-if value="{{isPay}}" hint-placeholder-val="{{ false }}">
       <button type="button" class="back" aria-label="{{t.back}}" onClick="{{toPlan}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></button>
@@ -38,6 +38,13 @@ a{color:#003b2b}a:hover{color:#062a20}
   <sc-if value="{{isPlan}}" hint-placeholder-val="{{ true }}">
     <main style="flex: 1; overflow: hidden; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
       <h1 class="h1">{{t.choose}}</h1>
+      <sc-if value="{{signedOut}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="{{t.returning}}" style="display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 12px; background: #eef3e9">
+          <span aria-hidden="true" style="flex: 0 0 34px; height: 34px; border-radius: 50%; background: #ffffff; color: #003b2b; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"></path></svg></span>
+          <p style="margin: 0; flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; color: #3d4a44"><strong style="display: block; font-size: 14px; color: #10241c">{{t.returning}}</strong>{{t.returningHint}}</p>
+          <a href="PhoneLogin.dc.html" style="flex: none; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #003b2b; color: #ffffff; font: 700 14px 'DM Sans', sans-serif; display: flex; align-items: center; text-decoration: none">{{t.signIn}}</a>
+        </section>
+      </sc-if>
       <div role="tablist" aria-label="{{t.kindLabel}}" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #eef3e9">
         <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2">
           <button type="button" role="tab" aria-selected="{{k.sel}}" onClick="{{k.pick}}" style="{{k.style}}">{{k.label}}</button>
@@ -85,8 +92,11 @@ a{color:#003b2b}a:hover{color:#062a20}
         </div>
       </fieldset>
       <div>
-        <label class="lbl" for="bp">{{t.number}}</label>
-        <input class="in" id="bp" type="tel" value="6•• •• 12 45">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+          <label class="lbl" for="bp">{{t.number}}</label>
+          <sc-if value="{{signedOut}}" hint-placeholder-val="{{ false }}"><a href="PhoneLogin.dc.html" style="font-size: 13px; font-weight: 700">{{t.haveAccount}}</a></sc-if>
+        </div>
+        <input class="in" id="bp" type="tel" value="{{numberValue}}" placeholder="6XX XX XX XX">
       </div>
       <section aria-label="{{t.whatPay}}" style="padding: 14px; border-radius: 12px; background: #fffef9; border: 1px solid #dfe5dc; display: flex; flex-direction: column; gap: 8px">
         <div class="qrow"><span>{{t.bundlePrice}}</span><span style="color: #10241c">{{planPrice}}</span></div>
@@ -152,13 +162,15 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { step: props.step ?? 'plan', kind: props.kind ?? 'personal', dur: '7d', dev: 2, data: 1, method: 'mtn' }; }
   renderVals() {
     const s = this.state;
     const fr = (this.props.lang ?? 'en') === 'fr';
     const verified = (this.props.fee ?? 'verified') === 'verified';
+    // Signed out (a guest from the Wi-Fi page or the store): returning customers can sign in first.
+    const signedOut = (this.props.who ?? 'signedIn') === 'signedOut';
     const T = fr ? {
       back: 'Retour', title: 'Acheter un forfait', choose: 'Choisissez votre forfait', kindLabel: 'Type de forfait', unl: 'Illimité', wisp: 'Home WISP',
       howLong: 'Pour combien de temps ?', howMany: "Combien d'appareils ?", notOffered: 'Non proposé', selected: 'Forfait choisi',
@@ -168,7 +180,8 @@ class Component extends DCLogic {
       payNow: 'Payer maintenant', approve: 'Validez sur votre téléphone', w1: "Ouvrez la demande de paiement sur votre téléphone", w3: "Revenez ici — inutile d'actualiser",
       check: "Vérifier l'état", problem: 'Le paiement n’a pas abouti ?', paidTitle: 'Paiement reçu', progress: 'Progression', payConfirmed: 'Paiement confirmé',
       activating: 'Activation de votre Wi-Fi…', activatingLine: 'Cela prend souvent quelques secondes. Ne payez pas à nouveau.', refLabel: 'Référence :', keepOpen: 'Voir le reçu du paiement',
-      online: 'Vous êtes en ligne', onlineLine: 'est actif sur cet appareil. Votre reçu est dans Activité.', activeBundle: 'Forfait actif', goHome: "Aller à l'accueil", viewReceipt: 'Voir le reçu', register: 'Enregistrer mon routeur'
+      online: 'Vous êtes en ligne', onlineLine: 'est actif sur cet appareil. Votre reçu est dans Activité.', activeBundle: 'Forfait actif', goHome: "Aller à l'accueil", viewReceipt: 'Voir le reçu', register: 'Enregistrer mon routeur',
+      returning: 'Déjà client ?', returningHint: 'Connectez-vous avec votre numéro enregistré.', signIn: 'Se connecter', haveAccount: 'Déjà client ? Se connecter'
     } : {
       back: 'Back', title: 'Buy a bundle', choose: 'Choose your bundle', kindLabel: 'Bundle type', unl: 'Unlimited', wisp: 'Home WISP',
       howLong: 'How long?', howMany: 'How many devices?', notOffered: 'Not offered', selected: 'Selected bundle',
@@ -178,7 +191,8 @@ class Component extends DCLogic {
       payNow: 'Pay Now', approve: 'Approve on your phone', w1: 'Open the payment prompt on your phone', w3: 'Come back here — no need to refresh',
       check: 'Check status', problem: "Payment didn't go through?", paidTitle: 'Payment received', progress: 'Progress', payConfirmed: 'Payment confirmed',
       activating: 'Activating your Wi-Fi…', activatingLine: 'This usually takes a few seconds. Please don’t pay again.', refLabel: 'Reference:', keepOpen: 'View payment receipt',
-      online: "You're online", onlineLine: 'is active on this device. Your receipt is in Activity.', activeBundle: 'Active bundle', goHome: 'Go to my home', viewReceipt: 'View receipt', register: 'Register my home router'
+      online: "You're online", onlineLine: 'is active on this device. Your receipt is in Activity.', activeBundle: 'Active bundle', goHome: 'Go to my home', viewReceipt: 'View receipt', register: 'Register my home router',
+      returning: 'Already a customer?', returningHint: 'Sign in to use your saved number.', signIn: 'Sign in', haveAccount: 'Have an account? Sign in'
     };
     const go = (step) => () => this.setState({ step });
     // Personal Unlimited prices (XAF), 1 to 6 devices. null = not offered.
@@ -223,7 +237,8 @@ class Component extends DCLogic {
     const labels = fr ? { plan: 'Étape 1 sur 3', pay: 'Étape 2 sur 3', wait: 'Étape 3 sur 3', activating: 'Payé', done: 'Terminé' } : { plan: 'Step 1 of 3', pay: 'Step 2 of 3', wait: 'Step 3 of 3', activating: 'Paid', done: 'Done' };
     const amount = feeKnown ? totalText : priceText;
     return {
-      t: T, isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
+      t: T, signedOut, backHref: signedOut ? 'PhoneHotspot.dc.html' : 'PhoneInternet.dc.html', numberValue: signedOut ? '' : '6•• •• 12 45',
+      isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
       stepLabel: labels[s.step], kinds, durations, devices, perks, methods, isPersonal: s.kind === 'personal', isWispPlan: wisp,
       planName: plan.name, planDetail: plan.detail, planPrice: priceText,
       feeKnown, feeUnknown: !feeKnown, feeText, totalText,
