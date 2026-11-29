@@ -616,16 +616,68 @@
   },
   {
    "batch": 25,
-   "name": "Network: Personal Unlimited policy check",
+   "name": "Fixes: Personal Unlimited policy check · start page first · Sign in on Buy a bundle · 29 Nov design check",
    "items": [
     {
      "issue": 580,
      "title": "fix(network): Personal Unlimited vouchers always show \"Session policy outdated\" and are re-synced every 5 minutes"
+    },
+    {
+     "issue": 593,
+     "title": "Entry: every client lands on the Wi-Fi start page (four choices), not Buy a bundle"
+    },
+    {
+     "issue": 588,
+     "title": "Redesign: PhoneBuyBundle — Sign in for returning customers (signed out)"
+    },
+    {
+     "issue": 589,
+     "title": "Fix: payment problems, Devices and desktop Buy a bundle differ from their boards (29 Nov check)"
+    },
+    {
+     "issue": 590,
+     "title": "Store product page: show specifications as the drawn label | value table"
     }
    ]
   },
   {
    "batch": 26,
+   "name": "Fixes: device slots · promotion free bundle · 29 Nov signed-in check",
+   "items": [
+    {
+     "issue": 595,
+     "title": "Personal Unlimited: a 1-device bundle ends up with two devices holding its slot"
+    },
+    {
+     "issue": 596,
+     "title": "Promotions: a free bundle from the earlier catalogue vanishes after the Unlimited switch, while Admin still promises it"
+    },
+    {
+     "issue": 597,
+     "title": "Fix: Home, Internet, Activity and the payment rules differ from their boards (29 Nov signed-in check)"
+    },
+    {
+     "issue": 598,
+     "title": "Fix: Devices, Voucher, Sessions, Edit profile and Sign in on desktop; Pair's off-network help (29 Nov check)"
+    },
+    {
+     "issue": 599,
+     "title": "Fix: admin wording, Products table, loading states and bundle lengths (29 Nov check)"
+    }
+   ]
+  },
+  {
+   "batch": 27,
+   "name": "Fixes: sign-in notices",
+   "items": [
+    {
+     "issue": 600,
+     "title": "Sign-in notices show the raw browser string and IP address"
+    }
+   ]
+  },
+  {
+   "batch": 28,
    "name": "Network: dual-WAN failover monitoring",
    "items": [
     {
@@ -635,7 +687,7 @@
    ]
   },
   {
-   "batch": 27,
+   "batch": 29,
    "name": "Owner tasks (no PR; done when the owner closes the issue)",
    "items": [
     {
