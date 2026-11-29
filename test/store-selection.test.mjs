@@ -112,11 +112,14 @@ const fixtures = {
     { id: "vou-alert", usageAlerts: { 90: { status: "pending" }, low: { status: "skipped" } }, customerId: "c" },
     { id: "vou-alert-sent", usageAlerts: { 90: { status: "sent" } }, customerId: "c" },
     { id: "vou-alert-empty", usageAlerts: {}, customerId: "c" },
+    { id: "vou-issue", networkReconciliation: { checkedAt: "2030-01-01T00:00:00Z", issue: "missing_on_router" }, customerId: "c" },
+    { id: "vou-issue-resolved", networkReconciliation: { checkedAt: "2030-01-01T00:00:00Z", issue: null }, customerId: "c" },
   ],
   securityAlerts: [{ id: "sec-pending", status: "pending" }, { id: "sec-sent", status: "sent" }, { id: "sec-skipped", status: "skipped" },
     { id: "sec-none" }, { id: "sec-sending", status: "sending" }],
 };
-const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers", securityAlertOpen: "securityAlerts" };
+const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers",
+  reconciliationIssue: "vouchers", securityAlertOpen: "securityAlerts" };
 
 test("every named filter has fixtures and the in-memory store follows its test", async () => {
   assert.deepEqual(Object.keys(filterCollections).sort(), Object.keys(predicates).sort());

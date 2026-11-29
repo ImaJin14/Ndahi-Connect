@@ -15,6 +15,7 @@ import { createVoucherRoutes } from "./lib/api/vouchers.mjs";
 import { createCustomerAuthRoutes } from "./lib/api/customer-auth.mjs";
 import { createAccountRoutes } from "./lib/api/account.mjs";
 import { createRewardsRoutes } from "./lib/api/rewards.mjs";
+import { pointsSweepDue } from "./lib/rewards.mjs";
 import { createAuthenticatorManagementRoutes } from "./lib/api/authenticator-management.mjs";
 import { createDeviceManagementRoutes } from "./lib/api/device-management.mjs";
 import { createWifiPairingRoutes } from "./lib/api/wifi-pairing.mjs";
@@ -205,7 +206,21 @@ export function createHandler(opts = {}) {
   // the traffic. Scoped: it runs beside customer transactions, not ahead of them.
   handler.housekeepingEnabled = context.targetedReads && env.HOUSEKEEPING_WORKER_ENABLED !== "false";
   handler.housekeepingIntervalMs = positiveInteger(env.HOUSEKEEPING_INTERVAL_SECONDS, 30) * 1000;
-  handler.housekeeping = () => context.mutate(() => {}, { scope: [] });
+  // Only the rows housekeeping could change (#283 step 3): sessions online,
+  // bundles active, unused or paused (with the free bundles they were paused
+  // for), pairings waiting, sign-in sessions and challenges, recent rate-limit
+  // records, and the points ledger when its hourly sweep is due. Anything else
+  // it needs (a router command to queue) reruns it on the whole state.
+  const housekeepingLoad = () => [
+    { rows: { sessions: { status: ["online"] }, vouchers: { status: ["active", "available", "paused"] },
+      wifiPairingRequests: { status: ["pending", "awaiting_code", "awaiting_confirmation", "connecting"] },
+      dashboardSessions: true, adminSessions: true, customerMfaChallenges: true, customerAccessChallenges: true, rateLimitEvents: true,
+      ...(pointsSweepDue(clock()) ? { pointsLedger: true } : {}) }, settings: ["networkSetup", "catalogue"] },
+    (s) => ({ rows: { vouchers: { id: s.vouchers.filter((v) => v.status === "paused" && v.pausedFor).map((v) => v.pausedFor.voucherId) },
+      customers: { id: s.wifiPairingRequests.map((p) => p.customerId) }, routerCommands: { id: s.wifiPairingRequests.map((p) => p.commandId) } } }),
+    (s) => ({ rows: { vouchers: { customerId: s.wifiPairingRequests.map((p) => p.customerId) } } }),
+  ];
+  handler.housekeeping = () => context.mutate(() => {}, { scope: [], load: housekeepingLoad() });
   return handler;
 }
 
