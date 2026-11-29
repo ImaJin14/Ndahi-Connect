@@ -217,11 +217,16 @@ export function createHandler(opts = {}) {
   // for), pairings waiting, sign-in sessions and challenges, recent rate-limit
   // records, and the points ledger when its hourly sweep is due. Anything else
   // it needs (a router command to queue) reruns it on the whole state.
+  // Every ten minutes it also holds the three capped logs, to trim what the
+  // requests that add entries without loading them could not.
+  let logsTrimmedAt = 0;
+  const logTrimDue = () => +clock() - logsTrimmedAt >= 600000 && Boolean(logsTrimmedAt = +clock());
   const housekeepingLoad = () => [
     { rows: { sessions: { status: ["online"] }, vouchers: { status: ["active", "available", "paused"] },
       wifiPairingRequests: { status: ["pending", "awaiting_code", "awaiting_confirmation", "connecting"] },
       dashboardSessions: true, adminSessions: true, customerMfaChallenges: true, customerAccessChallenges: true, rateLimitEvents: true,
-      ...(pointsSweepDue(clock()) ? { pointsLedger: true } : {}) }, settings: ["networkSetup", "catalogue"] },
+      ...(pointsSweepDue(clock()) ? { pointsLedger: true } : {}),
+      ...(logTrimDue() ? { events: true, securityEvents: true, auditLogs: true } : {}) }, settings: ["networkSetup", "catalogue"] },
     (s) => ({ rows: { vouchers: { id: s.vouchers.filter((v) => v.status === "paused" && v.pausedFor).map((v) => v.pausedFor.voucherId) },
       customers: { id: s.wifiPairingRequests.map((p) => p.customerId) }, routerCommands: { id: s.wifiPairingRequests.map((p) => p.commandId) } } }),
     (s) => ({ rows: { vouchers: { customerId: s.wifiPairingRequests.map((p) => p.customerId) } } }),
