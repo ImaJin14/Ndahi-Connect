@@ -72,6 +72,13 @@ test("customer application has no admin dashboard route or admin assets", async 
   assert.equal(fromRouter.headers.get("location"), "/hotspot?mac=AA%3ABB%3ACC%3ADD%3AEE%3A01&address=10.20.0.30", "the Wi-Fi details go along");
   assert.equal((await fetch(base + "/dashboard")).status, 200);
 });
+test("the frozen v1 customer pages keep Buy a bundle as their entry", async (t) => {
+  const server = createStaticServer("customer", { env: { CUSTOMER_UI_DEFAULT: "v1" } }), base = await listen(server);
+  t.after(() => new Promise((r) => server.close(r)));
+  const home = await fetch(base + "/?mac=AA%3ABB%3ACC%3ADD%3AEE%3A01&address=10.20.0.30", { redirect: "manual" });
+  assert.equal(home.status, 302);
+  assert.equal(home.headers.get("location"), "/onboarding.html", "v1 has no start page");
+});
 test("admin domain root redirects to login and dashboard has a dedicated route", async (t) => {
   const server = createStaticServer("admin"), base = await listen(server);
   t.after(() => new Promise((r) => server.close(r)));

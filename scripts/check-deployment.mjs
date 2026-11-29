@@ -98,13 +98,15 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
   }
   passed.push('Catalogue and configured provider (live payment still requires acceptance testing)');
   for (const [base, kind] of [[customer, 'customer'], [admin, 'admin']]) {
-    const root = await get(base, '/', 302);
-    // Customers start on the Wi-Fi start page with its four choices (PhoneHotspot).
-    assert.equal(root.headers.get('location'), kind === 'customer' ? '/hotspot' : '/login');
     if (kind === 'customer') {
-      assert.match(await (await get(base, '/hotspot')).text(), /id="hotspotLanding"/);
-      assert.match(await (await get(base, '/onboarding.html')).text(), /id="plans"/);
-    }
+      // Customers start on the Wi-Fi start page with its four choices (PhoneHotspot).
+      // The frozen v1 pages (while the v2 kill switch is on) keep Buy a bundle.
+      const v2 = { cookie: VARIANT_COOKIES.customer }, buyPage = await (await get(base, '/onboarding.html', 200, v2)).text();
+      assert.match(buyPage, /id="plans"/);
+      const redesign = /<html[^>]* data-ui-variant="v2"/.test(buyPage);
+      assert.equal((await get(base, '/', 302, v2)).headers.get('location'), redesign ? '/hotspot' : '/onboarding.html', 'Customers must start on the Wi-Fi start page');
+      if (redesign) assert.match(await (await get(base, '/hotspot', 200, v2)).text(), /id="hotspotLanding"/);
+    } else assert.equal((await get(base, '/', 302)).headers.get('location'), '/login');
     const page = await get(base, '/login');
     assert.match(page.headers.get('content-type') || '', /text\/html/);
     assert.ok(page.headers.get('content-security-policy'), 'Missing CSP');

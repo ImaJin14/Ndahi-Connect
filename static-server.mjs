@@ -120,8 +120,10 @@ export function createStaticServer(
     if (kind !== "store" && (url.pathname === "/" || url.pathname === "/index.html")) {
       // Customers start on the Wi-Fi start page with its four choices (canvas:
       // PhoneHotspot, the first board of ConnectFlow; owner, 29 Nov). Its query
-      // (the router's mac and address) goes along.
-      res.writeHead(302, { ...headers, location: kind === "customer" ? "/hotspot" + url.search : "/login", "cache-control": "no-store" });
+      // (the router's mac and address) goes along. The frozen v1 pages have no
+      // start page and keep Buy a bundle.
+      const start = variant === "v2" ? "/hotspot" + url.search : "/onboarding.html";
+      res.writeHead(302, { ...headers, location: kind === "customer" ? start : "/login", "cache-control": "no-store" });
       return res.end();
     }
     let path = kind === "store" && url.pathname === "/" ? "/index.html" : url.pathname;

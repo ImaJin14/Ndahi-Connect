@@ -84,9 +84,26 @@ try {
     await page.locator('[data-plan="weekly"]:enabled').waitFor();
     assert.equal(await page.locator("#purchaseAccessNotice").isHidden(), true);
   });
-  for (const signedIn of [false, true]) await scenario(`portal entry shows bundles first for ${signedIn ? "signed-in returning" : "signed-out returning"} visitors`, async (page) => {
+  // v2: every client starts on the Wi-Fi start page with its four choices (canvas:
+  // PhoneHotspot; owner, 29 Nov), and signed-in visitors go on to Dashboard. The
+  // frozen v1 pages have no start page and keep Buy a bundle first.
+  const uiV2 = process.env.NDAHI_UI_VARIANT === "v2";
+  for (const signedIn of [false, true]) await scenario(`portal entry shows ${uiV2 ? (signedIn ? "Dashboard" : "the Wi-Fi start page") : "bundles"} first for ${signedIn ? "signed-in returning" : "signed-out returning"} visitors`, async (page) => {
     await page.addInitScript(() => localStorage.setItem("ndahi-device", "returning-device"));
     await page.goto(portal + "/");
+    if (uiV2 && signedIn) {
+      await page.waitForURL(portal + "/dashboard");
+      await page.goto(portal + "/onboarding.html");
+    } else if (uiV2) {
+      await page.waitForURL(portal + "/hotspot");
+      const landing = page.locator("#hotspotLanding");
+      await landing.waitFor();
+      assert.deepEqual(await landing.locator("[data-hotspot-link]").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+        ["/login", "/login?voucher=1", "/pair", "/onboarding.html"], "I have an account, I have a code, another phone's bundle, I'm new");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.screenshot({ path: `${screenshots}/start-page-returning-guest.png`, fullPage: true });
+      await landing.locator('[data-hotspot-link="/onboarding.html"]').click();
+    }
     await page.waitForURL(portal + "/onboarding.html");
     await page.locator('[data-plan="weekly"]').waitFor();
     assert.equal(await page.locator("#login").count(), 0);
@@ -106,14 +123,14 @@ try {
   await scenario("package prices remain visible when a returning account cannot load", async (page) => {
     await page.route("**/api/account/dashboard", (route) => route.fulfill({ status: 503, contentType: "application/json",
       headers: { "access-control-allow-origin": portal, "access-control-allow-credentials": "true" }, body: JSON.stringify({ error: "Account unavailable" }) }));
-    await page.goto(portal + "/");
+    await page.goto(portal + "/onboarding.html");
     await page.getByText(/Packages are available, but your account could not load/).waitFor();
     assert.ok(await page.locator("[data-plan]").count() > 0);
     assert.equal(await page.locator("[data-plan]:enabled").count(), 0, "unknown pending account state cannot start a competing purchase");
   });
   await scenario("new unpaid Wi-Fi guests can request payment even when the browser reports no internet", async (page) => {
     await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
-    await page.goto(portal + "/");
+    await page.goto(portal + "/onboarding.html");
     await page.locator('[data-plan="weekly"]:enabled').click();
     await page.locator('[name="name"]').fill("Unpaid Wi-Fi Guest");
     await page.locator('[name="phone"]').fill("670041071");
