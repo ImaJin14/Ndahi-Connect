@@ -3,7 +3,7 @@
    and "You're online" (body[data-wifi-online], on /wifi-connected.html once the
    network confirms) take the board's full-height layout; other arrivals keep
    their card. */
-body[data-wifi-finish], body[data-wifi-online] { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; background: #fbfaf5; color: #10241c; }
+body[data-wifi-finish], body[data-wifi-online] { display: flex; flex-direction: column; width: 100%; max-width: 390px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; background: #fbfaf5; color: #10241c; }
 body[data-wifi-finish] > header, body[data-wifi-online] > header { box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 0; margin: 0; padding: 16px 20px; border: 0; background: #003b2b; color: #ffffff; }
 body[data-wifi-finish] > header .brand, body[data-wifi-online] > header .brand { display: flex; align-items: center; gap: 10px; margin: -3px 0; color: #ffffff; text-decoration: none; }
 body[data-wifi-finish] > header .brand-mark, body[data-wifi-online] > header .brand-mark { box-sizing: content-box; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; border: 2px solid #b9ee2e; border-radius: 50%; background: none; color: #b9ee2e; font: 700 11px var(--nd-font-body); }

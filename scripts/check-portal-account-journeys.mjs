@@ -5,7 +5,7 @@ import { createStaticServer } from '../static-server.mjs';
 import { MockEmailAdapter } from '../lib/email.mjs';
 import { totpSecret, totpCode } from '../lib/security.mjs';
 import { setDefaultResultOrder } from 'node:dns';
-import { openPortalView, portalNavDesktopWidth, portalTab, portalTabBadge, uiV2, openEditProfile, openSecurityManager, openSessions, openSecurityHistory, notificationLink, waitForAccount, savedVoucherReady, continueFromSavedVoucher } from "./portal-tabs.mjs";
+import { openPortalView, portalNavDesktopWidth, portalTab, portalTabBadge, uiV2, openEditProfile, openSecurityManager, openSessions, openSecurityHistory, notificationLink, waitForAccount, afterPaidAccount } from "./portal-tabs.mjs";
 import { lowContrastText } from './ui-checks.mjs';
 
 // Isolated services and synthetic accounts only; no live provider or router.
@@ -420,9 +420,7 @@ try {
     await page.locator('#requestPayment').click(); await page.locator('#confirm').click();
     await page.waitForURL('**/verify.html?setup=checkout');
     await page.locator('#primary').fill('2468'); await page.locator('#confirm').fill('2468');
-    await page.locator('#submitLabel').click(); await page.waitForURL(/\/voucher-ready\.html/);
-    await savedVoucherReady(page);
-    await continueFromSavedVoucher(page); await page.waitForURL('**/dashboard');
+    await page.locator('#submitLabel').click(); await afterPaidAccount(page);
     await openPortalView(page, 'account'); await openEditProfile(page); await page.locator('#profileEdit').waitFor();
     const before = (await store.snapshot()).customers.find((c) => c.phone === '670050188');
     assert.equal(before.email, ''); assert.equal(before.emailVerificationRequired, true);

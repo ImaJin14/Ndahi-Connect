@@ -20,6 +20,19 @@ Use this document as the source of truth for product, engineering, security, and
 5. Update the review date whenever this checklist changes materially.
 6. Update this tracker at the end of every improvement task with its status, verification results, remaining deployment steps, and revised totals.
 
+## Client connection workflow — 30 Nov 2026
+
+- [-] **CLIENT-FLOW — Hotspot-first paths A–D** (PR #636, built by Codex, reviewed and released by Claude Code at the owner's request)
+  - **Implemented:** signed-out entry and session expiry return to the four-choice hotspot; code-first voucher entry preserves the code and device hint, including with browser storage blocked; gift claiming preserves the saved bundle until Wi-Fi is verified and hands off to the existing owner connection flow; confirmed purchases continue toward Home after account setup; Home WISP payment confirmation does not assert an unverified router connection; connection screens use a centred 390 px column on wide screens.
+  - **Implemented:** a confirmed Personal Unlimited or Home WISP purchase can issue the existing single-use PIN-setup grant while its own bundle waits for first connection. A wrong payment key, unmarked or foreign voucher, reservation, revocation, and changed state are refused.
+  - **Tested:** the full test suite (1,791 passed, 89 skipped locally; the PostgreSQL tests run in CI); the targeted-load comparison; the redesign browser tests; every browser journey on v1 and v2. Five v2 journeys expected Your saved voucher after a guest pays, or the old link behind "I have a code"; they now expect Home and the voucher code page, and one still opens the exact voucher afterwards. Router and payment outcomes in these tests are simulated.
+  - **Still needed (#637):** the build differs from its boards in three places, each waiting for the owner's decision.
+    - A plain unassigned voucher continues to phone-and-PIN account setup; it does not connect from the code alone. That needs a separate, reviewed voucher-only authorization path on the server. The page does not claim it exists.
+    - Claim a gift hands over to the Wi-Fi step and no longer shows its own "You're online" step. Fixed-data gifts cannot yet start through the legacy redemption endpoint when device approval is required.
+    - The Home WISP paid step says "Payment received", not "You're online".
+    - Paid Unlimited bundles awaiting first connection fall back to the saved voucher when device approval is disabled on a legacy router.
+  - **Deployment / physical verification:** not deployed when this was written. Render has refused every deploy since 29 Nov 11:01 UTC (#625), so this goes live with the next deploy Render accepts; confirm with the `release` in `/api/health`. No live MikroTik, MTN MoMo, Orange Money or physical-device test was performed for these changes.
+
 ## P0 — Launch safety and data protection
 
 ### Application security

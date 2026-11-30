@@ -296,7 +296,7 @@ function showLanding(evidence) {
   const lang = currentLanguage(), L = (key) => format(key, {}, lang);
   localize(landing, lang);
   landing.querySelectorAll("[data-hotspot-link]").forEach((link) => { link.href = withWifiHint(link.dataset.hotspotLink); });
-  if (evidence.network.state === "confirmed") document.getElementById("hotspotWifi").textContent = L("hotspotOnWifi");
+  if (evidence?.network?.state === "confirmed") document.getElementById("hotspotWifi").textContent = L("hotspotOnWifi");
   // The network's own state (public /api/status), with its dot, and the
   // hotspot's name in the lede when the owner has set one (#404).
   void fetchNetworkInfo(config.apiUrl).then(({ status, hotspotName }) => {
@@ -314,8 +314,7 @@ window.addEventListener("pageshow", () => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !devices.hidden) refreshDevices().catch(scheduleRefresh); });
 markReady();
-if (!config.hotspotLoginUrl) location.replace(destination.href);
-else if (params.has("router-error")) {
+if (params.has("router-error")) {
   message.textContent = "Wi-Fi login was not accepted. Stay on NDAHI Wi-Fi and try again. If this continues, contact support.";
   refreshDevices(true).catch(() => {});
 } else void (async () => {
@@ -326,16 +325,24 @@ else if (params.has("router-error")) {
     const evidence = await fetchConnectivity(config.apiUrl);
     if (evidence.account.state !== "authenticated") {
       funnelStep("wifi_page");
-      saveReturnPath(destination.pathname + destination.search + destination.hash);
       // A plain visit gets the landing's choices (canvas: PhoneHotspot); a
       // requested destination keeps today's direct sign-in.
       if (!params.has("next") && showLanding(evidence)) return;
+      saveReturnPath(destination.pathname + destination.search + destination.hash);
       location.replace(withWifiHint("/login")); return;
     }
-    if (evidence.network.state !== "confirmed" || evidence.hotspot.state === "authenticated" || !wifiHint()) { location.replace(destination.href); return; }
-    if (["expired", "exhausted", "none"].includes(evidence.subscription.state)) { location.replace("/dashboard#bundles"); return; }
+    if (!config.hotspotLoginUrl || evidence.network.state !== "confirmed" || evidence.hotspot.state === "authenticated" || !wifiHint()) { location.replace(destination.href); return; }
+    // A claimed Personal Unlimited gift is intentionally still waiting for
+    // its first connection. The server checks ownership and starts it during
+    // the device request; this flag does not grant access by itself.
+    const startingSavedBundle = ["claimed", "paid"].includes(params.get("start"));
+    if (!startingSavedBundle && ["expired", "exhausted", "none"].includes(evidence.subscription.state)) {
+      location.replace(destination.pathname === "/dashboard" && !destination.hash ? "/onboarding.html" : destination.href); return;
+    }
     if (finishStep) await showFinish(); else await connect();
   } catch (error) {
+    // The public landing is useful even when the account/network check fails.
+    if (!params.has("next") && showLanding(null)) return;
     if (!wifiHint()) { location.replace(destination.href); return; }
     showError(message, error, { actions: [{ label: "Try connecting again", run: connect }, { label: "Open dashboard", run: () => location.replace(destination.href) }] });
   }

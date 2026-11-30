@@ -1,6 +1,7 @@
 import { ApiError, showError } from "./errors.js";
-import { purchaseVoucherDestination } from "./voucher-delivery.js";
 import { withWifiHint, afterSignInPath } from "./hotspot-path.js";
+import { paidConnectionPath } from "./paid-connection.js";
+import { savedVoucherScan } from "./voucher-qr-context.js";
 import { funnelStep } from "./funnel.js";
 import { formValues, sessionStore, markReady, requestJson } from "./compat.js";
 import { runButton } from "/shared/pending.js";
@@ -42,7 +43,10 @@ $("#verify").onsubmit = async event => {
       sessionStore.set("ndahi-email-setup-prompt", "1");
       // Signed up after paying; afterSignInPath counts every other sign-in.
       if (checkoutSetup && challenge?.paymentId) funnelStep("signed_in");
-      location.replace(checkoutSetup && challenge && challenge.paymentId ? withWifiHint(purchaseVoucherDestination(challenge.paymentId)) : await afterSignInPath());
+      const scanReturn = new URLSearchParams(location.search).get("from") === "scan" && savedVoucherScan();
+      location.replace(checkoutSetup && challenge && challenge.paymentId
+        ? scanReturn ? withWifiHint("/voucher-connect.html") : await paidConnectionPath(challenge.paymentId)
+        : await afterSignInPath());
     });
   } catch (error) { showError($("#message"), error); }
 };

@@ -98,14 +98,13 @@ test("a reserved bundle is claimed with its number and code, and staff can see a
   let saved = (await store.snapshot()).vouchers.find((v) => v.id === "v-friend");
   assert.deepEqual([saved.status, saved.reservation.status], ["available", "claimed"], "claimed and saved, not started");
 
-  // Start now: the bundle starts on this phone.
+  // Without verified NDAHI Wi-Fi, keep the gift saved and offer recovery.
   await page.getByRole("button", { name: "Start now and connect" }).click();
-  await page.getByRole("heading", { name: "You're online" }).waitFor();
-  assert.match(await text(page.locator(".claim__done-text")), /^Weekly started on this phone\. It ends \d{1,2} [A-Z][a-z]{2}, or when the 5 GB run out\.$/);
-  assert.equal(await page.getByRole("link", { name: "Go to my home" }).getAttribute("href"), "/dashboard#home");
-  await check(page, "online");
+  await page.getByRole("alert").filter({ hasText: "Join NDAHI Wi-Fi first" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "You're online" }).count(), 0);
+  await check(page, "not-on-wifi");
   saved = (await store.snapshot()).vouchers.find((v) => v.id === "v-friend");
-  assert.equal(saved.status, "active");
+  assert.equal(saved.status, "available");
 
   // A slip's QR opens the claim with its code filled in; NDAHI's gift says so.
   await page.goto(`${portal}/login?claim=NC-GIFT-0002`);
@@ -131,9 +130,9 @@ test("a reserved bundle is claimed with its number and code, and staff can see a
   await page.getByRole("button", { name: "Create account and claim" }).click();
   await page.getByRole("heading", { name: "It's yours, Paul Tabi" }).waitFor();
   await page.getByRole("button", { name: "Start now and connect" }).click();
-  await page.getByRole("heading", { name: "You're online" }).waitFor();
-  assert.match(await text(page.locator(".claim__done-text")), /^Personal Unlimited started on this phone\. It ends \d{1,2} [A-Z][a-z]{2}\.$/);
-  await check(page, "online-unlimited");
+  await page.getByRole("alert").filter({ hasText: "Join NDAHI Wi-Fi first" }).waitFor();
+  assert.equal((await store.snapshot()).vouchers.find((v) => v.id === "v-unlimited").status, "available");
+  await check(page, "not-on-wifi-unlimited");
 
   // French: the page follows the language choice, and the gift reads in French.
   const fr = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Africa/Douala" });

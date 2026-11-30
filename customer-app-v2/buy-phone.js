@@ -159,14 +159,15 @@ export function phoneActivating(payment) {
 
 // Done: online, the active bundle, and where to go next.
 export function phoneDone(plan, { home = "/dashboard#home" } = {}) {
+  const homeWisp = isHomePlan(plan);
   return `<div class="buy-phone__stage buy-phone__stage--center">
   <div class="buy-phone__icon buy-phone__icon--done"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></div>
-  <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L("phoneBuyOnline"))}</h1>
-  <p class="buy-phone__line"><strong>${h(planTitle(plan))}</strong> ${h(L("phoneBuyOnlineLine"))}</p>
-  <div class="buy-phone__active"><p>${h(L("phoneBuyActiveBundle"))}</p><p>${h(phonePlanDetail(plan))}</p></div>
+  <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L(homeWisp ? "workflowHomePaid" : "phoneBuyOnline"))}</h1>
+  <p class="buy-phone__line"><strong>${h(planTitle(plan))}</strong> ${h(L(homeWisp ? "workflowHomePaidLine" : "phoneBuyOnlineLine"))}</p>
+  <div class="buy-phone__active"><p>${h(L(homeWisp ? "workflowHomeSaved" : "phoneBuyActiveBundle"))}</p><p>${h(phonePlanDetail(plan))}</p></div>
   ${SLOT}
-</div>${FOOT(`<a class="buy-phone__btn" href="${h(home)}">${h(L("phoneBuyGoHome"))}</a><a class="buy-phone__btn buy-phone__btn--secondary" href="/dashboard#activity">${h(L("phoneBuyViewReceipt"))}</a>${isHomePlan(plan)
-  ? `<a class="buy-phone__btn buy-phone__btn--secondary" href="/home-router.html">${h(L("phoneBuyRegister"))}</a>` : ""}`)}`;
+</div>${FOOT(`<a class="buy-phone__btn" href="${h(home)}">${h(L("phoneBuyGoHome"))}</a><a class="buy-phone__btn buy-phone__btn--secondary" href="/dashboard#activity">${h(L("phoneBuyViewReceipt"))}</a>${homeWisp
+  ? `<a class="buy-phone__btn buy-phone__btn--secondary" href="/home-router.html">${h(L("workflowHomeRouter"))}</a>` : ""}`)}`;
 }
 
 // The bar's step: Step 1 of 3 … Paid, Done.
