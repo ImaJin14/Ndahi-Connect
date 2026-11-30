@@ -139,9 +139,13 @@ pages (dashboard, records, export, cash), which read everything by design.
   and all of their bundles, twice (once to look, once to queue). It only asks
   about saved devices where their approvals expire and no bundle is active, so
   it now reads the active bundles and the read's own job, and the rest only
-  in that case. Production showed it as a pause once a minute at the second
-  the read is queued. The benchmark missed it because its customers had no
-  saved devices; they have one each now.
+  in that case. The benchmark missed it because its customers had no saved
+  devices; they have one each now. On 29 November I took this for the cause
+  of production's pause once a minute. It was not: with the change live (30
+  November, 600 requests to `GET /api/plans`) store time is still median
+  4.2 ms, p95 34.5 ms and worst 734 ms, and requests still wait 50–730 ms
+  every half minute, longer on every second beat. That pause is in
+  [#617](https://github.com/ImaJin14/Ndahi-Connect/issues/617).
 - Sign-in rate limit (29 November): the limiter in front of every sign-in and
   voucher code ran its own whole-state transaction to count one address's
   recent attempts. It loads that address's attempts only. Until then PIN

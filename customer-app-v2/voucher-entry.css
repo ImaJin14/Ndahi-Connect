@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+/* Enter a voucher code (canvas: PhoneVoucher). The page links no /styles.css, so it loads the kit's two fonts itself (#638). */
 body.voucher-entry-page { margin: 0; background: var(--nd-ivory, #fbfaf5); color: var(--nd-ink, #10241c); font-family: var(--nd-font-body, sans-serif); }
 .voucher-entry { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 390px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; }
 .voucher-entry__bar { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid var(--nd-line, #dfe5dc); font-size: 15px; }

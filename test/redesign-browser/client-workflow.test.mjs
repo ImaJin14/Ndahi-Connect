@@ -147,15 +147,23 @@ test("connection screens use a centered 390 pixel column on a computer", { timeo
   } });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   t.after(() => context.close());
-  await context.route("**/*", (route) => [api, portal].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort("blockedbyclient"));
+  // Each page must ask for the kit's fonts (#638: the voucher code page showed fallback fonts). Nothing outside is fetched here.
+  let fonts = false;
+  await context.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    if (origin === "https://fonts.googleapis.com") fonts = true;
+    return [api, portal].includes(origin) ? route.continue() : route.abort("blockedbyclient");
+  });
   const page = await context.newPage();
   for (const [path, selector] of [
     ["/hotspot", ".portal-hotspot"], ["/voucher-entry.html", ".voucher-entry"], ["/login", ".login-main"], ["/forgot-pin", ".login-main"],
     ["/claim.html", ".claim"], ["/pair", ".preq"], ["/pair-review.html", ".preview"],
     ["/voucher-connect.html#legacy=NC-SLIP-0002", "body[data-scan-state]"], ["/onboarding.html", "body.buy-phone"],
   ]) {
+    fonts = false;
     await page.goto(portal + path);
     const column = page.locator(selector); await column.waitFor();
+    assert.equal(fonts, true, path + " asks for Playfair Display and DM Sans");
     const box = await column.boundingBox();
     assert.ok(Math.abs(box.width - 390) < 1, `${path} width was ${box.width}`);
     assert.ok(Math.abs(box.x - 445) < 1, `${path} left edge was ${box.x}`);
