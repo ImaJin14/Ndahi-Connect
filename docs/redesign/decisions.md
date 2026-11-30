@@ -323,8 +323,8 @@ Owner, 30 Nov: "also do the admin flow, admins should be able to print users act
 
 **Printing a customer's active voucher** (`AdminCustomerDetail`, `VoucherSlip kind="active"`)
 - On Overview, the bundle panel shows the active bundle's voucher code, **Print voucher** and **Open voucher**: for a customer who lost the code or wants to connect another device. No active bundle: no button (the API already answers "This customer does not have an active voucher to print.").
-- **Print voucher** opens a dialog: the slip; the paper (receipt printer 58 mm or 80 mm, or an A4 page); a line when every device slot is in use (to connect a new device, one is freed on Devices first); and "Hand it only to <name>. Anyone with this code can connect a device to their bundle while a slot is free. Every print is logged in the audit trail."
-- The slip for a running bundle says **Active bundle** where a sale slip has its price, "Active until <day, date, time>", "Connects up to <n> devices… keep it safe", and "For <customer> · Printed <date, time>" where a sale slip names its batch and reseller.
+- **Print voucher** opens a dialog: the slip; the receipt printer, 58 or 80 mm (printing stays thermal, owner 26 Nov); a line when every device slot is in use (to connect a new device, one is freed on Devices first); and "Hand it only to <name>. Anyone with this code can connect a device to their bundle while a slot is free. Like every slip, it has no name or number on it. Every print is logged in the audit trail."
+- The slip for a running bundle says **Active bundle** where a sale slip has its price, "Active until <day, date, time>", "Connects up to <n> devices… keep it safe", and "Keep this slip safe · Printed <date, time>" where a sale slip names its batch and reseller. Like every slip, it carries no name or number.
 - Owners and operators print it; each print is in the audit log with the customer.
 
 **Points on the customer page** (`AdminCustomerDetail`)

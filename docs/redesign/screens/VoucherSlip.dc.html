@@ -52,9 +52,10 @@ class Component extends DCLogic {
   renderVals() {
     // batch: a slip for sale, from Vouchers → Print. active: a customer's running
     // bundle, printed from their page in admin so they can connect another device.
+    // Like every slip, it carries no name or number.
     const active = (this.props.kind ?? 'batch') === 'active';
     return active ? {
-      isActive: true, tag: 'Active bundle', code: 'HX7D-2KQM', footLeft: 'For Amina N.', footRight: 'Printed 23 Nov 2026 · 10:14',
+      isActive: true, tag: 'Active bundle', code: 'HX7D-2KQM', footLeft: 'Keep this slip safe', footRight: 'Printed 23 Nov 2026 · 10:14',
       tagStyle: 'padding: 4px 10px; border-radius: 999px; background: #b9ee2e; color: #15210c; font-size: 11px; letter-spacing: .08em; text-transform: uppercase'
     } : {
       isActive: false, tag: '[PRICE] FCFA', code: 'QF83-ZK4M', footLeft: 'Use before 10 Feb 2027 · single use', footRight: 'Batch B-1105-02 · [RESELLER]',

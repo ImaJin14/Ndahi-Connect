@@ -175,13 +175,13 @@ a{color:#003b2b}a:hover{color:#062a20}
           <fieldset style="margin: 0; padding: 0; border: 0">
             <legend style="margin-bottom: 8px; font-size: 13px; font-weight: 700">Paper</legend>
             <div style="display: flex; flex-direction: column; gap: 8px">
-              <sc-for list="{{papers}}" as="o" hint-placeholder-count="3">
+              <sc-for list="{{papers}}" as="o" hint-placeholder-count="2">
                 <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
               </sc-for>
             </div>
           </fieldset>
           <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef3e9; color: #3d4a44; font-size: 13px; line-height: 1.45">Both device slots are in use: to connect a new device, Amina frees one on her Devices screen, or you do it on the Devices tab.</p>
-          <p role="note" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>Hand it only to Amina.</strong> Anyone with this code can connect a device to her bundle while a slot is free. Every print is logged in the audit trail.</p>
+          <p role="note" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>Hand it only to Amina.</strong> Anyone with this code can connect a device to her bundle while a slot is free. Like every slip, it has no name or number on it. Every print is logged in the audit trail.</p>
           <div style="display: flex; gap: 10px; margin-top: auto">
             <button type="button" class="go" onClick="{{doPrint}}">{{printLabel}}</button>
             <button type="button" class="go2" onClick="{{closePrint}}">{{closeLabel}}</button>
@@ -218,7 +218,7 @@ class Component extends DCLogic {
     const friends = [['6•• •• 88 21', 'Joined 12 Nov', '+200'], ['6•• •• 40 19', 'Joined 3 Nov', '+200'], ['6•• •• 77 31', 'Invited · hasn’t bought a first bundle yet', 'Pending']]
       .map(([who, when, pts]) => ({ who, when, pts, style: 'font-size: 14px; white-space: nowrap; color: ' + (pts === 'Pending' ? '#6b3a00' : '#345000') }));
     const pb = 'min-height: 44px; padding: 0 14px; border-radius: 9px; text-align: left; font: 700 14px "DM Sans", sans-serif; cursor: pointer; ';
-    const papers = [[58, 'Receipt printer · 58 mm'], [80, 'Receipt printer · 80 mm'], [210, 'A4 page']].map(([id, label]) => ({ label, pressed: this.state.paper === id ? 'true' : 'false',
+    const papers = [[58, 'Receipt printer · 58 mm'], [80, 'Receipt printer · 80 mm']].map(([id, label]) => ({ label, pressed: this.state.paper === id ? 'true' : 'false',
       style: pb + (this.state.paper === id ? 'border: 2px solid #003b2b; background: #f3f9e8; color: #003b2b;' : 'border: 1px solid #b8c7bd; background: #fffef9; color: #3d4a44;'),
       pick: () => this.setState({ paper: id }) }));
     return { tabs, isOverview: t === 'overview', isUsage: t === 'usage', isPoints: t === 'points', isMoney: t === 'money', isDevices: t === 'devices',
