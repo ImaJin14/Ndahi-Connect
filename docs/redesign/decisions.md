@@ -330,12 +330,12 @@ Owner, 30 Nov: "also do the admin flow, admins should be able to print users act
 **Points on the customer page** (`AdminCustomerDetail`)
 - Overview: a **Points** strip with the balance, what it's worth in bundles, the next points to expire, the referral code and friends joined, and **See points**.
 - **Points** tab (after Usage): balance, expiring next, friends, redeemed; the history the customer sees in Rewards; the friends they invited; and, for owners, **Correct points** (points to add or take off, and a reason the customer sees; logged).
-- Owners and operators see a customer's points here. Rewards (settings, review, the full ledger) stays owners only, and only owners correct points.
+- Owners and operators see a customer's points here. Rewards (settings, review, the full ledger) stays owners only, and only owners correct points. With the points programme off, the strip and the tab say so.
 
 **Referral step for new customers** (`PhoneReferral`, `PhoneBuyBundle`, `ConnectFlow` path D)
 - "I'm new — buy a bundle" on the Hotspot page opens **Did a friend invite you?** first: the friend's code with **Check**, or **Choose a bundle** without one; **I already have an account** for returning customers.
 - **Check** asks the same question as a friend's link (`GET /api/referrals/<code>`): a code that exists shows "<first name> invited you" and is kept for checkout; one that doesn't says so and offers **Continue without a code**. A friend's link (`PhoneInvite`) has the code already and goes straight to Buy a bundle.
-- Buy a bundle shows "Friend's code AMINA-7K2 · +100 points after you pay" before paying. Once online: "Your 100 bonus points are in Rewards…", or, when the number already had an account, "AMINA-7K2 wasn't used: this number already had an NDAHI account. You still earn points on this bundle." A referral held for the owner's review says its points arrive once it's checked.
+- Buy a bundle shows "Friend's code AMINA-7K2 · +100 points after you pay" before paying. Once online: "Your 100 bonus points are in Rewards, thanks to Amina's invite. Amina gets 200." (the friend by name, never a pronoun), or, when the number already had an account, "AMINA-7K2 wasn't used: this number already had an NDAHI account. You still earn points on this bundle." A referral held for the owner's review says its points arrive once it's checked.
 - English and French.
 
 **Example data:** Amina's latest bundle payment in Rewards is 18 Nov, the day her current bundle started (`PhoneRewards`, `AdminRewards`).
