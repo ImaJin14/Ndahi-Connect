@@ -165,7 +165,8 @@ function bind(step) {
     try { evidence = await fetchConnectivity(api); } catch (_) { /* No verified network yet. */ }
     if (!hint || !login || evidence?.network?.state !== "confirmed") {
       const box = $("#claimError");
-      box.textContent = `${L("scanWifiTitle")}. ${L("scanWifiStep1", { network: "NDAHI" })}. ${L("scanWifiStep3")}.`;
+      // No "Check again" button here: after joining, Start now and connect is tapped again.
+      box.textContent = `${L("scanWifiTitle")}. ${L("scanWifiStep1", { network: "NDAHI" })}.`;
       if (login) {
         const link = document.createElement("a");
         link.href = login.href; link.textContent = L("scanOpenWifi");

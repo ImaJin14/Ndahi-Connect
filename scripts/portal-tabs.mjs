@@ -29,6 +29,17 @@ export const savedVoucherReady = (page) => (uiV2 ? page.getByRole("link", { name
   : page.getByRole("button", { name: "Download Voucher", exact: true })).waitFor();
 export const continueFromSavedVoucher = (page) => (uiV2 ? page.getByRole("link", { name: "Use it on this device now", exact: true })
   : page.getByRole("link", { name: "Continue to Dashboard / Wi-Fi", exact: true })).click();
+// A guest has paid, then created a PIN or signed in. v1 shows Your saved voucher
+// first, then the dashboard. v2 follows the client workflow (ConnectFlow, 29 Nov):
+// Home, or the Wi-Fi step on NDAHI Wi-Fi (these journeys carry no Wi-Fi details).
+// The voucher stays in the account either way.
+export async function afterPaidAccount(page) {
+  if (uiV2) { await page.waitForURL(/\/dashboard#home$/); return; }
+  await page.waitForURL(/\/voucher-ready\.html/);
+  await savedVoucherReady(page);
+  await continueFromSavedVoucher(page);
+  await page.waitForURL("**/dashboard");
+}
 
 const V2_TABS = { bundles: "internet", vouchers: "internet", payments: "activity" };
 

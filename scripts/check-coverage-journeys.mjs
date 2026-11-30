@@ -99,7 +99,7 @@ try {
       const landing = page.locator("#hotspotLanding");
       await landing.waitFor();
       assert.deepEqual(await landing.locator("[data-hotspot-link]").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-        ["/login", "/login?voucher=1", "/pair", "/onboarding.html"], "I have an account, I have a code, another phone's bundle, I'm new");
+        ["/login", "/voucher-entry.html", "/pair", "/onboarding.html"], "I have an account, I have a code, another phone's bundle, I'm new");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.screenshot({ path: `${screenshots}/start-page-returning-guest.png`, fullPage: true });
       await landing.locator('[data-hotspot-link="/onboarding.html"]').click();
@@ -113,11 +113,12 @@ try {
     await page.locator(".header-link").click();
     await page.waitForURL(portal + (signedIn ? "/dashboard" : "/login"));
     if (!signedIn) {
-      // Old installed shortcuts continue to use /dashboard. Expired sessions
-      // also get packages before the user chooses Sign in.
+      // Old installed shortcuts continue to use /dashboard. On v1, expired sessions
+      // get packages before the user chooses Sign in; v2 opens the Wi-Fi start
+      // page (ConnectFlow, 29 Nov: a signed-out visitor who opens Dashboard starts there).
       await page.goto(portal + "/dashboard");
-      await page.waitForURL(portal + "/onboarding.html");
-      await page.locator('[data-plan="weekly"]').waitFor();
+      if (uiV2) { await page.waitForURL(portal + "/hotspot"); await page.locator("#hotspotLanding").waitFor(); }
+      else { await page.waitForURL(portal + "/onboarding.html"); await page.locator('[data-plan="weekly"]').waitFor(); }
     }
   }, { signedIn, address: inside, width: signedIn ? 390 : 320 });
   await scenario("package prices remain visible when a returning account cannot load", async (page) => {
