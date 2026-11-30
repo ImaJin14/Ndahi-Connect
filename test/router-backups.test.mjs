@@ -12,7 +12,8 @@ import pg from "pg";
 import { createHandler, createStore, blank } from "../server.mjs";
 import { createPostgresStore } from "../lib/postgres-store.mjs";
 import { cleanExport, saveRouterBackup, backupText, createRouterBackupScheduler, BACKUPS_KEPT } from "../lib/router-backup.mjs";
-import { createRouterCommandProcessor, enqueueRouterCommand } from "../lib/router-queue.mjs";
+import { createRouterCommandProcessor, enqueueRouterCommand, scheduleRouterCommandReplay } from "../lib/router-queue.mjs";
+import { RouterHotspot } from "../lib/router-hotspot.mjs";
 import { hashSecret } from "../lib/security.mjs";
 import { silentLogger } from "../lib/logger.mjs";
 
@@ -78,6 +79,44 @@ test("the router queue saves the export, and a router that can't export fails fo
   await other.transaction((s) => { enqueueRouterCommand(s, { action: "export_config" }, now); });
   await createRouterCommandProcessor({ store: other, now, saveBackup, router: {} }).run();
   assert.equal((await other.snapshot()).routerCommands[0].status, "dead_letter");
+});
+
+test("a failed RouterOS export can be replayed and saved without exposing secrets", async () => {
+  const store = createStore({ persistent: false }), now = () => new Date("2030-01-05T00:00:00Z");
+  const router = new RouterHotspot({ url: "https://router.example.test", username: "fixture", password: randomUUID() });
+  let calls = 0;
+  router.fetcher = async (url, options) => {
+    assert.equal(url, "https://router.example.test/rest/execute");
+    assert.equal(options.method, "POST");
+    const request = JSON.parse(options.body);
+    assert.equal(request.script, "/export terse", "RouterOS hides sensitive fields by default");
+    assert.equal(request["as-string"], "");
+    const text = ++calls === 1 ? "expected end of command (line 1 column 15)" : exportText;
+    return new Response(JSON.stringify({ ret: text }), { status: 200 });
+  };
+  const processor = createRouterCommandProcessor({ store, now, router, saveBackup: (text) => saveRouterBackup({ store, env, text, now }) });
+  await store.transaction((s) => { enqueueRouterCommand(s, { action: "export_config" }, now); });
+  await processor.run();
+  let state = await store.snapshot();
+  assert.equal(state.routerCommands[0].status, "dead_letter");
+  assert.equal((await store.backups.list()).length, 0);
+  const replay = await store.transaction((s) => scheduleRouterCommandReplay(s, "router:export_config:global", now));
+  assert.equal(replay.status, 202);
+  await processor.run();
+  state = await store.snapshot();
+  assert.equal(state.routerCommands[0].status, "processed");
+  assert.equal(calls, 2);
+  const [saved] = await store.backups.list();
+  const text = backupText(await store.backups.get(saved.id), env);
+  assert.match(text, /\/interface vlan add/);
+  for (const excluded of [fakeKey, madeUpLogin, CODE, "ndahi:voucher:"]) assert.ok(!text.includes(excluded));
+});
+
+test("an export with a RouterOS menu timeout is never saved as a complete backup", async () => {
+  const store = createStore({ persistent: false });
+  await assert.rejects(saveRouterBackup({ store, env, text: `${exportText}\n#error exporting \"/ip/firewall\" (timeout)` }),
+    (error) => error.permanent === true && /could not export all/.test(error.message));
+  assert.equal((await store.backups.list()).length, 0);
 });
 
 test("a backup is queued once a day, only for the saved live router with an encryption key", async () => {
