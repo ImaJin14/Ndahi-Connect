@@ -69,7 +69,9 @@ test("Sign in is drawn as the board and signs in with a 6-digit PIN", { timeout:
   await page.locator('#login [name="phone"]').fill("670001245");
   await page.locator("#customerPin").fill("135790");
   await page.locator("#loginSubmit").click();
-  await page.waitForURL(/\/dashboard/);
+  // This account has no active bundle; the workflow continues to Buy while
+  // keeping the new account session.
+  await page.waitForURL(/\/onboarding\.html/);
   assert.deepEqual(errors, []);
   await context.close();
 

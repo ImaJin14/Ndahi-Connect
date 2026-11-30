@@ -194,11 +194,11 @@ test("phone customers choose a bundle, pay and get online in Buy a bundle", { ti
   await check(page, "activating");
   await context.close();
 
-  // Without this device's Wi-Fi details the voucher page connects it (owner, 26 Nov).
+  // Without this device's Wi-Fi details, the confirmed payment opens Home.
   ({ context, page, errors } = await open(main, { session: "ready" }));
   await pay(page);
   await page.locator("#requestPayment").click();
-  await Promise.all([page.waitForURL(/\/voucher-ready\.html\?payment=/), page.getByRole("button", { name: "Simulate payment approval" }).click()]);
+  await Promise.all([page.waitForURL(/\/dashboard#home/), page.getByRole("button", { name: "Simulate payment approval" }).click()]);
   await context.close();
 
   // Home WISP while Home is off (production today): the server's reason, on Review and pay.
@@ -211,14 +211,16 @@ test("phone customers choose a bundle, pay and get online in Buy a bundle", { ti
   assert.equal(await step(page), "Step 2 of 3");
   assert.equal(await page.locator("#requestPayment").isDisabled(), false);
   await context.close();
-  // With Home on: online once paid, then Register my home router.
+  // With Home on: payment is confirmed, but a router connection is not assumed.
   ({ context, page, errors } = await open(homeOn, { session: "home", path: `/onboarding.html?${HINT}` }));
   await page.getByRole("tab", { name: "Home WISP Unlimited" }).click();
   await pay(page);
   await page.locator("#requestPayment").click();
   await page.getByRole("button", { name: "Simulate payment approval" }).click();
-  await page.getByRole("heading", { name: "You're online" }).waitFor();
-  assert.equal(await page.getByRole("link", { name: "Register my home router" }).getAttribute("href"), "/home-router.html");
+  await page.locator('body[data-buy-step="done"]').waitFor();
+  await page.getByRole("heading", { name: "Payment received" }).waitFor();
+  assert.match(await text(page.locator(".buy-phone__line")), /saved in your account/);
+  assert.equal(await page.getByRole("link", { name: "Manage my home router" }).getAttribute("href"), "/home-router.html");
   assert.deepEqual(errors, []);
   await context.close();
 

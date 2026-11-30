@@ -1,5 +1,6 @@
 import { responseError, showError, saveReturnPath } from "./errors.js";
-import { afterSignInPath } from "./hotspot-path.js";
+import { afterSignInPath, withWifiHint } from "./hotspot-path.js";
+import { paidConnectionPath } from "./paid-connection.js";
 import { applyNetworkStatus, fetchNetworkStatus } from "./network-status.js";
 import { runButton } from "/shared/pending.js";
 import { formValues, sessionStore, requestJson, loadPasskeys, markReady } from "./compat.js";
@@ -25,8 +26,21 @@ migrateLegacyCheckout();
 const api = window.NDAHI_CONFIG.apiUrl, $ = (selector) => document.querySelector(selector);
 // A gift slip's QR opens /login?claim=<code> (#254); the claim page takes it from there.
 const claimCode = new URLSearchParams(location.search).get("claim");
-if (claimCode !== null) location.replace("/claim.html" + (claimCode ? "?code=" + encodeURIComponent(claimCode) : ""));
+if (claimCode !== null) location.replace(withWifiHint("/claim.html" + (claimCode ? "?code=" + encodeURIComponent(claimCode) : "")));
+$("#claimLink").href = withWifiHint("/claim.html");
+$("#claimLink").addEventListener("click", () => {
+  const code = $("#login").code.value.trim();
+  if (code) {
+    if (!sessionStore.set("ndahi-claim-code", code)) {
+      const target = new URL($("#claimLink").href); target.hash = new URLSearchParams({ voucher: code }).toString();
+      $("#claimLink").href = target.href;
+    }
+  } else sessionStore.remove("ndahi-claim-code");
+});
 let accessToken = "", accessMode = "", accountOnly = new URLSearchParams(location.search).get("account") === "1";
+const connectionPayment = new URLSearchParams(location.search).get("connectionPayment");
+const signedInDestination = (finishStep = false) => connectionPayment
+  ? paidConnectionPath(connectionPayment) : afterSignInPath(accountOnly, { finishStep });
 const runLogin = (button, text, task) => runButton(button, text, task, {
   controls: [$("#loginSubmit"), $("#changeDetails"), $("#customerPasskeyLogin")],
 });
@@ -73,6 +87,14 @@ function setMode(mode) {
 $("#useVoucherCode").onclick = () => { setMode("voucher"); $("#login").code.focus(); };
 $("#usePinSignIn").onclick = () => { setMode("pin"); $("#login").phone.focus(); };
 setMode(new URLSearchParams(location.search).get("voucher") === "1" ? "voucher" : "pin");
+const voucherFragment = new URLSearchParams(location.hash.slice(1));
+const voucherEntry = sessionStore.get("ndahi-voucher-entry") || voucherFragment.get("voucher");
+sessionStore.remove("ndahi-voucher-entry");
+if (voucherEntry && loginMode === "voucher") $("#login").code.value = voucherEntry;
+if (voucherFragment.has("voucher")) {
+  voucherFragment.delete("voucher");
+  try { history.replaceState(null, "", location.pathname + location.search + (voucherFragment.toString() ? "#" + voucherFragment : "")); } catch (_) { /* Optional browser history. */ }
+}
 $("#toggleConfirmPin").onclick = () => toggleSecret("#confirmPin", "#toggleConfirmPin");
 async function call(path, data) {
   const { response, body: result } = await requestJson(api + path, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
@@ -99,7 +121,7 @@ $("#login").onsubmit = async (event) => {
       const input = formValues(event.target);
       if (loginMode === "pin") {
         await completeSignIn(api, "/api/account/login/pin", { phone: input.phone, pin: input.pin }, input.phone);
-        location.replace(await afterSignInPath(accountOnly, { finishStep: true }));
+        location.replace(await signedInDestination(true));
         return;
       }
       if (!accessToken) {
@@ -149,7 +171,7 @@ $("#login").onsubmit = async (event) => {
         token: accessToken, pin: input.pin,
         ...(accessMode === "setup" ? { confirmPin: input.confirmPin } : {}),
       }, input.phone);
-      location.replace(await afterSignInPath(accountOnly));
+      location.replace(await signedInDestination());
     });
   } catch (error) {
     showError($("#message"), error);
@@ -179,7 +201,7 @@ $("#customerPasskeyLogin").onclick = async () => {
         optionsJSON: result.options,
       });
       await completeSignIn(api, "/api/account/passkey/verify", { challengeId: result.challengeId, response: credential }, phone);
-      location.replace(await afterSignInPath(accountOnly, { finishStep: true }));
+      location.replace(await signedInDestination(true));
     });
   } catch (error) {
     showError($("#message"), error, {

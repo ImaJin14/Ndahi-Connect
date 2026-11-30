@@ -104,7 +104,8 @@ try {
     try {
       await separate.route('**/*', route => [portal, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
       const fresh = await separate.newPage(); await fresh.goto(portal + '/dashboard');
-      await fresh.waitForURL(portal + '/onboarding.html');
+      const start = process.env.NDAHI_UI_VARIANT === 'v2' || process.env.CUSTOMER_UI_DEFAULT !== 'v1' ? '/hotspot' : '/onboarding.html';
+      await fresh.waitForURL(portal + start);
       assert.equal((await separate.cookies()).some(c => c.name === 'customer_session'), false);
     } finally { await separate.close(); }
   });

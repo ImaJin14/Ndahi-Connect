@@ -20,6 +20,15 @@ Use this document as the source of truth for product, engineering, security, and
 5. Update the review date whenever this checklist changes materially.
 6. Update this tracker at the end of every improvement task with its status, verification results, remaining deployment steps, and revised totals.
 
+## Client connection workflow — 30 Nov 2026
+
+- [-] **CLIENT-FLOW — Hotspot-first paths A–D**
+  - **Implemented locally:** signed-out entry and session expiry return to the four-choice hotspot; code-first voucher entry preserves the code and device hint, including with browser storage blocked; gift claiming preserves the saved bundle until Wi-Fi is verified and hands off to the existing owner connection flow; confirmed purchases continue toward Home after account setup; Home WISP payment confirmation does not assert an unverified router connection; connection screens use a centred 390 px column on wide screens.
+  - **Implemented locally:** a confirmed Personal Unlimited or Home WISP purchase can issue the existing single-use PIN-setup grant while its own bundle waits for first connection. A wrong payment key, unmarked or foreign voucher, reservation, revocation, and changed state are refused.
+  - **Tested locally:** the full test suite passed (1,791 passed, 89 skipped); browser journeys for hotspot entry, PIN and passkey sign-in, voucher and gift recovery, pairing and matching references, payment failure, outage, checkout and first-device connection; checkout setup API regressions including targeted/full-state verification; mock purchase through PIN setup to Home; syntax and API surface checks. Router and payment outcomes in these tests are simulated.
+  - **Still needed:** a plain unassigned voucher currently continues to phone-and-PIN account setup rather than connecting using the code alone. The existing router admission and account model require a separate, reviewed voucher-only authorization path; the UI does not claim that this is already implemented. The QR option uses the phone's camera via the existing scan guidance. Fixed-data gifts cannot yet start through the legacy redemption endpoint when device approval is required. Paid Unlimited bundles awaiting first connection fall back to the saved voucher when device approval is disabled on a legacy router.
+  - **Deployment / physical verification:** not deployed. No live MikroTik, MTN MoMo, Orange Money or physical-device test was performed for these changes.
+
 ## P0 — Launch safety and data protection
 
 ### Application security

@@ -231,7 +231,7 @@ body.buy-desk #checkout .buy-desk__rule { margin: 0; color: var(--nd-muted); fon
    on sale, signed in or not, when the desktop layout doesn't apply. The bar,
    then one step at a time (body[data-buy-step]: plan, pay, wait, activating,
    done), each with its actions on a bottom bar. Values from the artboard. */
-body.buy-phone { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; background: var(--nd-ivory); color: var(--nd-ink); font-family: var(--nd-font-body); }
+body.buy-phone { display: flex; flex-direction: column; width: 100%; max-width: 390px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; background: var(--nd-ivory); color: var(--nd-ink); font-family: var(--nd-font-body); }
 body.buy-phone > footer, body.buy-phone .help-link, body.buy-phone #entryConnectivity, body.buy-phone > header .header-actions,
 body.buy-phone #packagesDescription, body.buy-phone .section-head .trust, body.buy-phone #planNotice:empty { display: none !important; }
 body.buy-phone > header { box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0; padding: 10px; border-bottom: 1px solid var(--nd-line); background: transparent; color: var(--nd-ink); }
@@ -354,6 +354,6 @@ body.buy-phone .buy-phone__foot .buy-phone__problem { align-self: center; displa
 .buy-phone__stage [data-message-slot]:empty, .buy-phone__stage #message:empty { display: none; }
 /* Wider screens (signed out, or before the desktop layout applies): the phone column, centred. */
 @media (min-width: 600px) {
-  body.buy-phone #packages, body.buy-phone #checkout > .card, .buy-phone__stage { width: 100%; max-width: 480px; margin-left: auto; margin-right: auto; }
-  body.buy-phone .buy-phone__screen > .buy-phone__foot { padding-left: calc(50% - 224px); padding-right: calc(50% - 224px); }
+  body.buy-phone #packages, body.buy-phone #checkout > .card, .buy-phone__stage { width: 100%; max-width: 390px; margin-left: auto; margin-right: auto; }
+  body.buy-phone .buy-phone__screen > .buy-phone__foot { padding-left: 18px; padding-right: 18px; }
 }

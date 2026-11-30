@@ -3,11 +3,15 @@
 // them; step 2 creates the account with a PIN (or signs an existing account
 // in); step 3 starts the bundle on this phone now or keeps it for later.
 import { speedText } from "../shared-app/bundle-speed.js";
-import { requestJson } from "./compat.js";
+import { requestJson, sessionStore } from "./compat.js";
 import { responseError } from "./errors.js";
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format, getPreferredLanguage } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { fetchConnectivity } from "./connectivity.js";
+import { withWifiHint } from "./hotspot-path.js";
+import { wifiHint } from "./wifi-pairing.js";
+import { routerLoginUrl } from "./wifi-completion.js";
 
 // The page follows the customer's language choice; claim.html is served as English (#365).
 document.documentElement.lang = getPreferredLanguage();
@@ -23,7 +27,14 @@ const deviceId = (() => {
   return id;
 })();
 const STEPS = { code: "claimStep1", setup: "claimStep2", start: "claimStep3", online: "claimStepDone" };
-const state = { phone: "", code: new URLSearchParams(location.search).get("code") || "", gift: null, token: "", mode: "setup", name: "", startBy: "", wrong: false };
+const claimFragment = new URLSearchParams(location.hash.slice(1));
+const savedCode = sessionStore.get("ndahi-claim-code") || claimFragment.get("voucher");
+sessionStore.remove("ndahi-claim-code");
+if (claimFragment.has("voucher")) {
+  claimFragment.delete("voucher");
+  try { history.replaceState(null, "", location.pathname + location.search + (claimFragment.toString() ? "#" + claimFragment : "")); } catch (_) { /* Optional browser history. */ }
+}
+const state = { phone: "", code: new URLSearchParams(location.search).get("code") || savedCode || "", gift: null, token: "", mode: "setup", name: "", startBy: "", wrong: false };
 
 async function call(path, data, csrf) {
   const { response, body } = await requestJson(api + path, data === undefined ? { credentials: "include" } : {
@@ -98,7 +109,7 @@ function show(step) {
       <p class="claim__next">${h(L("claimNextTime"))}</p></main>
     <div class="claim__foot"><a class="claim__btn" href="/dashboard#home">${h(L("claimHome"))}</a></div>`;
   }
-  $("#claimBack").href = step === "code" ? "/login" : step === "setup" ? "/claim.html" : "/dashboard#home";
+  $("#claimBack").href = withWifiHint("/hotspot");
   bind(step);
 }
 
@@ -137,7 +148,7 @@ function bind(step) {
     const values = Object.fromEntries(new FormData(form));
     void busy(form.querySelector("[type=submit]"), async () => {
       const done = await call("/api/account/claim/complete", { token: state.token, ...values });
-      Object.assign(state, { name: done.claimed.name, startBy: done.claimed.startBy });
+      Object.assign(state, { name: done.claimed.name, startBy: done.claimed.startBy, voucherId: done.claimed.voucherId });
       // The email is optional: it is confirmed the usual way, with the new PIN as proof.
       if (values.email) {
         try {
@@ -149,9 +160,35 @@ function bind(step) {
     });
   };
   if (step === "start") $("#claimStart").onclick = (event) => void busy(event.currentTarget, async () => {
-    const result = await call("/api/vouchers/redeem", { phone: state.phone, code: state.code, deviceId, label: L("claimThisPhone") });
-    state.endsAt = result.voucher && result.voucher.expiresAt;
-    show("online");
+    const hint = wifiHint(), login = routerLoginUrl(window.NDAHI_CONFIG.hotspotLoginUrl);
+    let evidence;
+    try { evidence = await fetchConnectivity(api); } catch (_) { /* No verified network yet. */ }
+    if (!hint || !login || evidence?.network?.state !== "confirmed") {
+      const box = $("#claimError");
+      box.textContent = `${L("scanWifiTitle")}. ${L("scanWifiStep1", { network: "NDAHI" })}. ${L("scanWifiStep3")}.`;
+      if (login) {
+        const link = document.createElement("a");
+        link.href = login.href; link.textContent = L("scanOpenWifi");
+        box.append(" ", link);
+      }
+      box.hidden = false;
+      return;
+    }
+    const account = await call("/api/account/dashboard");
+    if (account.activeBundle && account.activeBundle.id !== state.voucherId) {
+      throw new Error(L("workflowGiftWait"));
+    }
+    const policy = await call("/api/wifi/pairing/config");
+    // With device approvals on, the owner's connection request starts a
+    // waiting Personal Unlimited gift. The legacy redeem endpoint rejects
+    // that policy, so never pretend its rejection connected the phone.
+    if (!(policy.approvalRequired && state.gift.plan.accessType === "personal_unlimited")) {
+      await call("/api/vouchers/redeem", { phone: state.phone, code: state.code, deviceId, label: L("claimThisPhone") });
+    }
+    // The hotspot flow performs the router handoff and only reports success
+    // after the network confirms the device. A redeemed voucher alone is not
+    // proof of an internet connection.
+    location.assign(withWifiHint("/hotspot?start=claimed&next=" + encodeURIComponent("/dashboard#home")));
   });
 }
 
