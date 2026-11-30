@@ -1,6 +1,6 @@
 # NDAHI Connect Product Improvement Checklist
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-11-30
 
 Use this document as the source of truth for product, engineering, security, and operational improvements. Mark a task complete only after its acceptance criteria have been verified.
 
@@ -2668,7 +2668,8 @@ Owner decisions are on each issue (25 Nov).
       - a log entry is added without loading the log (the real step 5): sign-in, voucher codes and the gift check load only the entries their limits count;
       - an administrator with push notifications on no longer makes the activity worker read whole collections every 15 seconds.
     - **Outage notices** (PR #618, `ca4ff434`). **Implemented, tested, merged and deployed** (served from 10:16 UTC): for a day after any outage notice the email worker read sixteen whole collections every 15 seconds, because the notice goes to everyone it reached. It now reads the customers with a confirmed address and their rows. No worker on a timer reads whole collections for notifications any more.
-    - **The usage-read scheduler** (the PR that carries this note; **implemented and tested**, deployed when it merges, and the served release is recorded on #283): to decide whether to queue a read it loaded every customer with a saved device and all of their bundles, twice a minute, although it only asks about saved devices where their approvals expire and no bundle is active. It now reads the active bundles and the read's own job. With a saved device per customer, one usage read went from 810 ms with a 99 ms pause to 181 ms with 31 ms. The benchmark had no saved devices until now, which is how this stayed hidden; it has one per customer from here on.
+    - **The usage-read scheduler** (PR #619, `b8f624d6`; **implemented, tested and merged** on 29 Nov; Render refused the deploys that day, and the release that first serves it is recorded on #283): to decide whether to queue a read it loaded every customer with a saved device and all of their bundles, twice a minute, although it only asks about saved devices where their approvals expire and no bundle is active. It now reads the active bundles and the read's own job. With a saved device per customer, one usage read went from 810 ms with a 99 ms pause to 181 ms with 31 ms. The benchmark had no saved devices until now, which is how this stayed hidden; it has one per customer from here on.
+    - **A defect from step 3, found on the way** ([#625](https://github.com/ImaJin14/Ndahi-Connect/issues/625); PR #626, `c34ec084`; **implemented, tested and merged**, waiting for the same deploy): a transaction on its own rows that queued a router command under an id that already existed failed on PostgreSQL after ten retries. That is housekeeping for everyone, and that customer's bundle status, until a whole-state request did the work; it comes up when a paused bundle resumes or a bundle staff disconnected later expires. Both stores now rerun such a transaction on the whole state.
   - **Measured in production after the follow-ups** (store time of `GET /api/plans` from `Server-Timing`, Sunday 29 Nov; the 04:00 sample above was a quiet hour, these are mid-morning with customers on the portal):
     - #612 live (08:05 UTC, 260 samples): median 3.3 ms, p95 161 ms, worst 1,379 ms, 9% over 50 ms, on a 15-second beat;
     - #614 live (08:44 UTC, 240 samples): median 3.2 ms, p95 100 ms, worst 339 ms, 9% over 50 ms;
@@ -2682,15 +2683,16 @@ Owner decisions are on each issue (25 Nov).
   - **Implemented, tested, merged and deployed** (PR #605, `0133b5f1`): with `ROUTER_SPEED_LIMITS=on`, router reconciliation reads every speed queue and the FastTrack rules.
     - Admin → Network checks names: speed queue missing, speed limit mismatch (both re-synced), queue shadowed, upload or download left to FastTrack, uploads not passing through the queue.
     - On-site steps for each are in `docs/operations/router-command-queue.md`.
-  - **Not yet:** the finding Network checks shows on the RB5009 with a limited test bundle, and an upload speed test that follows the limit (owner).
+  - **Not yet, on site** (owner, part 1 of [#628](https://github.com/ImaJin14/Ndahi-Connect/issues/628)): the finding Network checks shows on the RB5009 with a limited test bundle, and an upload speed test that follows the limit. The GitHub issue was closed as built on 30 Nov; it is reopened if uploads pass the limit with no finding shown.
 - [-] **NET-120 — Daily router configuration backups** ([#120](https://github.com/ImaJin14/Ndahi-Connect/issues/120))
   - **What it does** (PR #609): a daily `/export terse` from the saved live router; NDAHI's own voucher entries and every secret are left out; sealed with `NETWORK_CONFIG_KEY`, newest 14 kept; owner download through `GET /api/admin/router-backups/<id>`. **Implemented, tested, merged and deployed** (`cf2e6ba0`).
-  - **Not yet:**
-    - an Admin control to list and download backups (needs a design);
-    - the first export checked on the RB5009 (the API user needs the `test` policy) (owner).
+  - **Not yet** (the GitHub issue was closed as built on 30 Nov; each of these is tracked on its own):
+    - an Admin control to list and download backups: it needs a design board first ([#627](https://github.com/ImaJin14/Ndahi-Connect/issues/627), batch 28);
+    - the first export checked on the RB5009 (the API user needs the `test` policy): owner, part 2 of [#628](https://github.com/ImaJin14/Ndahi-Connect/issues/628);
+    - Omada site backups, which were in the issue's proposed scope: not built, because the access points run standalone with no controller to take a site backup from.
 - [-] **NET-443 — IPv6 for Personal Unlimited, behind `ROUTER_IPV6_PERSONAL`** ([#443](https://github.com/ImaJin14/Ndahi-Connect/issues/443)). Owner decision (29 Nov): build it behind a switch.
   - **What it does:** per-device IPv6 authorization by MAC (no gap on privacy addresses), Hop Limit 1 toward Personal devices, Home WISP routers exempt, legacy bundles never matched, and expiry removal on the router. **Implemented, tested, merged and deployed** (PR #610, `1a7b0501`), off by default; nothing changes on the router until the switch is on and the owner applies the IPv6 preview.
-  - **Not yet:**
+  - **Not yet, on site** (owner, step 6 of [#450](https://github.com/ImaJin14/Ndahi-Connect/issues/450); the GitHub issue was closed as built on 30 Nov):
     - IPv6 upstream at the site (none today);
     - tests 6.1–6.7 in `docs/operations/unlimited-sharing-rules-test-plan.md`;
-    - turning it on (owner).
+    - turning it on.
