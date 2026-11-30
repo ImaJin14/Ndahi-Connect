@@ -692,11 +692,15 @@
   },
   {
    "batch": 28,
-   "name": "Network: dual-WAN failover monitoring",
+   "name": "Network: dual-WAN failover monitoring · router backups in Admin",
    "items": [
     {
      "issue": 119,
      "title": "feat(network): dual-WAN uplink failover monitoring and latency status"
+    },
+    {
+     "issue": 627,
+     "title": "Redesign: Admin shows the router's configuration backups — list, download and back up now (follow-up to #120)"
     }
    ]
   },
@@ -727,6 +731,17 @@
     {
      "issue": 191,
      "title": "feat(payments): integrate verified MeSomb net-settlement history",
+     "owner": true
+    }
+   ]
+  },
+  {
+   "batch": 30,
+   "name": "Owner tasks: checks on the router (no PR; done when the owner closes the issue)",
+   "items": [
+    {
+     "issue": 628,
+     "title": "Router: on-site checks for the upload speed limit and the daily configuration backup (owner)",
      "owner": true
     }
    ]
