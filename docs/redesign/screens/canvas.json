@@ -60,7 +60,7 @@
    "expand": "fill",
    "h": 1020,
    "is_interactive": true,
-   "title": "Customer detail",
+   "title": "Customer detail (Overview: Print voucher, points \u00b7 Usage \u00b7 Points \u00b7 Payments & orders \u00b7 Devices)",
    "w": 1280,
    "x": 2720,
    "y": 8936
@@ -252,9 +252,9 @@
   "PhoneBuyBundle.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "D1 \u00b7 I'm new \u2192 buy a bundle (Personal Unlimited 1\u20136 devices \u00b7 Home WISP) \u2192 pay with 2% fee \u2192 confirmed \u2192 activating \u2192 online on Home",
+   "title": "D2\u2013D3 \u00b7 Buy a bundle (Personal Unlimited 1\u20136 devices \u00b7 Home WISP) \u2192 pay with 2% fee, a friend's code shown \u2192 confirmed \u2192 activating \u2192 online on Home",
    "w": 390,
-   "x": 5520,
+   "x": 5990,
    "y": 1600
   },
   "PhoneChangePin.dc.html": {
@@ -526,7 +526,7 @@
   "VoucherSlip.dc.html": {
    "h": 595,
    "print": "flow",
-   "title": "B \u00b7 Printed voucher slip (A6): its QR opens path B",
+   "title": "B \u00b7 Printed voucher slip (A6): its QR opens path B \u00b7 kind=active: a customer\u2019s running bundle, printed from admin",
    "w": 420,
    "x": 3920,
    "y": 1600
@@ -733,7 +733,7 @@
   "PhoneInvite.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Invited by a friend (referral link landing)",
+   "title": "Invited by a friend (referral link landing) \u2192 D2 Buy a bundle, the code kept",
    "w": 390,
    "x": 14240,
    "y": 0
@@ -746,6 +746,22 @@
    "w": 1280,
    "x": 14680,
    "y": 0
+  },
+  "PhoneReferral.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "D1 \u00b7 I'm new \u2192 Invited by a friend? Enter the friend's code, or skip",
+   "w": 390,
+   "x": 5520,
+   "y": 1600
+  },
+  "AdminFlow.dc.html": {
+   "h": 3220,
+   "is_interactive": true,
+   "title": "Run NDAHI \u2014 the admin workflow (Home first \u00b7 jobs A\u2013F \u00b7 who can do what \u00b7 rules)",
+   "w": 2200,
+   "x": -2700,
+   "y": 6656
   }
  },
  "createdOnFiles": {
@@ -775,7 +791,8 @@
   "promo",
   "row12",
   "svc",
-  "catalog"
+  "catalog",
+  "aflow"
  ],
  "notes": {
   "guest": {
@@ -791,7 +808,7 @@
    "size": 24,
    "text": "How to try it: press Play on any screen and tap through.\n\nCustomer tabs: Home \u00b7 Internet \u00b7 Shop \u00b7 Activity \u00b7 Account.\nInternet = bundles + vouchers. Activity = bundle payments and shop orders together.\n\nSign-in uses only a PIN or a passkey \u2014 no SMS codes, no authenticator app.\n\nPrices, plan names and the pickup location are placeholders.",
    "w": 360,
-   "x": 6070,
+   "x": 6540,
    "y": 1600
   },
   "row1": {
@@ -929,6 +946,14 @@
    "w": 420,
    "x": 5640,
    "y": 4128
+  },
+  "aflow": {
+   "kind": "title1",
+   "maxW": 2200,
+   "text": "Run NDAHI \u2014 the admin workflow, Home first",
+   "w": 240,
+   "x": -2700,
+   "y": 6356
   }
  },
  "order": [
@@ -941,9 +966,11 @@
   "DesktopAccount.dc.html",
   "ProductDesktop.dc.html",
   "ConnectFlow.dc.html",
+  "AdminFlow.dc.html",
   "PhoneHotspot.dc.html",
   "PhoneLogin.dc.html",
   "PhoneWifiConnected.dc.html",
+  "PhoneReferral.dc.html",
   "PhoneBuyBundle.dc.html",
   "PhoneVoucher.dc.html",
   "PhoneForgotPin.dc.html",

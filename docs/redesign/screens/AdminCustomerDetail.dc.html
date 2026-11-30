@@ -15,10 +15,11 @@ a{color:#003b2b}a:hover{color:#062a20}
 .panel{background:#fffef9;border:1px solid #dfe5dc;border-radius:16px;padding:22px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #dfe5dc;font-size:14px}
 .pill{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.go{min-height:44px;padding:0 18px;border-radius:9px;border:0;background:#b9ee2e;color:#15210c;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 .go2{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid #b8c7bd;background:#fffef9;color:#003b2b;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 </style>
 </helmet>
-<div style="font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; min-height: 1020px; display: flex; flex-wrap: wrap">
+<div style="position: relative; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; min-height: 1020px; display: flex; flex-wrap: wrap">
   <aside style="flex: 0 0 240px; background: #003b2b">
     <dc-import name="AdminSide" current="customers" hint-size="240px,860px"></dc-import>
   </aside>
@@ -34,7 +35,7 @@ a{color:#003b2b}a:hover{color:#062a20}
     </div>
 
     <div role="tablist" aria-label="Customer" style="display: flex; gap: 6px; border-bottom: 1px solid #dfe5dc">
-      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
         <button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
       </sc-for>
     </div>
@@ -45,7 +46,13 @@ a{color:#003b2b}a:hover{color:#062a20}
           <div class="row"><span style="color: #5c6963">Active bundle</span><strong>[PLAN 2]</strong></div>
           <div class="row"><span style="color: #5c6963">Time left</span><strong>2 days 14 h</strong></div><div class="row"><span style="color: #5c6963">Used this bundle</span><strong>2.9 GB · 420 MB today</strong></div><div class="row"><span style="color: #5c6963">Device slots</span><strong>2 of 2 used</strong></div>
           <div class="row"><span style="color: #5c6963">Ends</span><strong>25 Nov · 18:03</strong></div>
-          <div class="row" style="border-bottom: 0"><span style="color: #5c6963">Home WISP router</span><strong>None registered</strong></div>
+          <div class="row"><span style="color: #5c6963">Home WISP router</span><strong>None registered</strong></div>
+          <div class="row" style="border-bottom: 0"><span style="color: #5c6963">Voucher code</span><strong style="font-family: ui-monospace, Menlo, monospace; letter-spacing: .06em">HX7D-2KQM</strong></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px">
+            <button type="button" class="go" onClick="{{openPrint}}">Print voucher</button>
+            <a class="go2" href="AdminVoucherDetail.dc.html" style="display: flex; align-items: center; text-decoration: none">Open voucher</a>
+          </div>
+          <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">For a customer who lost the code or wants to connect another device.</p>
         </section>
         <section aria-label="Support actions" class="panel" style="display: flex; flex-direction: column; gap: 10px">
           <h2 style="margin: 0 0 4px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">Support actions</h2>
@@ -56,6 +63,52 @@ a{color:#003b2b}a:hover{color:#062a20}
           <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">Suspend customer</button>
           <p style="margin: 0; color: #5c6963; font-size: 13px">Each action asks you to confirm and is written to the audit log.</p>
         </section>
+      </div>
+      <section aria-labelledby="ptsH" class="panel" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 18px 22px">
+        <div>
+          <h2 id="ptsH" style="margin: 0; color: #4d6b00; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Points</h2>
+          <p style="margin: 2px 0 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 30px; line-height: 1.1">1,240</p>
+        </div>
+        <div style="flex: 1 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 24px; font-size: 14px">
+          <span><span style="display: block; color: #5c6963; font-size: 12px">Worth</span><strong>about 6,200 XAF in bundles</strong></span>
+          <span><span style="display: block; color: #5c6963; font-size: 12px">Expiring next</span><strong>180 on 12 Feb 2027</strong></span>
+          <span><span style="display: block; color: #5c6963; font-size: 12px">Referral code</span><strong style="font-family: ui-monospace, Menlo, monospace">AMINA-7K2</strong> · 2 friends joined</span>
+        </div>
+        <button type="button" class="go2" onClick="{toPoints}">See points</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{isPoints}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">1,240 points</b><span style="color: #5c6963; font-size: 13px">Balance · worth about 6,200 XAF in bundles</span></div>
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">180</b><span style="color: #5c6963; font-size: 13px">Expire on 12 Feb 2027 · points last 12 months</span></div>
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">2 friends</b><span style="color: #5c6963; font-size: 13px">Joined with AMINA-7K2 · 1 invited, not bought yet</span></div>
+        <div class="panel" style="padding: 18px"><b style="display: block; font-size: 24px; color: #003b2b">100</b><span style="color: #5c6963; font-size: 13px">Redeemed · 1 bundle</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start">
+        <section aria-labelledby="phH" class="panel">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px"><h2 id="phH" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">History</h2><a href="AdminRewards.dc.html" style="font-size: 13px; font-weight: 700">Rewards ledger ›</a></div>
+          <sc-for list="{{history}}" as="h" hint-placeholder-count="6">
+            <div class="row"><span><strong style="display: block">{{h.what}}</strong><span style="color: #5c6963; font-size: 13px">{{h.when}}</span></span><strong style="{{h.style}}">{{h.pts}}</strong></div>
+          </sc-for>
+          <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">The same history the customer sees in Rewards. Points are never cash.</p>
+        </section>
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <section aria-labelledby="pfH" class="panel">
+            <h2 id="pfH" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px; margin-bottom: 4px">Friends invited</h2>
+            <sc-for list="{{friends}}" as="f" hint-placeholder-count="3">
+              <div class="row"><span><strong style="display: block; font-size: 14px">{{f.who}}</strong><span style="color: #5c6963; font-size: 13px">{{f.when}}</span></span><strong style="{{f.style}}">{{f.pts}}</strong></div>
+            </sc-for>
+          </section>
+          <section aria-labelledby="pcH" class="panel" style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px"><h2 id="pcH" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">Correct points</h2><span class="pill" style="background: #eef0ee; color: #3d4a44">Owners</span></div>
+            <label style="font-size: 13px; font-weight: 700" for="pcPts">Points to add or take off</label>
+            <input id="pcPts" value="+50" style="min-height: 44px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 9px; background: #ffffff; font: 600 15px 'DM Sans', sans-serif; color: #10241c">
+            <label style="font-size: 13px; font-weight: 700" for="pcWhy">Reason the customer will see</label>
+            <input id="pcWhy" value="Goodwill after the outage on 21 Nov" style="min-height: 44px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 9px; background: #ffffff; font: 500 14px 'DM Sans', sans-serif; color: #10241c">
+            <button type="button" class="go2" style="align-self: flex-start" onClick="{{correct}}">{{correctLabel}}</button>
+            <p style="margin: 0; color: #5c6963; font-size: 13px">It shows in the customer's history with this reason and is logged in the audit trail.</p>
+          </section>
+        </div>
       </div>
     </sc-if>
     <sc-if value="{{isUsage}}" hint-placeholder-val="{{ false }}">
@@ -110,15 +163,42 @@ a{color:#003b2b}a:hover{color:#062a20}
       </section>
     </sc-if>
   </main>
+  <sc-if value="{{isPrint}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; box-sizing: border-box; padding: 64px 24px; background: rgba(16,36,28,.55); display: flex; justify-content: center; align-items: flex-start">
+      <section role="dialog" aria-modal="true" aria-labelledby="prT" style="width: 840px; max-width: 100%; box-sizing: border-box; padding: 26px; border-radius: 18px; background: #fffef9; box-shadow: 0 24px 60px rgba(0,0,0,.3); display: flex; flex-wrap: wrap; gap: 26px">
+        <div style="flex: 0 0 336px; height: 476px; overflow: hidden; border-radius: 12px; background: #eef0ee">
+          <div style="width: 420px; height: 595px; transform: scale(.8); transform-origin: 0 0"><dc-import name="VoucherSlip" kind="active" hint-size="420px,595px"></dc-import></div>
+        </div>
+        <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+          <h2 id="prT" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 26px">Print Amina N.'s voucher</h2>
+          <p style="margin: -6px 0 0; color: #3d4a44; font-size: 14px; line-height: 1.5"><strong>[PLAN 2]</strong> · <span style="font-family: ui-monospace, Menlo, monospace">HX7D-2KQM</span> · active until Wed 25 Nov · 18:03</p>
+          <fieldset style="margin: 0; padding: 0; border: 0">
+            <legend style="margin-bottom: 8px; font-size: 13px; font-weight: 700">Paper</legend>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{papers}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+              </sc-for>
+            </div>
+          </fieldset>
+          <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef3e9; color: #3d4a44; font-size: 13px; line-height: 1.45">Both device slots are in use: to connect a new device, Amina frees one on her Devices screen, or you do it on the Devices tab.</p>
+          <p role="note" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>Hand it only to Amina.</strong> Anyone with this code can connect a device to her bundle while a slot is free. Every print is logged in the audit trail.</p>
+          <div style="display: flex; gap: 10px; margin-top: auto">
+            <button type="button" class="go" onClick="{{doPrint}}">{{printLabel}}</button>
+            <button type="button" class="go2" onClick="{{closePrint}}">{{closeLabel}}</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","usage","points","money","devices"],"default":"overview"},"print":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { tab: 'overview' }; }
+  constructor(props) { super(props); this.state = { tab: props.tab ?? 'overview', print: (props.print ?? 'closed') === 'open', paper: 58, printed: false, corrected: false }; }
   renderVals() {
     const t = this.state.tab;
     const base = 'min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: 700 14px "DM Sans", sans-serif; cursor: pointer; margin-bottom: -1px; ';
-    const tabs = [['overview', 'Overview'], ['usage', 'Usage'], ['money', 'Payments & orders'], ['devices', 'Devices']].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
+    const tabs = [['overview', 'Overview'], ['usage', 'Usage'], ['points', 'Points'], ['money', 'Payments & orders'], ['devices', 'Devices']].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
     // 25 Oct to today (23 Nov), MB; null where there was no bundle. Earlier
     // bundles: 28 Oct, 29 Oct – 5 Nov and 5 – 12 Nov; this one from 18 Nov.
     const mb = [null, null, null, 600, 420, 610, 780, 850, 560, 640, 690, 450, 220, 380, 300, 0, 260, 330, 310,
@@ -131,7 +211,22 @@ class Component extends DCLogic {
       const fill = today ? '#b9ee2e; box-shadow: inset 0 0 0 1px #345000' : i >= first ? '#003b2b' : '#6f9500';
       return { t: date + ' · ' + v + ' MB', bar: 'display: block; height: ' + Math.max(2, Math.round(v / top * 100)) + '%; border-radius: 3px 3px 0 0; background: ' + fill };
     });
-    return { tabs, isOverview: t === 'overview', isUsage: t === 'usage', isMoney: t === 'money', isDevices: t === 'devices',
+    // Points: the same ledger the customer sees in Rewards (PhoneRewards).
+    const history = [['Bundle payment', '18 Nov · 7 days · 2 devices', '+40'], ['Friend joined', '12 Nov · 6•• •• 88 21', '+200'], ['Redeemed', '5 Nov · 24 hours · 1 device', '−100'],
+      ['Bundle payment', '28 Oct · 30 days · 1 device', '+60'], ['Points expired', '1 Oct · earned Oct 2025', '−30'], ['Welcome bonus', '1 Sep · invited by J. Fon', '+100']]
+      .map(([what, when, pts]) => ({ what, when, pts, style: 'font-size: 15px; white-space: nowrap; color: ' + (pts.startsWith('+') ? '#345000' : '#8a2a2a') }));
+    const friends = [['6•• •• 88 21', 'Joined 12 Nov', '+200'], ['6•• •• 40 19', 'Joined 3 Nov', '+200'], ['6•• •• 77 31', 'Invited · hasn’t bought a first bundle yet', 'Pending']]
+      .map(([who, when, pts]) => ({ who, when, pts, style: 'font-size: 14px; white-space: nowrap; color: ' + (pts === 'Pending' ? '#6b3a00' : '#345000') }));
+    const pb = 'min-height: 44px; padding: 0 14px; border-radius: 9px; text-align: left; font: 700 14px "DM Sans", sans-serif; cursor: pointer; ';
+    const papers = [[58, 'Receipt printer · 58 mm'], [80, 'Receipt printer · 80 mm'], [210, 'A4 page']].map(([id, label]) => ({ label, pressed: this.state.paper === id ? 'true' : 'false',
+      style: pb + (this.state.paper === id ? 'border: 2px solid #003b2b; background: #f3f9e8; color: #003b2b;' : 'border: 1px solid #b8c7bd; background: #fffef9; color: #3d4a44;'),
+      pick: () => this.setState({ paper: id }) }));
+    return { tabs, isOverview: t === 'overview', isUsage: t === 'usage', isPoints: t === 'points', isMoney: t === 'money', isDevices: t === 'devices',
+      history, friends, papers, isPrint: this.state.print,
+      toPoints: () => this.setState({ tab: 'points' }),
+      openPrint: () => this.setState({ print: true, printed: false }), closePrint: () => this.setState({ print: false }),
+      doPrint: () => this.setState({ printed: true }), printLabel: this.state.printed ? 'Sent to printer' : 'Print', closeLabel: this.state.printed ? 'Done' : 'Cancel',
+      correct: () => this.setState({ corrected: true }), correctLabel: this.state.corrected ? 'Saved · +50 points' : 'Save correction',
       days, daysLabel: 'Data used per day over the last 30 days. This bundle started on 18 Nov. ' + days.map((d) => d.t).join(', ') };
   }
 }

@@ -98,6 +98,9 @@ a{color:#003b2b}a:hover{color:#062a20}
         </div>
         <input class="in" id="bp" type="tel" value="{{numberValue}}" placeholder="6XX XX XX XX">
       </div>
+      <sc-if value="{{refOn}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f3f9e8; border: 1px solid #c9dea6; font-size: 13px; line-height: 1.4"><span>{{t.friendCode}} <strong style="font-family: ui-monospace, Menlo, monospace">AMINA-7K2</strong></span><strong style="color: #345000; white-space: nowrap">{{t.friendPts}}</strong></div>
+      </sc-if>
       <section aria-label="{{t.whatPay}}" style="padding: 14px; border-radius: 12px; background: #fffef9; border: 1px solid #dfe5dc; display: flex; flex-direction: column; gap: 8px">
         <div class="qrow"><span>{{t.bundlePrice}}</span><span style="color: #10241c">{{planPrice}}</span></div>
         <sc-if value="{{feeKnown}}" hint-placeholder-val="{{ true }}">
@@ -153,6 +156,12 @@ a{color:#003b2b}a:hover{color:#062a20}
         <p style="margin: 0; color: #b9ee2e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">{{t.activeBundle}}</p>
         <p style="margin: 6px 0 0; font-size: 17px; font-weight: 700">{{planDetail}}</p>
       </div>
+      <sc-if value="{{refPaid}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #f3f9e8; border: 1px solid #c9dea6; color: #10241c; font-size: 14px; line-height: 1.45; text-align: left">{{t.friendPaid}}</p>
+      </sc-if>
+      <sc-if value="{{refRefused}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left">{{t.friendRefused}}</p>
+      </sc-if>
     </main>
     <div class="foot" style="display: flex; flex-direction: column; gap: 10px">
       <a class="btn" href="PhoneHome.dc.html">{{t.goHome}}</a>
@@ -162,7 +171,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { step: props.step ?? 'plan', kind: props.kind ?? 'personal', dur: '7d', dev: 2, data: 1, method: 'mtn' }; }
   renderVals() {
@@ -181,7 +190,10 @@ class Component extends DCLogic {
       check: "Vérifier l'état", problem: 'Le paiement n’a pas abouti ?', paidTitle: 'Paiement reçu', progress: 'Progression', payConfirmed: 'Paiement confirmé',
       activating: 'Activation de votre Wi-Fi…', activatingLine: 'Cela prend souvent quelques secondes. Ne payez pas à nouveau.', refLabel: 'Référence :', keepOpen: 'Voir le reçu du paiement',
       online: 'Vous êtes en ligne', onlineLine: 'est actif sur cet appareil. Votre reçu est dans Activité.', activeBundle: 'Forfait actif', goHome: "Aller à l'accueil", viewReceipt: 'Voir le reçu', register: 'Enregistrer mon routeur',
-      returning: 'Déjà client ?', returningHint: 'Connectez-vous avec votre numéro enregistré.', signIn: 'Se connecter', haveAccount: 'Déjà client ? Se connecter'
+      returning: 'Déjà client ?', returningHint: 'Connectez-vous avec votre numéro enregistré.', signIn: 'Se connecter', haveAccount: 'Déjà client ? Se connecter',
+      friendCode: 'Code de votre ami', friendPts: '+100 points après le paiement',
+      friendPaid: 'Vos 100 points bonus sont dans Récompenses, grâce à l’invitation d’Amina. Elle reçoit 200 points.',
+      friendRefused: 'Le code AMINA-7K2 n’a pas été utilisé : ce numéro avait déjà un compte NDAHI. Vous gagnez quand même des points sur ce forfait.'
     } : {
       back: 'Back', title: 'Buy a bundle', choose: 'Choose your bundle', kindLabel: 'Bundle type', unl: 'Unlimited', wisp: 'Home WISP',
       howLong: 'How long?', howMany: 'How many devices?', notOffered: 'Not offered', selected: 'Selected bundle',
@@ -192,7 +204,10 @@ class Component extends DCLogic {
       check: 'Check status', problem: "Payment didn't go through?", paidTitle: 'Payment received', progress: 'Progress', payConfirmed: 'Payment confirmed',
       activating: 'Activating your Wi-Fi…', activatingLine: 'This usually takes a few seconds. Please don’t pay again.', refLabel: 'Reference:', keepOpen: 'View payment receipt',
       online: "You're online", onlineLine: 'is active on this device. Your receipt is in Activity.', activeBundle: 'Active bundle', goHome: 'Go to my home', viewReceipt: 'View receipt', register: 'Register my home router',
-      returning: 'Already a customer?', returningHint: 'Sign in to use your saved number.', signIn: 'Sign in', haveAccount: 'Have an account? Sign in'
+      returning: 'Already a customer?', returningHint: 'Sign in to use your saved number.', signIn: 'Sign in', haveAccount: 'Have an account? Sign in',
+      friendCode: "Friend's code", friendPts: '+100 points after you pay',
+      friendPaid: 'Your 100 bonus points are in Rewards, thanks to Amina’s invite. She gets 200.',
+      friendRefused: 'AMINA-7K2 wasn’t used: this number already had an NDAHI account. You still earn points on this bundle.'
     };
     const go = (step) => () => this.setState({ step });
     // Personal Unlimited prices (XAF), 1 to 6 devices. null = not offered.
@@ -237,7 +252,9 @@ class Component extends DCLogic {
     const labels = fr ? { plan: 'Étape 1 sur 3', pay: 'Étape 2 sur 3', wait: 'Étape 3 sur 3', activating: 'Payé', done: 'Terminé' } : { plan: 'Step 1 of 3', pay: 'Step 2 of 3', wait: 'Step 3 of 3', activating: 'Paid', done: 'Done' };
     const amount = feeKnown ? totalText : priceText;
     return {
-      t: T, signedOut, backHref: signedOut ? 'PhoneHotspot.dc.html' : 'PhoneInternet.dc.html', numberValue: signedOut ? '' : '6•• •• 12 45',
+      t: T, signedOut, backHref: signedOut ? 'PhoneReferral.dc.html' : 'PhoneInternet.dc.html',
+      // A friend's code (PhoneReferral or a /r/ link): shown before paying; its result once online.
+      refOn: (this.props.referral ?? 'none') !== 'none', refPaid: (this.props.referral ?? 'none') === 'applied', refRefused: (this.props.referral ?? 'none') === 'refused', numberValue: signedOut ? '' : '6•• •• 12 45',
       isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
       stepLabel: labels[s.step], kinds, durations, devices, perks, methods, isPersonal: s.kind === 'personal', isWispPlan: wisp,
       planName: plan.name, planDetail: plan.detail, planPrice: priceText,

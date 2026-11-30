@@ -126,7 +126,7 @@ class Component extends DCLogic {
       pill: r === 'ok' ? 'background: #eaf6d5; color: #345000;' : 'background: #fbe4e4; color: #8a2a2a;',
       style: 'display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; ' + (r ? 'background: #f6f7f2;' : 'background: #fff4e0;'),
       ok: () => this.setState({ flags: { ...s.flags, [id]: 'ok' } }), no: () => this.setState({ flags: { ...s.flags, [id]: 'no' } }) }; });
-    const ledger = [['Amina N.', 'Earned · Personal Unlimited 7 days · 2 devices', '+40', '24 Nov'], ['Amina N.', 'Referral · 6•• •• 88 21 joined', '+200', '12 Nov'], ['6•• •• 88 21', 'Welcome bonus · invited by AMINA-7K2', '+100', '12 Nov'], ['J. Fon', 'Redeemed · Personal Unlimited 24 hours · 1 device', '−100', '11 Nov'], ['Grace T.', 'Refund · points earned on the payment taken back', '−20', '10 Nov'], ['System', 'Expired · points older than 12 months (41 customers)', '−3,120', '1 Nov']]
+    const ledger = [['Amina N.', 'Earned · Personal Unlimited 7 days · 2 devices', '+40', '18 Nov'], ['Amina N.', 'Referral · 6•• •• 88 21 joined', '+200', '12 Nov'], ['6•• •• 88 21', 'Welcome bonus · invited by AMINA-7K2', '+100', '12 Nov'], ['J. Fon', 'Redeemed · Personal Unlimited 24 hours · 1 device', '−100', '11 Nov'], ['Grace T.', 'Refund · points earned on the payment taken back', '−20', '10 Nov'], ['System', 'Expired · points older than 12 months (41 customers)', '−3,120', '1 Nov']]
       .map(([who, what, pts, when]) => ({ who, what, pts, when, style: pts.startsWith('+') ? 'color: #345000;' : 'color: #8a2a2a;' }));
     return {
       pointsOn: s.points ? 'true' : 'false', pointsTrack: P.track, pointsKnob: P.knob, flipPoints: () => this.setState({ points: !s.points, saved: false }),

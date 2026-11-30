@@ -311,3 +311,31 @@ Owner, 29 Nov: the first page every client sees is the Hotspot page, **Connect t
 - **Each screen has one main action, and Back to the Hotspot page.** On a computer, these screens sit in one centred 390 px column (#598).
 - **Canvas:** the phone row is in this order (1 · Hotspot, then A, B, C and D), with the owner's approval screen (`PhonePairReview`) moved into it.
 - **`PhonePairReview` fix:** its buttons are `.prApprove` and `.prDeny`. Its old `.btn` and `.btn2` rules (`flex: 1`, a red outline) leaked into every other screen shown on the same board, which stretched their buttons and turned them red. It looks the same on its own.
+
+## Admin workflow, a customer's voucher and points, and the referral step for new customers (owner, 30 Nov)
+
+Owner, 30 Nov: "also do the admin flow, admins should be able to print users active voucher and also see users points", then "also build the referral screen for those onboarding as new users". Designs: `AdminFlow` (new), `AdminCustomerDetail` (Overview, a **Points** tab, the print dialog), `VoucherSlip` (`kind="active"`), `PhoneReferral` (new), `PhoneHotspot`, `PhoneBuyBundle` (`referral`) and `ConnectFlow` (path D).
+
+**Admin workflow** (`AdminFlow`, beside the admin rows)
+- Staff sign in (email and PIN, then a passkey) and start on **Home**, which lists what needs them; each line opens its screen.
+- Six daily jobs, each two screens or less from Home in the side menu: **A** Help a customer (Customers → their page → print their voucher, or their points), **B** Sell vouchers, **C** Store orders and installs, **D** Money, **E** Keep the network up, **F** Run the business (owners).
+- Who can do what: owners everything; operators the daily work, and they see a customer's points and print a customer's voucher; auditors read without customers' contacts or payments; resellers only their own vouchers.
+
+**Printing a customer's active voucher** (`AdminCustomerDetail`, `VoucherSlip kind="active"`)
+- On Overview, the bundle panel shows the active bundle's voucher code, **Print voucher** and **Open voucher**: for a customer who lost the code or wants to connect another device. No active bundle: no button (the API already answers "This customer does not have an active voucher to print.").
+- **Print voucher** opens a dialog: the slip; the paper (receipt printer 58 mm or 80 mm, or an A4 page); a line when every device slot is in use (to connect a new device, one is freed on Devices first); and "Hand it only to <name>. Anyone with this code can connect a device to their bundle while a slot is free. Every print is logged in the audit trail."
+- The slip for a running bundle says **Active bundle** where a sale slip has its price, "Active until <day, date, time>", "Connects up to <n> devices… keep it safe", and "For <customer> · Printed <date, time>" where a sale slip names its batch and reseller.
+- Owners and operators print it; each print is in the audit log with the customer.
+
+**Points on the customer page** (`AdminCustomerDetail`)
+- Overview: a **Points** strip with the balance, what it's worth in bundles, the next points to expire, the referral code and friends joined, and **See points**.
+- **Points** tab (after Usage): balance, expiring next, friends, redeemed; the history the customer sees in Rewards; the friends they invited; and, for owners, **Correct points** (points to add or take off, and a reason the customer sees; logged).
+- Owners and operators see a customer's points here. Rewards (settings, review, the full ledger) stays owners only, and only owners correct points.
+
+**Referral step for new customers** (`PhoneReferral`, `PhoneBuyBundle`, `ConnectFlow` path D)
+- "I'm new — buy a bundle" on the Hotspot page opens **Did a friend invite you?** first: the friend's code with **Check**, or **Choose a bundle** without one; **I already have an account** for returning customers.
+- **Check** asks the same question as a friend's link (`GET /api/referrals/<code>`): a code that exists shows "<first name> invited you" and is kept for checkout; one that doesn't says so and offers **Continue without a code**. A friend's link (`PhoneInvite`) has the code already and goes straight to Buy a bundle.
+- Buy a bundle shows "Friend's code AMINA-7K2 · +100 points after you pay" before paying. Once online: "Your 100 bonus points are in Rewards…", or, when the number already had an account, "AMINA-7K2 wasn't used: this number already had an NDAHI account. You still earn points on this bundle." A referral held for the owner's review says its points arrive once it's checked.
+- English and French.
+
+**Example data:** Amina's latest bundle payment in Rewards is 18 Nov, the day her current bundle started (`PhoneRewards`, `AdminRewards`).
