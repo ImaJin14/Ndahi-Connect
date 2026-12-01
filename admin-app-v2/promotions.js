@@ -26,6 +26,8 @@ const clock = (at) => new Date(at).toLocaleTimeString(locale(), { hour: "2-digit
 // datetime-local values are Douala time (UTC+1, no daylight saving).
 const localInput = (at) => new Date(Date.parse(at) + 3600000).toISOString().slice(0, 16);
 const fromLocal = (value) => new Date(Date.parse(value + ":00Z") - 3600000).toISOString();
+// The last day the offer can be bought, as the store words it: an end at midnight reads as the day before (#596).
+const lastMinute = (at) => new Date(Date.parse(at) - 60000).toISOString();
 const name = (value) => (value && typeof value === "object" ? value[currentLanguage()] || value.en : value) || "";
 const left = (ms) => {
   const hours = Math.max(0, Math.floor(ms / 3600000)), days = Math.floor(hours / 24);
@@ -64,8 +66,10 @@ export async function showPromotions(host, context) {
 }
 
 // The free bundle as the catalogue describes it: an Unlimited bundle (#345) or an earlier plan.
-function bonusOf(data, bonus) {
-  if (!bonus) return null;
+// None when the store can no longer give it (`bonusUnavailable`, #596): nothing in Admin promises it.
+function bonusOf(data, p) {
+  const bonus = p?.bonus;
+  if (!bonus || p.bonusUnavailable) return null;
   const b = bonus.bundleId ? (data.store.promotionBundles || []).find((x) => x.id === bonus.bundleId) : null;
   if (b) return { name: name(b.name), days: days(b.validityHours) };
   const plan = data.plans.find((x) => x.id === bonus.planId);
@@ -79,7 +83,9 @@ function render(host, data, context) {
   const draft = context.draft || formValues(p, store);
   const product = products.find((x) => x.id === draft.productId);
   const bundles = store.promotionBundles || [], bundle = bundles.find((x) => x.id === draft.bundleId);
-  const legacyBonus = p?.bonus && !p.bonus.bundleId ? bonusOf(data, p.bonus) : null;
+  const legacyBonus = p?.bonus && !p.bonus.bundleId ? bonusOf(data, p) : null;
+  // The saved free bundle was archived with the earlier catalogue (#596): warn, and start the select on "Choose a bundle".
+  const archived = Boolean(p?.bonusUnavailable) && !draft.bundleId;
   const stock = product?.available || 0;
   renderTabs(host, data, context);
   const check = (field, on, label, hint) => `<label class="admin-promo__check"><input type="checkbox" name="${field}"${on ? " checked" : ""}><span><strong>${h(label)}</strong>${hint ? `<span class="admin-promo__hint admin-promo__hint--block">${h(hint)}</span>` : ""}</span></label>`;
@@ -96,8 +102,9 @@ function render(host, data, context) {
     <section class="nd-panel admin-promo__panel" aria-labelledby="promoBonusTitle"><h2 class="admin-promo__h2" id="promoBonusTitle">${h(L("adminPromoBonus"))}</h2>
       <label class="admin-promo__check admin-promo__check--strong"><input type="checkbox" name="hasBonus"${draft.hasBonus ? " checked" : ""}>${h(L("adminPromoIncludeBonus"))}</label>
       <div class="admin-promo__bonus"${draft.hasBonus ? "" : " hidden"} data-bonus-fields>
+        ${archived ? `<p class="nd-callout nd-callout--warning admin-promo__archived" id="promoBundleArchived" role="status">${h(L("adminPromoBonusArchived"))}</p>` : ""}
         <div class="admin-promo__grid">
-          <div><label class="admin-promo__label" for="promoBundle">${h(L("adminPromoBundle"))}</label><select class="admin-promo__in" id="promoBundle" name="bundleId">${legacyBonus && !draft.bundleId ? `<option value="" selected>${h(legacyBonus.name)}</option>` : ""}${bundles.map((x) => `<option value="${h(x.id)}"${x.id === draft.bundleId ? " selected" : ""}>${h(bundleLabel(x))}</option>`).join("")}</select></div>
+          <div><label class="admin-promo__label" for="promoBundle">${h(L("adminPromoBundle"))}</label><select class="admin-promo__in" id="promoBundle" name="bundleId"${archived ? ' aria-describedby="promoBundleArchived"' : ""}>${archived ? `<option value="" selected>${h(L("adminPromoChooseBundle"))}</option>` : legacyBonus && !draft.bundleId ? `<option value="" selected>${h(legacyBonus.name)}</option>` : ""}${bundles.map((x) => `<option value="${h(x.id)}"${x.id === draft.bundleId ? " selected" : ""}>${h(bundleLabel(x))}</option>`).join("")}</select></div>
           <div><label class="admin-promo__label" for="promoWithin">${h(L("adminPromoStartWithin"))}</label><select class="admin-promo__in" id="promoWithin" name="within">${START_WITHIN.map((n) => `<option value="${n}"${n === draft.within ? " selected" : ""}>${h(L("adminPromoDays", { days: n }))}</option>`).join("")}</select>
             <p class="admin-promo__hint">${h(L("adminPromoStartWithinHint", { days: bundle ? days(bundle.validityHours) : legacyBonus?.days || 30, data: L("adminPromoUnlimited") }))}</p></div>
         </div>
@@ -130,7 +137,7 @@ function render(host, data, context) {
       <div class="admin-promo__card-body"><strong class="admin-promo__card-name">${h(product ? name(product.name) : L("adminPromoChooseProduct"))}</strong>
         <p class="admin-promo__card-price"><strong>${h(fcfa(draft.salePrice))}</strong>${was ? `<s>${h(fcfa(product.price).replace(" FCFA", ""))}</s>` : ""}</p>
         ${draft.hasBonus && (bundle || legacyBonus) ? `<p class="admin-promo__card-bonus">${h(L("adminPromoCardBonus", { length: length(bundle ? days(bundle.validityHours) : legacyBonus.days), data: L("adminPromoUnlimited"), free: freeWord(bundle ? days(bundle.validityHours) : legacyBonus.days) }))}</p>` : ""}
-        ${draft.endsAt ? `<p class="admin-promo__card-ends">${h(L("adminPromoCardEnds", { day: day(fromLocal(draft.endsAt)), count: at }))}</p>` : ""}</div></div>
+        ${draft.endsAt ? `<p class="admin-promo__card-ends">${h(L("adminPromoCardEnds", { day: day(lastMinute(fromLocal(draft.endsAt))), count: at }))}</p>` : ""}</div></div>
     <p class="admin-promo__hint">${h(L("adminPromoPreviewHint"))}</p></aside>`;
   const all = promotions.length ? `<section class="nd-panel admin-promo__panel admin-promo__panel--table" aria-labelledby="promoAllTitle"><h2 class="admin-promo__h2" id="promoAllTitle">${h(L("adminPromoAll"))}</h2>
     <div class="admin-promo__table"><table><thead><tr><th scope="col">${h(L("adminPromoColName"))}</th><th scope="col">${h(L("adminPromoColOffer"))}</th><th scope="col">${h(L("adminPromoColWhen"))}</th><th scope="col">${h(L("adminPromoColSold"))}</th><th scope="col">${h(L("adminPromoColStatus"))}</th></tr></thead><tbody>
@@ -161,12 +168,12 @@ const what = (data, p) => {
 };
 // "AX1500 for 100,000 FCFA + 1 month Unlimited free" on the live card.
 function liveLine(data, p) {
-  const offer = L("adminPromoSummary", { what: what(data, p), price: fcfa(p.salePrice) }), b = bonusOf(data, p.bonus);
+  const offer = L("adminPromoSummary", { what: what(data, p), price: fcfa(p.salePrice) }), b = bonusOf(data, p);
   return b ? `${offer} ${L("adminPromoSummaryBonus", { length: length(b.days), plan: L("adminPromoUnlimited"), free: freeWord(b.days) })}` : offer;
 }
 // "AX1500 · 100,000 FCFA + [PLAN 4] free" in All promotions.
 function tableOffer(data, p) {
-  const offer = `${what(data, p)} · ${fcfa(p.salePrice)}`, b = bonusOf(data, p.bonus);
+  const offer = `${what(data, p)} · ${fcfa(p.salePrice)}`, b = bonusOf(data, p);
   return b ? `${offer} ${L("adminPromoTableBonus", { plan: b.name })}` : offer;
 }
 const sold = (p) => (p.figures.units ? `${p.figures.unitsSold} / ${p.figures.units}` : String(p.figures.unitsSold));
@@ -260,6 +267,8 @@ function bind(host, data, context) {
     event.preventDefault();
     const draft = read(form), enabled = event.submitter?.value !== "draft";
     if (!draft.startsAt || !draft.endsAt) { message.textContent = L("adminPromoNeedDates"); return; }
+    // An archived free bundle can't be saved (the server refuses it too): choose an Unlimited bundle first.
+    if (draft.hasBonus && p?.bonusUnavailable && !draft.bundleId) { message.textContent = L("adminPromoBonusArchived"); form.elements.bundleId.focus(); return; }
     const buttons = form.querySelectorAll("button");
     buttons.forEach((b) => { b.disabled = true; });
     try {

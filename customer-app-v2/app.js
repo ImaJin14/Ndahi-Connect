@@ -90,7 +90,7 @@ const receiptWhen = (at, lang) => `${receiptDay(at, lang)}, ${receiptTime(at, la
 const WALLETS = { mtn: "MTN MoMo", orange: "Orange Money" }, NETWORKS = { mtn: "MTN", orange: "Orange" };
 function receiptBundle(receipt, L) {
   const terms = receipt.terms || {}, hours = Number(terms.validityHours), days = hours / 24, name = receipt.plan?.name || L("portalNotRecorded");
-  const length = !Number.isFinite(hours) || hours <= 0 ? "" : Number.isInteger(days) ? L(days === 1 ? "portalReceiptOneDay" : "portalReceiptDays").replace("{count}", days) : L(hours === 1 ? "portalReceiptOneHour" : "portalReceiptHours").replace("{count}", hours);
+  const length = !Number.isFinite(hours) || hours <= 0 ? "" : Number.isInteger(days) && days > 1 ? L("portalReceiptDays").replace("{count}", days) : L(hours === 1 ? "portalReceiptOneHour" : "portalReceiptHours").replace("{count}", hours);
   const devices = (count) => L(count === 1 ? "portalReceiptOneDevice" : "portalReceiptDevicesCount").replace("{count}", count);
   if (terms.accessType === "personal_unlimited") return { bundle: [name, length, Number.isInteger(terms.deviceSlots) ? devices(terms.deviceSlots) : ""].filter(Boolean).join(" · "), validity: length ? L("portalReceiptFromFirst").replace("{length}", length) : L("portalNotRecorded") };
   if (terms.accessType === "home_wisp_unlimited") return { bundle: [name, length].filter(Boolean).join(" · "), validity: length ? L("portalReceiptFromFirst").replace("{length}", length) : L("portalNotRecorded") };
@@ -294,7 +294,8 @@ async function load() {
     wifiConnect = active && hotspot ? '<section class="surface full" id="currentWifi" aria-label="This device connection"></section>' : "",
     thisDeviceConnected = active?.sessions.some((session) => session.deviceId === deviceId),
     quickConnect = !active || hotspot ? "" : thisDeviceConnected ? "" : active.activeDevices < active.deviceLimit
-      ? `<form id="connectDevice"><label>Device name<input name="label" value="This device" placeholder="This device"></label><button>Connect this device</button></form><div id="connectMessage" role="status" aria-live="polite"></div>`
+      // The kit's field and primary button (#589): bare, they fell back to the browser's own font.
+      ? `<form id="connectDevice" class="portal-devices__connect"><div class="nd-field"><label class="nd-label" for="connectDeviceLabel">${h(t("connectDeviceName", currentLanguage()))}</label><input class="nd-input" id="connectDeviceLabel" name="label" value="${h(t("connectDeviceDefault", currentLanguage()))}" placeholder="${h(t("connectDeviceDefault", currentLanguage()))}"></div><button class="nd-btn nd-btn--block">${h(t("connectDevice", currentLanguage()))}</button></form><div id="connectMessage" role="status" aria-live="polite"></div>`
       : "<p>All device slots are in use. Disconnect a device to add this one.</p>";
   const pendingPayment = result.payments.find((payment) => ["pending", "processing"].includes(payment.status));
   const purchaseNotice = result.purchaseAccess?.allowed === false
@@ -323,7 +324,7 @@ async function load() {
     <section class="home-shop" id="homeShop" aria-labelledby="homeShopTitle" hidden><div class="nd-section-head"><h2 id="homeShopTitle" class="nd-h3"><span class="nd-narrow-only">${h(t("portalShopTitle", lang))}</span><span class="nd-wide-only">${h(t("homeShopTitleWide", lang))}</span></h2><a class="nd-section-head__link" href="/dashboard#shop"><span class="nd-narrow-only">${h(t("uiTabShop", lang))}</span><span class="nd-wide-only">${h(t("homeOpenShop", lang))}</span></a></div><div class="home-shop__items" id="homeShopItems"></div></section>
     ${homeRecentActivity(result.payments)}
     ${active ? '<div class="full" id="installApp" hidden></div>' : ""}
-    <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
+    <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? result.bundleStatus?.bundle?.slots?.used ?? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
 </div>
     ${internetSwitch()}
     ${internetBundle({ result, active, current, canPurchase })}
@@ -455,7 +456,7 @@ const redeemCodeLabel = (code) => {
 };
 function redeemTerms(voucher, L) {
   const plan = voucher.plan || {}, hours = Number(plan.validityHours ?? voucher.validityHours), days = hours / 24;
-  const duration = Number.isInteger(days) ? L(days === 1 ? "portalRedeemOneDay" : "portalRedeemDays", { count: days }) : L(hours === 1 ? "portalRedeemOneHour" : "portalRedeemHours", { count: hours });
+  const duration = Number.isInteger(days) && days > 1 ? L("portalRedeemDays", { count: days }) : L(hours === 1 ? "portalRedeemOneHour" : "portalRedeemHours", { count: hours });
   const count = Number(voucher.deviceSlots ?? voucher.deviceLimit ?? plan.deviceLimit) || 1;
   const devices = L(count === 1 ? "portalRedeemOneDevice" : "portalRedeemDevices", { count });
   if (voucher.accessType === "personal_unlimited" || voucher.quotaBytes === null) return L("portalRedeemUnlimited", { duration, devices });

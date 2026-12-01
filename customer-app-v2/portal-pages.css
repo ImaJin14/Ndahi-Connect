@@ -86,6 +86,9 @@ body[data-portal-sub="devices"] #manageDevices > summary { display: none; }
 .portal-devices #deviceManagement p { margin: 0; color: var(--nd-ink-soft); font-size: var(--nd-fs-small); line-height: 1.5; }
 .portal-devices #deviceManagement [data-pairing-controls] { display: flex; flex-direction: column; gap: var(--nd-space-8); }
 
+/* ---------- Connect this device (a free slot, no Wi-Fi sign-in page) ---------- */
+.portal-devices__connect { display: flex; flex-direction: column; gap: var(--nd-space-12); margin: 0; }
+
 /* ---------- Add another device ---------- */
 .portal-devices__add > p { margin: var(--nd-space-10) 0 0; color: var(--nd-ink-soft); font-size: var(--nd-fs-small); line-height: 1.5; }
 
