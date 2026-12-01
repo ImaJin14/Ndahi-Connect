@@ -354,3 +354,18 @@ Owner, 1 Dec: "Design a complete flow diagram for mobile screens". Design: `Mobi
 - The resellers' Market kiosk sits beside the map: it is not a customer screen.
 - A screen drawn in one place shows elsewhere as a grey pill saying where it is drawn. Back links aren't drawn.
 - **Styles on the board:** the canvas puts every imported screen's `<helmet>` styles in the board's page, unscoped, and 17 class names (`.btn`, `.btn2`, `.row`, `.st` and others) are defined differently by different screens. On its own board each screen is right; on a board that imports many, the last definition wins (the `PhonePairReview` fix above was one case). `MobileFlow` restates each screen's own rules under its thumbnail (`.mf-<Board> .btn{…}`), so every thumbnail looks as it does alone.
+
+## Admin app map (owner, 1 Dec)
+
+Owner, 1 Dec: "Do the same for admin screens" (after the phone app map). Design: `AdminMap` (new, on the Admin page, left of `AdminFlow`). It draws every admin board, live, and how they connect; no screen changes. `AdminFlow` stays the step-by-step board for the daily jobs.
+
+- **Top:** sign in (email and PIN, then a passkey), **Home** (what needs you; each line opens its screen) and the side menu, which is on every screen.
+- **One column per side-menu group, in menu order**, each page with the screens it opens to its right:
+  - **Insights** (with Home, owners): a top user opens their customer page.
+  - **Network:** Live devices (one device opened, then its customer page), Connections (the audit log), Outages (detected, notice live, fixed), Home WISP routers (a router's customer page), Network setup (owners).
+  - **Sales:** Bundles (edit a bundle; Home WISP), Vouchers (a batch, then Print the slips; one voucher, and one waiting for its claim), Payments, Store orders, Products (edit a product), Promotions (set up, while it runs), Kits & installs (kits, installations, payment plans), Cash & settlements.
+  - **People:** Customers, then a customer's page (Print their voucher; the Usage, Points, Payments & orders and Devices tabs), Rewards (owners; the audit log), Resellers.
+  - **System:** Audit log, Profile & security.
+- Who can do what and the rules are the same as `AdminFlow`'s. Resellers sign in on the same site and see only their own vouchers; on a phone they get the Market kiosk.
+- A screen drawn in one column shows elsewhere as a grey pill saying where it is drawn. Back links aren't drawn.
+- Like `MobileFlow`, the board restates each screen's own class rules under its thumbnail (`.am-<Board> .go{…}`): 14 class names (`.go`, `.panel`, `.row`, `.pill` and others) are defined differently by different admin screens.

@@ -850,6 +850,15 @@
    "x": -6700,
    "y": 0,
    "page": "mobile"
+  },
+  "AdminMap.dc.html": {
+   "h": 3500,
+   "is_interactive": true,
+   "title": "Admin app map \u2014 every admin screen and how they connect (sign in \u00b7 Home \u00b7 the side menu's five groups)",
+   "w": 2980,
+   "x": -6080,
+   "y": 0,
+   "page": "admin"
   }
  },
  "createdOnFiles": {
@@ -886,7 +895,8 @@
   "msvc",
   "mshared",
   "apromo",
-  "mflow"
+  "mflow",
+  "amap"
  ],
  "notes": {
   "guest": {
@@ -1119,6 +1129,15 @@
    "x": -6700,
    "y": -300,
    "page": "mobile"
+  },
+  "amap": {
+   "kind": "title1",
+   "maxW": 2980,
+   "text": "App map \u2014 every admin screen and how they connect",
+   "w": 240,
+   "x": -6080,
+   "y": -300,
+   "page": "admin"
   }
  },
  "order": [
@@ -1213,7 +1232,8 @@
   "PhoneRewards.dc.html",
   "PhoneInvite.dc.html",
   "AdminRewards.dc.html",
-  "MobileFlow.dc.html"
+  "MobileFlow.dc.html",
+  "AdminMap.dc.html"
  ],
  "pages": [
   {
