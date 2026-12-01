@@ -550,9 +550,15 @@ function specRows(p, { desktop = false } = {}) {
     return `<dl class="spec-table spec-table--keys">${rows.map(([k, v]) => `<div class="${v.length > 40 ? "is-long" : ""}"><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join("")}</dl>`;
   }
   const rows = [...keys];
-  for (const line of l(p.specifications).split(/\n+/).map((x) => x.trim()).filter(Boolean)) {
+  // Specifications typed as a bulleted list (#590): the bullet is dropped, a
+  // "Label: value" line is its own row, and the lines without a label share
+  // one "Specifications" row, a line each, where the first of them stood.
+  let loose = null;
+  for (const line of l(p.specifications).split(/\n+/).map((x) => x.replace(/^\s*[-•*]+\s*/, "").trim()).filter(Boolean)) {
     const m = /^([^:]{1,40}):\s*(.+)$/.exec(line);
-    rows.push(m ? [m[1], m[2]] : [t("specifications"), line]);
+    if (m) rows.push([m[1].trim(), m[2]]);
+    else if (loose) loose[1] += "\n" + line;
+    else rows.push((loose = [t("specifications"), line]));
   }
   for (const k of ["compatibility", "contents", "warranty", "setup"]) if (l(p[k])) rows.push([t(k), l(p[k])]);
   rows.push([lang === "fr" ? "Référence" : "SKU", p.sku]);
@@ -560,7 +566,7 @@ function specRows(p, { desktop = false } = {}) {
   if (l(data.settings.warranty)) rows.push([t("policyWarranty"), l(data.settings.warranty)]);
   if (l(data.settings.returns)) rows.push([t("returns"), l(data.settings.returns)]);
   // A promotion's free bundle is internet included with the product (#302).
-  return `<dl class="spec-table">${rows.map(([k, v]) => `<div class="${v.length > 40 ? "is-long" : ""}"><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join("")}</dl>${p.promotion?.bonus ? "" : `<p class="form-help">${h(t("separate"))}</p>`}`;
+  return `<dl class="spec-table">${rows.map((row) => { const [k, v] = row, lines = row === loose && v.includes("\n"); return `<div class="${lines ? "is-long is-lines" : v.length > 40 ? "is-long" : ""}"><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`; }).join("")}</dl>${p.promotion?.bonus ? "" : `<p class="form-help">${h(t("separate"))}</p>`}`;
 }
 let qty = 1;
 // Product page (canvas: PhoneGuestProduct, ProductDesktop): its own address.
