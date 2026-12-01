@@ -107,7 +107,13 @@ async function identifyAccount() {
 }
 function showStart() {
   form.hidden = !hint || authenticated; account.hidden = !hint || !authenticated; $("pairLede").hidden = authenticated;
-  message.textContent = !hint ? "The Wi-Fi sign-in page could not identify this device. Open Wi-Fi sign-in below; if it still fails, use Connection help. You do not need the account owner's PIN to request access." : "";
+  // Off the NDAHI network: what to do, with "Connection help" opening the connection check in Help (#598).
+  message.textContent = "";
+  if (!hint) {
+    const [before, after] = L("pairOffNetwork").split("{help}"), help = document.createElement("a");
+    help.href = "/help#connect"; help.textContent = L("pairOffNetworkHelp");
+    message.append(before, help, after || "");
+  }
 }
 retry.onclick = async () => {
   generation++; clearTimeout(timer); clearInterval(countdown); forget(); request = null; key = null; qrUrl = null; finishing = false; redeem.reset(); progress.hidden = true; completion.hidden = true; $("pairingQr").removeAttribute("src");
@@ -132,7 +138,7 @@ form.onsubmit = event => { event.preventDefault(); void begin({ pairingCode: for
 $("pairingCheck").onclick = () => { clearTimeout(timer); void poll(); };
 // The drawn words, in the customer's language.
 $("pairTitle").textContent = L("pairBar"); $("pairBack").setAttribute("aria-label", L("pairBack"));
-$("pairHeading").textContent = L("pairTitle");
+$("pairHeading").textContent = L("pairTitle"); signIn.textContent = L("pairOpenWifi");
 $("pairLede").innerHTML = L("pairLede", { where: "\u0000" }).split("\u0000").map((part) => part.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";")).join("<strong>" + L("pairWhere").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";") + "</strong>");
 $("pairCodeLabel").textContent = L("pairCodeLabel"); $("pairSend").textContent = L("pairSend");
 $("pairAccountText").textContent = L("pairAccountText"); $("pairingAccountRequest").textContent = L("pairAccountRequest");
