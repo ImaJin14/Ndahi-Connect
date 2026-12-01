@@ -1319,3 +1319,41 @@ body[data-admin-view="services"] .nd-admin-shell__main { row-gap: 20px; }
   .admin-kits__row { grid-template-columns: minmax(0, 1fr); }
   .admin-kits__tabs { overflow-x: auto; }
 }
+
+/* ---------- Router backups (#627; canvas AdminRouterBackups) ---------- */
+.admin-dashboard a.admin-service__link { display: flex; align-items: center; justify-content: center; box-sizing: content-box; padding: 0; text-decoration: none; }
+#panel-router-backups:not([hidden]) #routerBackupsHost { display: flex; flex-direction: column; gap: var(--nd-space-20); }
+.admin-backups__now { min-height: 44px; padding: 0 18px; border: 0; border-radius: 9px; font-size: 14px; line-height: normal; }
+.admin-backups__now:disabled { background: #e7ece5; color: #5c6963; cursor: default; opacity: 1; }
+.admin-backups__notice { padding: 14px 18px; border-radius: 12px; line-height: normal; }
+.admin-backups__notice strong { display: block; font-size: 15px; }
+.admin-backups__notice span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; }
+.admin-backups__notice--info { border: 1px solid #c4dcf5; background: #e3f0ff; color: #1d4f86; }
+.admin-backups__notice--warning { border: 1px solid #f3d7a8; background: #fff4e0; color: #6b3a00; }
+.admin-backups__copies { padding: 20px 22px; border: 1px solid #dfe5dc; border-radius: 16px; background: #fffef9; line-height: normal; }
+.admin-backups__copies-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.admin-backups__copies-head h2 { margin: 0; color: #10241c; font: 600 22px var(--nd-font-display); }
+.admin-backups__copies-head span { color: #5c6963; font-size: 13px; }
+.admin-backups__scroll { overflow-x: auto; margin-top: 8px; }
+.admin-backups__table { width: 100%; border-collapse: collapse; }
+.admin-backups__table th { padding: 10px; border-bottom: 1px solid #dfe5dc; background: none; color: #5c6963; font-size: 13px; font-weight: 600; letter-spacing: normal; text-align: left; text-transform: none; }
+.admin-backups__table td { padding: 11px 10px; border-bottom: 1px solid #dfe5dc; color: #10241c; font-size: 14px; white-space: nowrap; }
+.admin-backups__table td.admin-backups__sum { color: #3d4a44; font-family: var(--nd-font-mono); font-size: 13px; }
+.admin-backups__table td.admin-backups__get { padding: 6px 10px; text-align: right; }
+.admin-backups__newest { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #eaf6d5; color: #345000; font-size: 11px; font-weight: 700; }
+.admin-backups__get button, .admin-backups__foot button { min-height: 36px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 8px; background: #fffef9; color: #003b2b; font: 700 13px var(--nd-font-body); cursor: pointer; }
+.admin-backups__get button.is-got { border: 0; background: transparent; color: #345000; }
+.admin-backups__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.admin-backups__foot p { margin: 0; color: #5c6963; font-size: 13px; }
+.admin-backups__empty { margin-top: 14px; padding: 26px 22px; border-radius: 12px; background: #f4f6f1; text-align: center; }
+.admin-backups__empty strong { display: block; font-size: 16px; }
+.admin-backups__empty > span { display: block; max-width: 520px; margin: 6px auto 0; color: #3d4a44; font-size: 14px; line-height: 1.5; }
+.admin-backups__empty a { display: inline-block; margin-top: 12px; line-height: normal; color: #003b2b; font-size: 14px; font-weight: 700; }
+.admin-backups__restore { padding: 16px 22px; border: 1px solid #dfe5dc; border-radius: 16px; background: #fffef9; line-height: normal; }
+.admin-backups__restore summary { font-size: 15px; font-weight: 700; cursor: pointer; }
+.admin-backups__restore ol { margin: 10px 0 0; padding-left: 20px; color: #3d4a44; font-size: 14px; line-height: 1.6; }
+body[data-admin-view="router-backups"] .admin-back { display: block; width: -moz-fit-content; width: fit-content; margin-bottom: var(--nd-space-20); line-height: normal; }
+body[data-admin-view="router-backups"] .nd-pagehead > div:first-child { flex: 1 1 0; min-width: 0; }
+body[data-admin-view="router-backups"] #adminLede { max-width: 620px; line-height: 1.5; }
+.admin-backups__table, .admin-backups__table tr { background: none; }
+body[data-admin-view="router-backups"] main.nd-admin-shell__main { gap: var(--nd-space-20); }
