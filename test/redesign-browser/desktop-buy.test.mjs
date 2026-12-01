@@ -204,7 +204,10 @@ test("desktop customers pick any Unlimited bundle from one table and pay beside 
   assert.equal(await page.locator("#plans .buy-desk__cell:not(.buy-desk__cell--none):not(:disabled)").count(), 0);
   assert.equal(await page.locator(".buy-desk__wisp").isDisabled(), true);
   assert.equal(await page.locator("#requestPayment").isDisabled(), true);
-  assert.match(await text(page.locator("#planNotice")), /Your current bundle is still active/);
+  // Only the drawn line under Pay Now; no notice box, and nothing asks a signed-in customer to sign in (#589).
+  assert.equal(await text(page.locator(".buy-desk__rule")), "You can buy once your current bundle has ended.");
+  assert.equal(await text(page.locator("#planNotice")), "");
+  assert.equal(await page.getByText(/still active|data exhaustion|Connect using existing bundle/).count(), 0);
   await check(page, "desk-active-bundle-en");
   assert.deepEqual(errors, []);
   await context.close();
