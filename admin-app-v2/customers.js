@@ -288,8 +288,10 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   // The active voucher's code, with Print voucher and Open voucher (canvas:
   // AdminCustomerDetail, #631): owners and operators, the roles the API lets
   // print a customer's voucher. Without an active bundle there is neither.
-  const printable = Boolean(active && bundle.code && canManage);
-  const codeRow = printable ? `<div class="admin-row admin-row--code"><span class="admin-row__label">${h(L("adminVoucherCodeRow"))}</span><strong class="admin-customer__code">${h(String(bundle.code).replace(/^NC-/, ""))}</strong></div>` : "";
+  // The customers list never carries codes, so the code comes from the voucher's
+  // own answer and the row and buttons show once it arrives.
+  const printable = Boolean(active && canManage);
+  const codeRow = printable ? `<div class="admin-row admin-row--code" data-voucher-code hidden><span class="admin-row__label">${h(L("adminVoucherCodeRow"))}</span><strong class="admin-customer__code"></strong></div>` : "";
   const rows = (unlimited ? [
     row(L("adminActiveBundle"), bundle.name || "—"),
     row(L("adminTimeLeft"), detailTimeLeft(bundle.msLeft)),
@@ -305,8 +307,8 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
     active && bundle.expiresAt ? row(L("adminEnds"), day(bundle.expiresAt)) : "",
     active ? row(L("adminColDevices"), devicesText(c.summary)) : "",
     printable ? codeRow : "",
-  ]).join("") + (printable ? `<div class="admin-customer__voucher"><button type="button" class="nd-btn" data-print-voucher>${h(L("adminPrintVoucher"))}</button><a class="nd-btn nd-btn--secondary" href="/dashboard#voucher/${encodeURIComponent(bundle.id)}">${h(L("adminOpenVoucher"))}</a></div>
-<p class="nd-meta admin-customer__voucher-note">${h(L("adminPrintVoucherNote"))}</p>` : "");
+  ]).join("") + (printable ? `<div class="admin-customer__voucher" data-voucher-code hidden><button type="button" class="nd-btn" data-print-voucher>${h(L("adminPrintVoucher"))}</button><a class="nd-btn nd-btn--secondary" href="/dashboard#voucher/${encodeURIComponent(bundle.id)}">${h(L("adminOpenVoucher"))}</a></div>
+<p class="nd-meta admin-customer__voucher-note" data-voucher-code hidden>${h(L("adminPrintVoucherNote"))}</p>` : "");
   // Support actions as drawn (owner, 26 Nov, #341): Send PIN reset email,
   // Remove lost passkeys (owners; with none it says so), Give a voucher,
   // Revoke current subscription and Suspend. Each confirms and is audited.
@@ -336,7 +338,13 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   <div class="admin-form__actions"><button type="button" class="nd-btn nd-btn--secondary" data-confirm-cancel>${h(L("adminCancel"))}</button><button type="submit" class="nd-btn" data-confirm-go></button></div>
   <p class="admin-saved" role="status" aria-live="polite" data-confirm-message></p></form></dialog>`;
   wireSupport(host, { call, c, bundle, name, context: { call, id, role, canManage, storeRole, setHead, statusHost } });
-  host.querySelector("[data-print-voucher]")?.addEventListener("click", (event) => void printVoucher(event.currentTarget, { call, c, bundle, name }));
+  if (printable) void call(`/api/admin/vouchers/${encodeURIComponent(bundle.id)}/details?full=1`).then((data) => {
+    const code = data?.detail?.code;
+    if (!code || !host.isConnected) return;
+    host.querySelector(".admin-customer__code").textContent = String(code).replace(/^NC-/, "");
+    host.querySelectorAll("[data-voucher-code]").forEach((each) => { each.hidden = false; });
+    host.querySelector("[data-print-voucher]").onclick = (event) => void printVoucher(event.currentTarget, { c, call, name, bundle: { ...bundle, code, qr: data.detail.qr || "" } });
+  }).catch(() => {});
 
   // The customer's usage (#623): one request, for Overview's row and the Usage tab.
   const usage = call(`/api/admin/customers/${encodeURIComponent(c.id)}/usage`).catch((error) => ({ error }));
@@ -385,11 +393,10 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
 // Print opens the thermal print page every slip uses and records the print
 // against the customer. A real modal: focus moves in, Escape closes, and focus
 // returns to Print voucher.
-async function printVoucher(opener, { call, c, bundle, name }) {
+function printVoucher(opener, { call, c, bundle, name }) {
   const first = String(name).trim().split(/\s+/)[0] || L("adminPrintCustomerFallback"), code = String(bundle.code).replace(/^NC-/, "");
   const slots = Number(bundle.deviceSlots) || 0, full = bundle.accessType === "personal_unlimited" && slots > 0 && Number(bundle.slotsUsed) >= slots;
-  const detail = await call(`/api/admin/vouchers/${encodeURIComponent(bundle.id)}/details?full=1`).catch(() => null);
-  const voucher = { id: bundle.id, code: bundle.code, qrCode: detail?.detail?.qr || "", expiresAt: bundle.expiresAt, accessType: bundle.accessType, validityHours: bundle.validityHours,
+  const voucher = { id: bundle.id, code: bundle.code, qrCode: bundle.qr, expiresAt: bundle.expiresAt, accessType: bundle.accessType, validityHours: bundle.validityHours,
     deviceSlots: bundle.deviceSlots, deviceLimit: bundle.deviceLimit, quotaBytes: bundle.quotaBytes, plan: { name: bundle.name } };
   let paper = 58, sent = false;
   const dialog = document.createElement("dialog");

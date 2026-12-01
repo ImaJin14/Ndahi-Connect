@@ -259,6 +259,7 @@ body[data-admin-view="voucher-print"] .nd-pagehead > div:first-child { flex: 1 1
 .admin-row__label { color: var(--nd-muted); }
 /* A customer's active voucher (canvas: AdminCustomerDetail, #631): the code, Print voucher and Open voucher. */
 .admin-row--code { border-bottom: 0; }
+.admin-row--code[hidden], .admin-customer__voucher[hidden] { display: none; }
 .admin-customer__code { font-family: var(--nd-font-mono); letter-spacing: 0.06em; }
 .admin-customer__voucher { display: flex; flex-wrap: wrap; gap: var(--nd-space-10); margin-top: var(--nd-space-8); }
 .admin-customer__voucher .nd-btn { min-height: 46px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
