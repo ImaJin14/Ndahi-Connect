@@ -9,7 +9,8 @@
    "title": "Admin home",
    "w": 1280,
    "x": 1360,
-   "y": 6656
+   "y": 0,
+   "page": "admin"
   },
   "AdminAudit.dc.html": {
    "expand": "fill",
@@ -18,7 +19,8 @@
    "title": "Audit log",
    "w": 1280,
    "x": 1360,
-   "y": 10076
+   "y": 4040,
+   "page": "admin"
   },
   "AdminBundleEdit.dc.html": {
    "expand": "fill",
@@ -27,7 +29,8 @@
    "title": "Add / edit bundle (Personal Unlimited or Home WISP \u00b7 price \u00b7 validity \u00b7 device slots)",
    "w": 1280,
    "x": 6800,
-   "y": 7796
+   "y": 1140,
+   "page": "admin"
   },
   "AdminBundles.dc.html": {
    "expand": "fill",
@@ -36,7 +39,8 @@
    "title": "Bundle catalogue (20 unlimited offers \u00b7 Home WISP 50,000 \u00b7 reorder \u00b7 archive)",
    "w": 1280,
    "x": 4080,
-   "y": 7796
+   "y": 1140,
+   "page": "admin"
   },
   "AdminCash.dc.html": {
    "expand": "fill",
@@ -45,7 +49,8 @@
    "title": "Cash & settlements",
    "w": 1280,
    "x": 5440,
-   "y": 8936
+   "y": 2900,
+   "page": "admin"
   },
   "AdminConnections.dc.html": {
    "expand": "fill",
@@ -54,16 +59,18 @@
    "title": "Connections + router health",
    "w": 1280,
    "x": 1360,
-   "y": 8936
+   "y": 2900,
+   "page": "admin"
   },
   "AdminCustomerDetail.dc.html": {
    "expand": "fill",
    "h": 1020,
    "is_interactive": true,
-   "title": "Customer detail",
+   "title": "Customer detail (Overview: Print voucher, points \u00b7 Usage \u00b7 Points \u00b7 Payments & orders \u00b7 Devices)",
    "w": 1280,
    "x": 2720,
-   "y": 8936
+   "y": 2900,
+   "page": "admin"
   },
   "AdminCustomers.dc.html": {
    "expand": "fill",
@@ -72,7 +79,8 @@
    "title": "Customers (All \u00b7 Active \u00b7 Stale \u00b7 Suspended)",
    "w": 1280,
    "x": 2720,
-   "y": 7796
+   "y": 1140,
+   "page": "admin"
   },
   "AdminDevices.dc.html": {
    "expand": "fill",
@@ -81,7 +89,8 @@
    "title": "Live Wi-Fi devices (one row per customer \u00b7 pop-up lists every connected device)",
    "w": 1280,
    "x": 0,
-   "y": 8936
+   "y": 2900,
+   "page": "admin"
   },
   "AdminHomeRouters.dc.html": {
    "expand": "fill",
@@ -90,7 +99,8 @@
    "title": "Home WISP routers (sharing exceptions \u00b7 reconcile \u00b7 revoke)",
    "w": 1280,
    "x": 0,
-   "y": 10076
+   "y": 4040,
+   "page": "admin"
   },
   "AdminLogin.dc.html": {
    "expand": "fill",
@@ -99,7 +109,8 @@
    "title": "Admin sign in",
    "w": 1280,
    "x": 0,
-   "y": 6656
+   "y": 0,
+   "page": "admin"
   },
   "AdminNetworkSetup.dc.html": {
    "expand": "fill",
@@ -108,7 +119,8 @@
    "title": "Network setup (owner only)",
    "w": 1280,
    "x": 6800,
-   "y": 8936
+   "y": 2900,
+   "page": "admin"
   },
   "AdminPayments.dc.html": {
    "expand": "fill",
@@ -117,7 +129,8 @@
    "title": "Payments",
    "w": 1280,
    "x": 2720,
-   "y": 6656
+   "y": 0,
+   "page": "admin"
   },
   "AdminProductEdit.dc.html": {
    "expand": "fill",
@@ -126,7 +139,8 @@
    "title": "Add / edit product",
    "w": 1280,
    "x": 5440,
-   "y": 7796
+   "y": 1140,
+   "page": "admin"
   },
   "AdminProducts.dc.html": {
    "expand": "fill",
@@ -135,7 +149,8 @@
    "title": "Products + stock",
    "w": 1280,
    "x": 0,
-   "y": 7796
+   "y": 1140,
+   "page": "admin"
   },
   "AdminProfile.dc.html": {
    "expand": "fill",
@@ -144,7 +159,8 @@
    "title": "Profile & security",
    "w": 1280,
    "x": 2720,
-   "y": 10076
+   "y": 4040,
+   "page": "admin"
   },
   "AdminResellers.dc.html": {
    "expand": "fill",
@@ -153,14 +169,16 @@
    "title": "Resellers ledger",
    "w": 1280,
    "x": 4080,
-   "y": 8936
+   "y": 2900,
+   "page": "admin"
   },
   "AdminSide.dc.html": {
    "h": 860,
    "title": "Component \u00b7 admin side menu",
    "w": 240,
-   "x": 470,
-   "y": 11696
+   "x": 0,
+   "y": 10956,
+   "page": "admin"
   },
   "AdminStore.dc.html": {
    "expand": "fill",
@@ -169,7 +187,8 @@
    "title": "Store orders + collection check + refund",
    "w": 1280,
    "x": 4080,
-   "y": 6656
+   "y": 0,
+   "page": "admin"
   },
   "AdminVoucherPrint.dc.html": {
    "expand": "fill",
@@ -178,7 +197,8 @@
    "title": "Print a voucher batch",
    "w": 1280,
    "x": 4080,
-   "y": 10076
+   "y": 4040,
+   "page": "admin"
   },
   "AdminVouchers.dc.html": {
    "expand": "fill",
@@ -187,7 +207,8 @@
    "title": "Vouchers (one customer \u00b7 unregistered number \u00b7 batch)",
    "w": 1280,
    "x": 1360,
-   "y": 7796
+   "y": 1140,
+   "page": "admin"
   },
   "DesktopAccount.dc.html": {
    "expand": "fill",
@@ -231,7 +252,8 @@
    "title": "Account",
    "w": 390,
    "x": 2350,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneActivity.dc.html": {
    "h": 844,
@@ -239,7 +261,8 @@
    "title": "Activity: payments + orders",
    "w": 390,
    "x": 1410,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneBillingTerms.dc.html": {
    "h": 844,
@@ -247,15 +270,17 @@
    "title": "Payment and package rules",
    "w": 390,
    "x": 6580,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneBuyBundle.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "D1 \u00b7 I'm new \u2192 buy a bundle (Personal Unlimited 1\u20136 devices \u00b7 Home WISP) \u2192 pay with 2% fee \u2192 confirmed \u2192 activating \u2192 online on Home",
+   "title": "D2\u2013D3 \u00b7 Buy a bundle (Personal Unlimited 1\u20136 devices \u00b7 Home WISP) \u2192 pay with 2% fee, a friend's code shown \u2192 confirmed \u2192 activating \u2192 online on Home",
    "w": 390,
-   "x": 5520,
-   "y": 1600
+   "x": 5990,
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneChangePin.dc.html": {
    "h": 844,
@@ -263,7 +288,8 @@
    "title": "Change PIN",
    "w": 390,
    "x": 3760,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneCheckout.dc.html": {
    "h": 844,
@@ -271,7 +297,8 @@
    "title": "Checkout (signed in)",
    "w": 390,
    "x": 940,
-   "y": 4128
+   "y": 2828,
+   "page": "mobile"
   },
   "PhoneDevices.dc.html": {
    "h": 844,
@@ -279,7 +306,8 @@
    "title": "Device slots (tied to Wi-Fi address \u00b7 replace \u00b7 remove)",
    "w": 390,
    "x": 940,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneEditProfile.dc.html": {
    "h": 844,
@@ -287,7 +315,8 @@
    "title": "Edit profile",
    "w": 390,
    "x": 5170,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneForgotPin.dc.html": {
    "h": 844,
@@ -295,7 +324,8 @@
    "title": "A \u00b7 Forgot PIN \u2192 reset by email \u2192 back to Sign in",
    "w": 390,
    "x": 1490,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneGuestCheckout.dc.html": {
    "h": 844,
@@ -303,7 +333,8 @@
    "title": "Guest checkout (details \u2192 pay \u2192 tracking link)",
    "w": 390,
    "x": 940,
-   "y": 5392
+   "y": 4092,
+   "page": "mobile"
   },
   "PhoneGuestOrder.dc.html": {
    "h": 844,
@@ -311,7 +342,8 @@
    "title": "Order tracking via private link",
    "w": 390,
    "x": 1410,
-   "y": 5392
+   "y": 4092,
+   "page": "mobile"
   },
   "PhoneGuestProduct.dc.html": {
    "h": 844,
@@ -319,7 +351,8 @@
    "title": "Product \u2014 guest",
    "w": 390,
    "x": 470,
-   "y": 5392
+   "y": 4092,
+   "page": "mobile"
   },
   "PhoneGuestShop.dc.html": {
    "h": 844,
@@ -327,7 +360,8 @@
    "title": "Public storefront \u2014 guest",
    "w": 390,
    "x": 0,
-   "y": 5392
+   "y": 4092,
+   "page": "mobile"
   },
   "PhoneHelp.dc.html": {
    "h": 844,
@@ -335,7 +369,8 @@
    "title": "Help",
    "w": 390,
    "x": 2820,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneHome.dc.html": {
    "h": 844,
@@ -343,7 +378,8 @@
    "title": "Home \u2014 every get-connected path ends here",
    "w": 390,
    "x": 0,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneHomeRouter.dc.html": {
    "h": 844,
@@ -351,7 +387,8 @@
    "title": "Home WISP router (register \u00b7 sharing \u00b7 withheld)",
    "w": 390,
    "x": 6110,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneHotspot.dc.html": {
    "h": 844,
@@ -359,7 +396,8 @@
    "title": "1 \u00b7 Hotspot: connect to Wi-Fi \u2014 every client starts here",
    "w": 390,
    "x": 0,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneInternet.dc.html": {
    "h": 844,
@@ -367,7 +405,8 @@
    "title": "Internet: bundles + vouchers",
    "w": 390,
    "x": 470,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneLogin.dc.html": {
    "h": 844,
@@ -375,7 +414,8 @@
    "title": "A1 \u00b7 I have an account \u2192 Sign in",
    "w": 390,
    "x": 550,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneNotifications.dc.html": {
    "h": 844,
@@ -383,7 +423,8 @@
    "title": "Notifications",
    "w": 390,
    "x": 3290,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneOrder.dc.html": {
    "h": 844,
@@ -391,7 +432,8 @@
    "title": "Order tracking (account or private link)",
    "w": 390,
    "x": 1410,
-   "y": 4128
+   "y": 2828,
+   "page": "mobile"
   },
   "PhonePairRequest.dc.html": {
    "h": 844,
@@ -399,7 +441,8 @@
    "title": "C1 \u00b7 Use a bundle from another phone \u2192 ask with the pairing code",
    "w": 390,
    "x": 4500,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhonePairReview.dc.html": {
    "h": 844,
@@ -407,7 +450,8 @@
    "title": "C2 \u00b7 The owner approves on their phone \u2192 online on Home",
    "w": 390,
    "x": 4970,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhonePasskey.dc.html": {
    "h": 844,
@@ -415,7 +459,8 @@
    "title": "Passkey sign-in",
    "w": 390,
    "x": 4230,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneProduct.dc.html": {
    "h": 844,
@@ -423,7 +468,8 @@
    "title": "Product",
    "w": 390,
    "x": 470,
-   "y": 4128
+   "y": 2828,
+   "page": "mobile"
   },
   "PhoneReceipt.dc.html": {
    "h": 844,
@@ -431,7 +477,8 @@
    "title": "Receipt (payment vs Wi-Fi activation \u00b7 confirmed fee \u00b7 copyable reference)",
    "w": 390,
    "x": 1878,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneScanConnect.dc.html": {
    "h": 844,
@@ -439,7 +486,8 @@
    "title": "B \u00b7 Scanned a QR \u2192 checks the code \u2192 PIN or passkey (also: not on NDAHI Wi-Fi, someone else signed in)",
    "w": 390,
    "x": 2510,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneScanNoBundle.dc.html": {
    "h": 844,
@@ -447,7 +495,8 @@
    "title": "B \u00b7 Scanned, but no active bundle \u2192 buy one (path D)",
    "w": 390,
    "x": 2980,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneSessions.dc.html": {
    "h": 844,
@@ -455,7 +504,8 @@
    "title": "Signed-in devices",
    "w": 390,
    "x": 4700,
-   "y": 2864
+   "y": 1564,
+   "page": "mobile"
   },
   "PhoneShop.dc.html": {
    "h": 844,
@@ -463,7 +513,8 @@
    "title": "Shop (signed in)",
    "w": 390,
    "x": 0,
-   "y": 4128
+   "y": 2828,
+   "page": "mobile"
   },
   "PhoneVoucher.dc.html": {
    "h": 844,
@@ -471,7 +522,8 @@
    "title": "B1 \u00b7 I have a code \u2192 enter it, or scan the QR",
    "w": 390,
    "x": 2040,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneVoucherReady.dc.html": {
    "h": 844,
@@ -479,7 +531,8 @@
    "title": "B \u00b7 Your saved voucher (after buying a code)",
    "w": 390,
    "x": 3450,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "PhoneWifiConnected.dc.html": {
    "h": 844,
@@ -487,7 +540,8 @@
    "title": "A2 \u00b7 Finish Wi-Fi sign-in \u2192 online on Home",
    "w": 390,
    "x": 1020,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "ProductDesktop.dc.html": {
    "expand": "fill",
@@ -521,15 +575,17 @@
    "title": "Component \u00b7 phone tab bar",
    "w": 390,
    "x": 0,
-   "y": 11696
+   "y": 10412,
+   "page": "mobile"
   },
   "VoucherSlip.dc.html": {
    "h": 595,
    "print": "flow",
-   "title": "B \u00b7 Printed voucher slip (A6): its QR opens path B",
+   "title": "B \u00b7 Printed voucher slip (A6): its QR opens path B \u00b7 kind=active: a customer\u2019s running bundle, printed from admin",
    "w": 420,
    "x": 3920,
-   "y": 1600
+   "y": 300,
+   "page": "mobile"
   },
   "AdminVoucherDetail.dc.html": {
    "expand": "fill",
@@ -538,7 +594,8 @@
    "title": "Voucher detail (in use \u00b7 not used \u00b7 used up \u00b7 waiting for claim)",
    "w": 1280,
    "x": 5440,
-   "y": 10076
+   "y": 4040,
+   "page": "admin"
   },
   "PhonePaymentFailed.dc.html": {
    "h": 844,
@@ -546,7 +603,8 @@
    "title": "Payment problems (insufficient balance + cheaper switch \u00b7 expired \u00b7 cancelled/PIN \u00b7 wrong network \u00b7 pending \u00b7 unclear)",
    "w": 390,
    "x": 0,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "PhoneRenew.dc.html": {
    "h": 844,
@@ -554,7 +612,8 @@
    "title": "Renewal moments (ends tomorrow \u00b7 ended \u2192 buy again)",
    "w": 390,
    "x": 470,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "PhoneBuyForOther.dc.html": {
    "h": 844,
@@ -562,7 +621,8 @@
    "title": "Buy a bundle for someone else",
    "w": 390,
    "x": 940,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "PhoneOutage.dc.html": {
    "h": 844,
@@ -570,7 +630,8 @@
    "title": "Home during an outage (down \u00b7 restored)",
    "w": 390,
    "x": 1410,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "PhoneHomeFR.dc.html": {
    "h": 844,
@@ -578,7 +639,8 @@
    "title": "Accueil \u2014 French layout check",
    "w": 390,
    "x": 1880,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "ResellerHome.dc.html": {
    "h": 844,
@@ -586,7 +648,8 @@
    "title": "Reseller home (sell a code \u00b7 what you owe)",
    "w": 390,
    "x": 2350,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "AdminInsights.dc.html": {
    "expand": "fill",
@@ -595,7 +658,8 @@
    "title": "Insights + new-design funnel",
    "w": 1280,
    "x": 0,
-   "y": 14644
+   "y": 5560,
+   "page": "admin"
   },
   "AdminOutage.dc.html": {
    "expand": "fill",
@@ -604,7 +668,8 @@
    "title": "Outages (notice \u2192 live \u2192 give time back)",
    "w": 1280,
    "x": 1360,
-   "y": 14644
+   "y": 5560,
+   "page": "admin"
   },
   "PhoneClaimGift.dc.html": {
    "h": 844,
@@ -612,7 +677,8 @@
    "title": "Claim a bundle someone gave you (number + code \u2192 PIN \u2192 start)",
    "w": 390,
    "x": 3290,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "ConnectFlow.dc.html": {
    "h": 3064,
@@ -620,7 +686,8 @@
    "title": "Get connected \u2014 the client workflow (Hotspot first \u00b7 paths A\u2013D \u00b7 recoveries \u00b7 rules)",
    "w": 2280,
    "x": -2700,
-   "y": 1300
+   "y": 0,
+   "page": "mobile"
   },
   "StorePromo.dc.html": {
    "expand": "fill",
@@ -629,15 +696,16 @@
    "title": "Public store during Black Friday \u2014 desktop",
    "w": 1280,
    "x": 0,
-   "y": 17000
+   "y": 1706
   },
   "PhonePromoBuy.dc.html": {
    "h": 844,
    "is_interactive": true,
    "title": "Black Friday deal: product \u2192 checkout \u2192 order (account or guest)",
    "w": 390,
-   "x": 1360,
-   "y": 17000
+   "x": 0,
+   "y": 7884,
+   "page": "mobile"
   },
   "AdminPromotions.dc.html": {
    "expand": "fill",
@@ -645,8 +713,9 @@
    "is_interactive": true,
    "title": "Promotions (set up \u00b7 while it runs)",
    "w": 1280,
-   "x": 1830,
-   "y": 17000
+   "x": 0,
+   "y": 7756,
+   "page": "admin"
   },
   "PhoneStarterKit.dc.html": {
    "h": 844,
@@ -654,7 +723,8 @@
    "title": "Home starter kit (setup option \u00b7 pay in full or in 3)",
    "w": 390,
    "x": 0,
-   "y": 19200
+   "y": 9148,
+   "page": "mobile"
   },
   "PhoneInstallBooking.dc.html": {
    "h": 844,
@@ -662,7 +732,8 @@
    "title": "Book an installation (day + slot \u2192 where \u2192 booked)",
    "w": 390,
    "x": 470,
-   "y": 19200
+   "y": 9148,
+   "page": "mobile"
   },
   "PhoneInstalments.dc.html": {
    "h": 844,
@@ -670,7 +741,8 @@
    "title": "Pay in 3 (choose \u2192 paying \u2192 fully paid)",
    "w": 390,
    "x": 940,
-   "y": 19200
+   "y": 9148,
+   "page": "mobile"
   },
   "AdminStoreServices.dc.html": {
    "expand": "fill",
@@ -678,8 +750,9 @@
    "is_interactive": true,
    "title": "Kits, installations and payment plans (admin)",
    "w": 1280,
-   "x": 1410,
-   "y": 19200
+   "x": 0,
+   "y": 9356,
+   "page": "admin"
   },
   "PhoneReplaceDevice.dc.html": {
    "h": 844,
@@ -687,7 +760,8 @@
    "title": "Replace a device (choose \u2192 old one off first \u2192 this one on)",
    "w": 390,
    "x": 5170,
-   "y": 4128
+   "y": 2828,
+   "page": "mobile"
   },
   "DesktopBuyBundle.dc.html": {
    "expand": "fill",
@@ -727,16 +801,18 @@
    "is_interactive": true,
    "title": "Rewards (points \u00b7 redeem for bundles \u00b7 invite friends \u00b7 history)",
    "w": 390,
-   "x": 13800,
-   "y": 0
+   "x": 0,
+   "y": 6620,
+   "page": "mobile"
   },
   "PhoneInvite.dc.html": {
    "h": 844,
    "is_interactive": true,
-   "title": "Invited by a friend (referral link landing)",
+   "title": "Invited by a friend (referral link landing) \u2192 D2 Buy a bundle, the code kept",
    "w": 390,
-   "x": 14240,
-   "y": 0
+   "x": 470,
+   "y": 6620,
+   "page": "mobile"
   },
   "AdminRewards.dc.html": {
    "expand": "fill",
@@ -744,8 +820,54 @@
    "is_interactive": true,
    "title": "Rewards admin (points, referrals, redeemable bundles, review, ledger)",
    "w": 1280,
-   "x": 14680,
-   "y": 0
+   "x": 6800,
+   "y": 4040,
+   "page": "admin"
+  },
+  "PhoneReferral.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "D1 \u00b7 I'm new \u2192 Invited by a friend? Enter the friend's code, or skip",
+   "w": 390,
+   "x": 5520,
+   "y": 300,
+   "page": "mobile"
+  },
+  "AdminFlow.dc.html": {
+   "h": 3220,
+   "is_interactive": true,
+   "title": "Run NDAHI \u2014 the admin workflow (Home first \u00b7 jobs A\u2013F \u00b7 who can do what \u00b7 rules)",
+   "w": 2200,
+   "x": -2700,
+   "y": 0,
+   "page": "admin"
+  },
+  "MobileFlow.dc.html": {
+   "h": 3020,
+   "is_interactive": true,
+   "title": "Phone app map \u2014 every screen and how they connect (getting online \u00b7 tab bar \u00b7 five tabs)",
+   "w": 3600,
+   "x": -6700,
+   "y": 0,
+   "page": "mobile"
+  },
+  "AdminMap.dc.html": {
+   "h": 3500,
+   "is_interactive": true,
+   "title": "Admin app map \u2014 every admin screen and how they connect (sign in \u00b7 Home \u00b7 the side menu's five groups)",
+   "w": 2980,
+   "x": -6080,
+   "y": 0,
+   "page": "admin"
+  },
+  "AdminRouterBackups.dc.html": {
+   "h": 1020,
+   "is_interactive": true,
+   "title": "Admin \u2014 router backups (from Connections)",
+   "w": 1280,
+   "x": 8160,
+   "y": 2900,
+   "page": "admin"
   }
  },
  "createdOnFiles": {
@@ -775,7 +897,15 @@
   "promo",
   "row12",
   "svc",
-  "catalog"
+  "catalog",
+  "aflow",
+  "mrewards",
+  "mpromo",
+  "msvc",
+  "mshared",
+  "apromo",
+  "mflow",
+  "amap"
  ],
  "notes": {
   "guest": {
@@ -784,15 +914,17 @@
    "text": "Guest purchases stay.\n\nstore.ndahiconnect.net remains a public storefront. Guests pay with a phone number and get a private tracking link, which opens the same Order tracking screen as signed-in customers.\n\nSigned-in customers shop from the Shop tab and see orders in Activity.",
    "w": 360,
    "x": 1880,
-   "y": 5392
+   "y": 4092,
+   "page": "mobile"
   },
   "nav": {
    "fill": "green",
    "size": 24,
    "text": "How to try it: press Play on any screen and tap through.\n\nCustomer tabs: Home \u00b7 Internet \u00b7 Shop \u00b7 Activity \u00b7 Account.\nInternet = bundles + vouchers. Activity = bundle payments and shop orders together.\n\nSign-in uses only a PIN or a passkey \u2014 no SMS codes, no authenticator app.\n\nPrices, plan names and the pickup location are placeholders.",
    "w": 360,
-   "x": 6070,
-   "y": 1600
+   "x": 6540,
+   "y": 300,
+   "page": "mobile"
   },
   "row1": {
    "kind": "title1",
@@ -808,7 +940,8 @@
    "text": "Phone \u2014 get connected: start on the Hotspot page, then paths A\u2013D",
    "w": 240,
    "x": 0,
-   "y": 1300
+   "y": 0,
+   "page": "mobile"
   },
   "row3": {
    "kind": "title1",
@@ -816,7 +949,8 @@
    "text": "Phone \u2014 everyday use and account",
    "w": 240,
    "x": 0,
-   "y": 2564
+   "y": 1264,
+   "page": "mobile"
   },
   "row4": {
    "kind": "title1",
@@ -824,7 +958,8 @@
    "text": "Phone \u2014 shop, signed in",
    "w": 240,
    "x": 0,
-   "y": 3828
+   "y": 2528,
+   "page": "mobile"
   },
   "row5": {
    "kind": "title1",
@@ -832,7 +967,8 @@
    "text": "Phone \u2014 shop as a guest (no account)",
    "w": 240,
    "x": 0,
-   "y": 5092
+   "y": 3792,
+   "page": "mobile"
   },
   "row6": {
    "kind": "title1",
@@ -840,15 +976,17 @@
    "text": "Admin \u2014 separate app, same design system",
    "w": 240,
    "x": 0,
-   "y": 6356
+   "y": -300,
+   "page": "admin"
   },
   "row7": {
    "kind": "title1",
    "maxW": 1200,
-   "text": "Shared components",
+   "text": "Admin \u2014 shared components",
    "w": 240,
    "x": 0,
-   "y": 11396
+   "y": 10656,
+   "page": "admin"
   },
   "row8": {
    "kind": "title1",
@@ -856,7 +994,8 @@
    "text": "Added \u2014 payment failures, renewals, gifting, outages, French, resellers",
    "w": 240,
    "x": 0,
-   "y": 12900
+   "y": 5056,
+   "page": "mobile"
   },
   "row9": {
    "kind": "title1",
@@ -864,7 +1003,8 @@
    "text": "Added \u2014 admin insights and outages",
    "w": 240,
    "x": 0,
-   "y": 14344
+   "y": 5260,
+   "page": "admin"
   },
   "added": {
    "fill": "yellow",
@@ -872,7 +1012,8 @@
    "text": "What changed elsewhere:\n\n\u2022 Customers: tick rows (or select all stale) \u2192 give a gift voucher or send a message in bulk.\n\u2022 Edit bundle: speed limit per customer (MikroTik queue).\n\u2022 Admin menu: Insights and Outages.\n\u2022 Buy a bundle: \"Payment didn't go through?\" link.\n\u2022 Tab bar: lang = fr.\n\nFrench check: watch button labels and the bundle card \u2014 French runs ~25% longer.",
    "w": 380,
    "x": 2820,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "claim": {
    "fill": "blue",
@@ -880,7 +1021,8 @@
    "text": "Unregistered numbers:\n\n1. Admin \u2192 Vouchers \u2192 search a number with no account \u2192 Reserve for this number.\n2. They claim it with their number + the code (Sign in \u2192 \"Someone gave you a bundle?\").\n3. Voucher detail \u2192 Waiting for claim: change number, revoke, 90-day expiry.\n\nNo SMS: the code is the proof. Paying with Mobile Money from that number also claims it automatically.",
    "w": 380,
    "x": 3760,
-   "y": 13200
+   "y": 5356,
+   "page": "mobile"
   },
   "flow": {
    "kind": "title1",
@@ -888,7 +1030,8 @@
    "text": "Get connected \u2014 the client workflow, Hotspot first",
    "w": 240,
    "x": -2700,
-   "y": 1000
+   "y": -300,
+   "page": "mobile"
   },
   "row11": {
    "kind": "title1",
@@ -896,31 +1039,33 @@
    "text": "Promotions \u2014 Black Friday: AX1500 for 100,000 FCFA + 1 month Unlimited free",
    "w": 240,
    "x": 0,
-   "y": 16700
+   "y": 1406
   },
   "promo": {
    "fill": "yellow",
    "size": 24,
    "text": "Promotion rules in this design:\n\n\u2022 Sale price for a set window, capped units, 1 per customer.\n\u2022 Free bundle given when the router is collected (option: at payment). Signed-in: added to account. Guest: reserved for the paying number, code on a slip.\n\u2022 Free month starts when they press Start, within 60 days \u2014 works even with a bundle running.\n\u2022 Refund before collection \u2192 free month never given. Gift, not revenue.\n\u2022 Crossed-out price only if it's the real recent price.",
    "w": 380,
-   "x": 3190,
-   "y": 17000
+   "x": 1360,
+   "y": 1706
   },
   "row12": {
    "kind": "title1",
    "maxW": 3200,
-   "text": "Store \u2014 starter kits, installation booking, pay in instalments",
+   "text": "Admin \u2014 starter kits, installation booking, pay in instalments",
    "w": 240,
    "x": 0,
-   "y": 18900
+   "y": 9056,
+   "page": "admin"
   },
   "svc": {
    "fill": "yellow",
    "size": 24,
    "text": "Rules in this design (to confirm):\n\n\u2022 Home kit = router set up for the buyer's account + first bundle, one price. Needs an account.\n\u2022 Installation: pick day + morning/afternoon slot, landmark directions, area travel fee. Free to move/cancel up to 24 h before; weak signal \u2192 no install, fee refunded.\n\u2022 Pay in 3: 40% today, rest within 30 days, no interest; each payment has its own MoMo fee. 7 days late \u2192 cancelled, refund minus MoMo fees, stock released. Items from 50,000 FCFA.",
    "w": 400,
-   "x": 2770,
-   "y": 19200
+   "x": 1360,
+   "y": 9356,
+   "page": "admin"
   },
   "catalog": {
    "fill": "blue",
@@ -928,7 +1073,80 @@
    "text": "Unlimited catalogue (23 Nov):\n\n\u2022 Personal Unlimited: 5 h / 24 h / 7 d / 30 d \u00d7 1, 2, 4, 6 device slots. Home WISP Unlimited: 30 days, 40,000 FCFA, one router.\n\u2022 All data unlimited; time starts at first connection.\n\u2022 Device slots are tied to the Wi-Fi address seen at sign-in. Full = new devices refused, even if one is offline. Replacing never restarts the bundle.\n\u2022 Personal bundles restrict sharing. Home WISP shares only through its registered router, while active.\n\u2022 Gig Standard retired: existing purchases keep their terms.",
    "w": 420,
    "x": 5640,
-   "y": 4128
+   "y": 2828,
+   "page": "mobile"
+  },
+  "aflow": {
+   "kind": "title1",
+   "maxW": 2200,
+   "text": "Run NDAHI \u2014 the admin workflow, Home first",
+   "w": 240,
+   "x": -2700,
+   "y": -300,
+   "page": "admin"
+  },
+  "mrewards": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "mobile",
+   "text": "Phone \u2014 rewards and inviting friends",
+   "w": 240,
+   "x": 0,
+   "y": 6320
+  },
+  "mpromo": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "mobile",
+   "text": "Phone \u2014 Black Friday promotion",
+   "w": 240,
+   "x": 0,
+   "y": 7584
+  },
+  "msvc": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "mobile",
+   "text": "Phone \u2014 starter kits, installation booking, pay in instalments",
+   "w": 240,
+   "x": 0,
+   "y": 8848
+  },
+  "mshared": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "mobile",
+   "text": "Phone \u2014 shared components",
+   "w": 240,
+   "x": 0,
+   "y": 10112
+  },
+  "apromo": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "admin",
+   "text": "Admin \u2014 Black Friday promotion",
+   "w": 240,
+   "x": 0,
+   "y": 7456
+  },
+  "mflow": {
+   "kind": "title1",
+   "maxW": 3600,
+   "text": "App map \u2014 every phone screen and how they connect",
+   "w": 240,
+   "x": -6700,
+   "y": -300,
+   "page": "mobile"
+  },
+  "amap": {
+   "kind": "title1",
+   "maxW": 2980,
+   "text": "App map \u2014 every admin screen and how they connect",
+   "w": 240,
+   "x": -6080,
+   "y": -300,
+   "page": "admin"
   }
  },
  "order": [
@@ -941,9 +1159,11 @@
   "DesktopAccount.dc.html",
   "ProductDesktop.dc.html",
   "ConnectFlow.dc.html",
+  "AdminFlow.dc.html",
   "PhoneHotspot.dc.html",
   "PhoneLogin.dc.html",
   "PhoneWifiConnected.dc.html",
+  "PhoneReferral.dc.html",
   "PhoneBuyBundle.dc.html",
   "PhoneVoucher.dc.html",
   "PhoneForgotPin.dc.html",
@@ -1020,12 +1240,23 @@
   "Brochure.dc.html",
   "PhoneRewards.dc.html",
   "PhoneInvite.dc.html",
-  "AdminRewards.dc.html"
+  "AdminRewards.dc.html",
+  "MobileFlow.dc.html",
+  "AdminMap.dc.html",
+  "AdminRouterBackups.dc.html"
  ],
  "pages": [
   {
    "id": "page-1",
    "name": "Page 1"
+  },
+  {
+   "id": "mobile",
+   "name": "Mobile"
+  },
+  {
+   "id": "admin",
+   "name": "Admin"
   }
  ],
  "title": "NDAHI Connect Redesign"
