@@ -4,13 +4,14 @@
 import { escapeHtml as h } from '/shared/safe-html.js';
 import { format } from '/shared/i18n.js';
 import { currentLanguage } from '/shared/ui/dom.js';
+import { bundleLength } from './bundle-length.js';
 const L = (key, values = {}) => format(key, values, currentLanguage());
 const nine = phone => String(phone || '').replace(/\D/g, '').replace(/^237(?=\d{9}$)/, '');
 // "6•• •• 12 45" in the search results; "+237 6•• •• 12 45" once picked.
 const short = phone => { const d = nine(phone); return d.length === 9 ? `${d[0]}•• •• ${d.slice(5, 7)} ${d.slice(7)}` : phone || ''; };
 const validNumber = value => /^6\d{8}$/.test(nine(value));
 const mask = phone => { const digits = String(phone || '').replace(/\D/g, '').replace(/^237(?=\d{9}$)/, ''); return digits.length === 9 ? `+237 ${digits[0]}•• •• ${digits.slice(5, 7)} ${digits.slice(7)}` : phone || ''; };
-export const voucherPlanDetail = p => { const hours = Number(p.validityHours); const time = hours >= 24 && hours % 24 === 0 ? L(hours === 24 ? 'adminOneDay' : 'adminDays', { count: hours / 24 }) : L(hours === 1 ? 'adminOneHour' : 'adminHours', { count: hours }); const slots = Number(p.deviceSlots ?? p.deviceLimit), devices = p.accessType === 'personal_unlimited' && Number.isInteger(slots) && slots > 0 ? L(slots === 1 ? 'adminGiveOneDevice' : 'adminGiveDevices', { count: slots }) : ''; return [p.quotaGb == null ? L('adminBundleUnlimited') : L('adminGiveGb', { count: Number(p.quotaGb).toLocaleString(currentLanguage()) }), time, devices].filter(Boolean).join(' · '); };
+export const voucherPlanDetail = p => { const hours = Number(p.validityHours); const time = bundleLength(hours); const slots = Number(p.deviceSlots ?? p.deviceLimit), devices = p.accessType === 'personal_unlimited' && Number.isInteger(slots) && slots > 0 ? L(slots === 1 ? 'adminGiveOneDevice' : 'adminGiveDevices', { count: slots }) : ''; return [p.quotaGb == null ? L('adminBundleUnlimited') : L('adminGiveGb', { count: Number(p.quotaGb).toLocaleString(currentLanguage()) }), time, devices].filter(Boolean).join(' · '); };
 const active = customer => customer?.summary?.bundle?.status === 'active' ? customer.summary.bundle : null;
 // "25 Nov", as drawn.
 const date = value => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString(currentLanguage() === 'fr' ? 'fr' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Douala' }) : '';

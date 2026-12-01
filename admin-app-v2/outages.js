@@ -7,6 +7,7 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
 import { requestAdminActionProof } from "./action-proof.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
@@ -36,10 +37,11 @@ const sameDay = (a, b) => new Date(+a + 3600000).toISOString().slice(0, 10) === 
 
 export async function showOutages(host, context) {
   const { call } = context;
-  host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
+  pageLoading(host);
   let data;
   try { data = await call("/api/admin/outages"); }
-  catch (error) { host.innerHTML = `<p class="nd-callout nd-callout--warning" role="status">${h(error.message)}</p>`; return; }
+  catch (error) { pageError(host, error.message, () => showOutages(host, context)); return; }
+  pageLoaded(host);
   render(host, data, context);
 }
 
