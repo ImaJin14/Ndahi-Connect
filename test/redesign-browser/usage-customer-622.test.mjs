@@ -29,7 +29,8 @@ test("customers see what their Unlimited bundle used: Home, Internet → Usage, 
     seedCatalogue(s, new Date(now));
     s.catalogue.mode = "unlimited";
     s.networkSetup = { runtimeRouterEnabled: true, connections: { router: { mode: "live", revision: "router-1" } }, deviceApproval: { version: 1, revision: "router-1" } };
-    const plan = s.bundles.find((b) => b.id === "unlimited-7d-2"), activated = new Date(now - 5 * 864e5 - 3600e3).toISOString(), ends = new Date(now + 2 * 864e5).toISOString();
+    const plan = s.bundles.find((b) => b.id === "unlimited-7d-2"), // Activated at noon, Douala time, five days back: the days the bundle covers don't depend on the hour the test runs.
+      activated = new Date(Date.parse(day(5) + "T12:00:00+01:00")).toISOString(), ends = new Date(now + 2 * 864e5).toISOString();
     for (const [id, token] of [["c-use", "use"], ["c-new", "new"], ["c-data", "data"]]) {
       s.customers.push({ id, name: "Customer " + id, phone: "67000" + (1000 + s.customers.length), email: `${id}@example.test`, createdAt: activated });
       s.dashboardSessions.push({ id: "sess-" + id, customerId: id, role: "customer", tokenHash: hashSecret(token, secret), csrfToken: "csrf", expiresAt: "2099-01-01T00:00:00.000Z" });
