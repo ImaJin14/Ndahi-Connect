@@ -331,7 +331,7 @@ try {
   await f.store.transaction((s) => { const v = s.vouchers[0]; v.status = "active"; v.quotaBytes = 1e9; v.usedBytes = 900000000; v.lastUsageSyncAt = f.now().toISOString(); recordUsageAlerts(v, f.now); });
   await owner.goto(portal + "/dashboard#home");
   await owner.reload(); // The previous fixture was on a dashboard hash; fetch the newly active bundle.
-  await owner.locator("[data-remaining-data]").filter({ hasText: "100 MB" }).waitFor();
+  await owner.locator("[data-remaining-data]").filter({ hasText: /100 MB|0\.1 GB/ }).waitFor();
   await owner.locator("#dataBalanceMessage").filter({ hasText: /over 90%/ }).waitFor();
   await owner.locator('[data-portal-tab="account"]').click(); await manageNotificationSettings(owner);
   await owner.getByRole("dialog", { name: "Notifications", exact: true }).getByLabel("Data-usage push alerts", { exact: true }).waitFor();

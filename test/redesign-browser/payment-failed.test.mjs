@@ -45,6 +45,10 @@ const STATES = {
   invalid: { phone: "670041245", network: "mtn", record: { status: "failed", failureState: "invalid_subscriber", failureCode: "wrong_network" },
     title: "Number not recognised", body: "This number isn't registered on MTN MoMo. Please check the number or switch networks.",
     buttons: ["Retry", "Pay with Orange Money", "Choose another bundle"], money: "No money was taken." },
+  // No provider reference: NDAHI's own 36-character payment id shows in its place (#589).
+  longReference: { phone: "670061245", network: "mtn", id: "0f8b6c1e-7a52-4d39-9c40-5be2a7d31f86", record: { status: "failed", failureState: "cancelled_or_pin", failureCode: "declined", providerReference: null },
+    title: "Payment not approved", body: "Transaction cancelled or incorrect PIN entered. Tap Retry when you're ready to approve the prompt.",
+    buttons: ["Retry", "Change number or network"], money: "No money was taken.", reference: "0f8b6c1e-7a52-4d39-9c40-5be2a7d31f86" },
   // A result held for review: still being checked, so it reads as unclear.
   unclear: { phone: "670051245", network: "mtn", record: { status: "expired", verificationHold: true },
     title: "We couldn't confirm this payment", body: "MTN didn't give a clear answer. If money left your wallet, your bundle will activate or the amount will be returned.",
@@ -55,8 +59,8 @@ test("a guest sees the payment's state as drawn and the next step, on phone and 
   const store = createStore({ persistent: false }), saved = {};
   const failedAt = new Date(Date.now() - 120000).toISOString(), lateCheckUntil = new Date(Date.now() + 864e5).toISOString();
   await store.transaction((s) => {
-    for (const [name, { phone, network, record }] of Object.entries(STATES)) {
-      const id = `pay-${name}`, requestKey = randomUUID() + randomUUID();
+    for (const [name, { phone, network, record, id = `pay-${name}` }] of Object.entries(STATES)) {
+      const requestKey = randomUUID() + randomUUID();
       s.payments.push({ id, customerId: `guest-${name}`, requestKey, checkoutAudience: "guest", provider: "mock", amount: 1000, currency: "XAF",
         planId: "weekly", planSnapshot: { id: "weekly", name: "Weekly", price: 1000 }, payerPhone: `237${phone}`, network,
         guestCheckoutDetails: { name: "Synthetic guest", phone, network }, createdAt: failedAt, creationState: "accepted",
@@ -108,7 +112,18 @@ test("a guest sees the payment's state as drawn and the next step, on phone and 
         assert.equal(await page.locator("#paymentFailedFeeRow").isVisible(), fee);
         if (fee) assert.equal(await page.locator("#paymentFailedTotal").textContent(), "1,020 XAF");
         assert.equal(await page.locator("#paymentFailedMethod").textContent(), `${expected.network === "orange" ? "Orange Money" : "MTN MoMo"} · ${expected.phone[0]}•• •• ${expected.phone.slice(5, 7)} ${expected.phone.slice(7)}`);
-        assert.equal(await page.locator("#paymentFailedReference").textContent(), `MP-${name}`);
+        assert.equal(await page.locator("#paymentFailedReference").textContent(), expected.reference || `MP-${name}`);
+        // The reference stays inside the card with Copy beside it, however long it is (#589).
+        const edges = await view.evaluate((el) => { const right = (node) => Math.round(el.querySelector(node).getBoundingClientRect().right), left = (node) => Math.round(el.querySelector(node).getBoundingClientRect().left);
+          return { card: right(".pay-failed__details"), copy: right("#paymentFailedCopy"), ref: right("#paymentFailedReference"), refLeft: left("#paymentFailedReference"), label: right(".pay-failed__row:last-child > span:first-child"), copyLeft: left("#paymentFailedCopy") }; });
+        assert.ok(edges.copy <= edges.card - 14, `${name} ${width}: Copy ends inside the card (${edges.copy} of ${edges.card})`);
+        assert.ok(edges.ref <= edges.copyLeft && edges.refLeft >= edges.label, `${name} ${width}: the reference sits between its label and Copy`);
+        assert.equal(await page.locator("#paymentFailedCopy").isVisible(), true);
+        // "No money was taken." is green; only "Please don't pay again yet" is amber. An expired request keeps its amber icon (#589).
+        const tones = await view.evaluate((el) => { const probe = (token) => { const node = document.createElement("i"); node.style.background = `var(${token})`; el.append(node); const value = getComputedStyle(node).backgroundColor; node.remove(); return value; };
+          return { money: getComputedStyle(el.querySelector("#paymentFailedMoney")).backgroundColor, icon: getComputedStyle(el.querySelector(".pay-failed__icon")).backgroundColor, green: probe("--nd-success-bg"), amber: probe("--nd-warning-bg") }; });
+        assert.equal(tones.money, name === "unclear" ? tones.amber : tones.green, `${name} ${width}: the note's colour`);
+        if (name === "expired") assert.equal(tones.icon, tones.amber, "the clock stays amber");
         assert.equal(await page.locator("#paymentFailedNumberField").isVisible(), name === "invalid");
         assert.equal(await page.locator("#paymentFailedChecks").isVisible(), name === "unclear");
         assert.equal(await page.locator("#pageContent").evaluate((element) => element.inert), true, "the page behind is inert");

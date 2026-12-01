@@ -144,6 +144,8 @@ footer .policy p { margin-bottom: var(--nd-space-8); }
 .spec-table dd { margin: 0; color: var(--nd-ink); font-weight: 700; text-align: right; }
 .spec-table .is-long { flex-direction: column; gap: 2px; }
 .spec-table .is-long dd { font-weight: 400; text-align: left; }
+/* Specification lines without a label, one per line in a single row (#590). */
+.spec-table .is-lines dd { white-space: pre-line; }
 .buy-note { margin: var(--nd-space-14) 0; padding: var(--nd-space-14) var(--nd-space-16); border-radius: var(--nd-radius-panel); background: var(--nd-sage); color: var(--nd-ink-soft); font-size: var(--nd-fs-small); }
 .buy-bar { display: flex; gap: var(--nd-space-10); align-items: stretch; }
 .stepper { display: inline-flex; align-items: center; flex-shrink: 0; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius-control); background: var(--nd-paper); }

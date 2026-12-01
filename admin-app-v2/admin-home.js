@@ -56,7 +56,7 @@ export async function loadHomeAttention(x, storeSnapshot, contacts) {
     store.products.filter((p) => p.status === "published" && p.available <= 3)
       .forEach((p) => item("/dashboard#products", L("adminAttentionStock", { name: named(p.name), count: p.available }), "neutral"));
   } else if ($("#homeOrdersMetric")) $("#homeOrdersMetric").textContent = L("adminUnavailable");
-  if (x.paymentWebhooks?.deadLetters) item("/dashboard#payments", L("adminAttentionWebhooks", { count: x.paymentWebhooks.deadLetters }), "danger");
+  if (x.paymentWebhooks?.deadLetters) item("/dashboard#payments", L(x.paymentWebhooks.deadLetters === 1 ? "adminAttentionWebhookOne" : "adminAttentionWebhooks", { count: x.paymentWebhooks.deadLetters }), "danger");
   if (x.paymentReconciliation?.issues?.length) item("/dashboard#payments", L("adminAttentionPaymentChecks", { count: x.paymentReconciliation.issues.length }), "warning");
   if (x.networkCommands?.deadLetters) item("/dashboard#connections", L("adminAttentionCommands", { count: x.networkCommands.deadLetters }), "danger");
   if (x.networkReconciliation?.issues?.length) item("/dashboard#connections", L("adminAttentionNetworkChecks", { count: x.networkReconciliation.issues.length }), "warning");

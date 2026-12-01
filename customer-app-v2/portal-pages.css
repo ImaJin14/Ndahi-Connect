@@ -22,6 +22,14 @@ body[data-current-tab="account"] .portal-head__title { display: none; }
 }
 
 /* ---------- Pages within a tab (body[data-portal-sub]) ---------- */
+/* A page drawn for phones only (Devices, Voucher, Sessions, Edit profile, PIN…)
+   is the phone column, centred under the desktop header (#598): 358 px of content,
+   as on a 390 px phone with its 16 px page padding, so full-width bars reach 390. One rule
+   for every such page: portal-nav.js marks the body and the page's section. */
+@media (min-width: 768px) {
+  body.portal-phone-column [data-sub-active],
+  body.portal-phone-column #portalSubHead { box-sizing: border-box; width: 100%; max-width: 358px !important; margin-right: auto !important; margin-left: auto !important; justify-self: center; }
+}
 body[data-portal-sub] .portal-head__title,
 body[data-portal-sub] .portal-head__eyebrow,
 body[data-portal-sub] .portal-head__action { display: none !important; }
@@ -77,6 +85,9 @@ body[data-portal-sub="devices"] #manageDevices > summary { display: none; }
 .portal-devices #deviceManagement h3 { margin: 0; font: 700 var(--nd-fs-body) var(--nd-font-body); color: var(--nd-ink); }
 .portal-devices #deviceManagement p { margin: 0; color: var(--nd-ink-soft); font-size: var(--nd-fs-small); line-height: 1.5; }
 .portal-devices #deviceManagement [data-pairing-controls] { display: flex; flex-direction: column; gap: var(--nd-space-8); }
+
+/* ---------- Connect this device (a free slot, no Wi-Fi sign-in page) ---------- */
+.portal-devices__connect { display: flex; flex-direction: column; gap: var(--nd-space-12); margin: 0; }
 
 /* ---------- Add another device ---------- */
 .portal-devices__add > p { margin: var(--nd-space-10) 0 0; color: var(--nd-ink-soft); font-size: var(--nd-fs-small); line-height: 1.5; }
@@ -731,6 +742,9 @@ body[data-device-slots] [data-approved-devices], body[data-device-slots] [data-d
 .portal-slot__n { display: block; color: #5c6963; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .portal-slot__who strong { display: block; color: var(--nd-ink); font-size: 15px; }
 .portal-slot__meta { color: #5c6963; font-size: 13px; }
+/* "2.1 GB on this bundle" under a filled slot's status (#622). */
+.portal-slot__use { display: block; color: #3d4a44; font-size: 13px; font-weight: 600; }
+.portal-slot__use[hidden] { display: none; }
 .portal-slot__dot { width: 10px; height: 10px; border-radius: 50%; background: #b8c7bd; }
 .portal-slot__dot--on { background: #6f9500; }
 .portal-slot__row { display: flex; align-items: center; gap: 8px; }

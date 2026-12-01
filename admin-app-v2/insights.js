@@ -8,7 +8,9 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
 import { fcfa } from "/payments.js";
+import { usageAmount, usageShare } from "./usage-amount.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const locale = () => (currentLanguage() === "fr" ? "fr-FR" : "en-GB"), ZONE = "Africa/Douala", DAY = 864e5, OFFSET = 36e5;
@@ -58,6 +60,43 @@ function revenuePanel(data, period) {
 <div class="admin-insights__axis"><span>${h(dayLabel(bars[0].start))}</span><span>${h(L("adminInsightsToday"))}</span></div>`;
 }
 
+// Data used (#623, canvas AdminInsights). A busy day is 85 GB or more, a busy
+// week 480 GB or more: design values, kept here beside the chart.
+const BUSY_DAY_BYTES = 85e9, BUSY_WEEK_BYTES = 480e9;
+// A day each, or for 90 days a week each: the 7 days to each bar's end, ending today.
+export function usageBars(days, period) {
+  if (period !== 90) return days.map((d) => ({ end: d.date, bytes: d.bytes }));
+  const weeks = [];
+  for (let end = days.length; end > 0; end -= 7) { const slice = days.slice(Math.max(0, end - 7), end); weeks.unshift({ end: slice.at(-1).date, bytes: slice.reduce((n, d) => n + d.bytes, 0) }); }
+  return weeks;
+}
+function usagePanel(data, period, words) {
+  const usage = data.usage, week = period === 90, title = L(week ? "adminInsightsDataPerWeek" : "adminInsightsDataPerDay");
+  const head = `<h2 class="admin-insights__h2" id="insightsDataTitle">${h(title)}</h2><p class="admin-insights__sub">${h(L("adminInsightsDataSub", { period: words }))}</p>`;
+  if (!usage || !usage.totalBytes) return `${head}<p class="admin-insights__empty">${h(L("adminUsageNone"))}</p>`;
+  const bars = usageBars(usage.days, period), max = Math.max(...bars.map((b) => b.bytes)), last = bars.length - 1, busy = week ? BUSY_WEEK_BYTES : BUSY_DAY_BYTES;
+  const when = (b, i) => (week ? L("adminInsightsWeekTo", { day: i === last ? L("adminUsageTodayWord") : dayLabel(b.end, true) }) : i === last ? L("adminUsageTodayWord") : dayLabel(b.end, true));
+  const peak = bars.map((b) => b.bytes).lastIndexOf(max), home = usage.days.reduce((n, d) => n + d.homeBytes, 0);
+  const tile = (value, label) => `<div class="admin-insights__tile"><b>${h(value)}</b><span>${h(label)}</span></div>`;
+  const key = (tone, text) => `<span><i class="admin-insights__key${tone ? " admin-insights__key--" + tone : ""}" aria-hidden="true"></i>${h(text)}</span>`;
+  return `${head}<div class="admin-insights__bars" role="img" aria-label="${h(L("adminInsightsDataAlt", { title, list: bars.map((b, i) => `${when(b, i)} · ${usageAmount(b.bytes)}`).join(", ") }))}">${bars.map((b, i) =>
+    `<span class="admin-insights__bar${i === last ? " admin-insights__bar--today admin-insights__bar--edge" : b.bytes >= busy ? " admin-insights__bar--high" : ""}" data-height="${Math.round(b.bytes / max * 100)}" title="${h(`${when(b, i)} · ${usageAmount(b.bytes)}`)}"></span>`).join("")}</div>
+<div class="admin-insights__axis"><span>${h(dayLabel(usage.days[0].date))}</span><span>${h(L("adminInsightsToday"))}</span></div>
+<p class="admin-insights__keys">${key("high", L(week ? "adminInsightsBusyWeek" : "adminInsightsBusyDay"))}${key("", L(week ? "adminInsightsOtherWeeks" : "adminInsightsOtherDays"))}${key("today", L(week ? "adminInsightsLast7" : "adminInsightsToday"))}</p>
+<div class="admin-insights__tiles">${tile(usageAmount(usage.totalBytes / bars.length), L(week ? "adminInsightsAvgWeek" : "adminInsightsAvgDay"))}${tile(usageAmount(max), L(week ? "adminInsightsBusiestWeek" : "adminInsightsBusiestDay", { when: week && peak === last ? L("adminInsightsLast7Lower") : when(bars[peak], peak) }))}${tile(`${Math.round(home / usage.totalBytes * 100)}%`, L("adminInsightsHomeShare"))}</div>`;
+}
+// The period's five customers who used the most; each opens the customer's Usage tab.
+function topUsersPanel(data, period) {
+  const usage = data.usage, head = `<h2 class="admin-insights__h2" id="insightsTopTitle">${h(L("adminInsightsTopUsers"))}</h2><p class="admin-insights__sub admin-insights__sub--tight">${h(L(period === 90 ? "adminInsightsLast90Cap" : "adminInsightsLastNCap", { n: period }))} ${h(L("adminInsightsTopNote"))}</p>`;
+  if (!usage || !usage.top.length) return `${head}<p class="admin-insights__empty">${h(L("adminUsageNone"))}</p>`;
+  const terms = (u) => u.accessType === "home_wisp_unlimited" ? [u.plan, L("adminInsightsOneRouter")].filter(Boolean).join(" · ")
+    : [u.plan, u.validityHours ? bundleLengthWords(u.validityHours) : "", u.deviceSlots ? L(u.deviceSlots === 1 ? "adminInsightsOneDevice" : "adminInsightsDevices", { count: u.deviceSlots }) : ""].filter(Boolean).join(" · ");
+  return head + usage.top.map((u) => { const inner = `<span class="admin-insights__top-main"><strong>${h(u.name || L("adminUnnamedCustomer"))}</strong><span>${h(terms(u))}</span></span><span class="admin-insights__top-used"><strong>${h(usageAmount(u.bytes))}</strong><span>${h(L("adminInsightsOfAll", { share: usageShare(u.bytes, usage.totalBytes) }))}</span></span>`;
+    return u.customerId ? `<a class="admin-insights__top" href="/dashboard#customer/${encodeURIComponent(u.customerId)}/usage">${inner}</a>` : `<div class="admin-insights__top">${inner}</div>`; }).join("");
+}
+// "5 hours", "7 days", "30 days", as the catalogue names a length.
+const bundleLengthWords = (hours) => (hours >= 48 && hours % 24 === 0 ? L("adminDays", { count: hours / 24 }) : L(hours === 1 ? "adminOneHour" : "adminHours", { count: hours }));
+
 function hoursPanel(data) {
   const hours = data.devices.hours, busiest = data.summary.busiest, max = Math.max(...hours.map((x) => x.average || 0), 0);
   const sub = busiest ? L("adminInsightsHoursSub", { from: hour(busiest.from), to: hour(busiest.to) }) : L("adminInsightsHoursNone");
@@ -87,8 +126,13 @@ ${metric(s.revenue.value === null ? "—" : fcfa(s.revenue.value), h(L("adminIns
 ${metric(count(s.bundlesSold.value), h(L("adminInsightsBundles")) + change(s.bundlesSold.change))}
 ${metric(count(s.payingCustomers.value), h(L("adminInsightsCustomers")) + change(s.payingCustomers.change))}
 ${metric(s.boughtAgain.value === null ? "—" : `${s.boughtAgain.value}%`, h(L("adminInsightsBoughtAgain")) + change(s.boughtAgain.changePoints, "pts"))}
+${metric(data.usage && data.usage.totalBytes ? usageAmount(data.usage.totalBytes) : "—", h(L("adminInsightsDataUsed")) + change(data.usage && data.usage.previousTotalBytes > 0 ? Math.round((data.usage.totalBytes - data.usage.previousTotalBytes) / data.usage.previousTotalBytes * 100) : null))}
 </div>
 <section class="admin-insights__panel" aria-labelledby="insightsRevenueTitle"><h2 class="admin-insights__h2" id="insightsRevenueTitle">${h(L("adminInsightsRevenueTitle"))}</h2>${revenuePanel(data, period)}</section>
+<div class="admin-insights__row">
+<section class="admin-insights__panel admin-insights__data" aria-labelledby="insightsDataTitle">${usagePanel(data, period, words)}</section>
+<section class="admin-insights__panel admin-insights__tops" aria-labelledby="insightsTopTitle">${topUsersPanel(data, period)}</section>
+</div>
 <div class="admin-insights__row">
 <section class="admin-insights__panel admin-insights__half" aria-labelledby="insightsHoursTitle"><h2 class="admin-insights__h2" id="insightsHoursTitle">${h(L("adminInsightsHoursTitle"))}</h2>${hoursPanel(data)}</section>
 <section class="admin-insights__panel admin-insights__half admin-insights__aps" aria-labelledby="insightsApsTitle"><div><h2 class="admin-insights__h2" id="insightsApsTitle">${h(L("adminInsightsApsTitle"))}</h2><p class="admin-insights__sub admin-insights__sub--flush">${h(L("adminInsightsApsSub", data.summary.busiest ? { from: hour(data.summary.busiest.from), to: hour(data.summary.busiest.to) } : { from: "19:00", to: "22:00" }))}</p></div>
@@ -116,7 +160,7 @@ export function mountInsights(host, periodsHost, { call }) {
   async function load() {
     const current = ++request, { from, to } = periodRange(period);
     host.setAttribute("aria-busy", "true");
-    if (!loaded) host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
+    if (!loaded) pageLoading(host);
     try {
       const data = await call(`/api/admin/insights?${new URLSearchParams({ from, to })}`);
       if (current !== request || !host.isConnected) return;
@@ -125,7 +169,7 @@ export function mountInsights(host, periodsHost, { call }) {
       loaded = true;
     } catch (error) {
       if (current !== request) return;
-      host.innerHTML = `<p class="nd-callout nd-callout--warning" role="status">${h(error.message || L("adminInsightsFailed"))}</p>`;
+      pageError(host, error.message || L("adminInsightsFailed"), () => load());
     } finally { if (current === request) host.removeAttribute("aria-busy"); }
   }
   renderPeriods();
