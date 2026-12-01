@@ -52,7 +52,7 @@ const tick = `<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"
 const unlimited = (plan) => ["personal_unlimited", "home_wisp_unlimited"].includes(plan.accessType);
 function terms(plan) {
   const hours = Number(plan.validityHours), days = hours / 24;
-  const duration = Number.isInteger(days) ? (days === 1 ? L("claimOneDay") : L("claimDays", { count: days })) : hours === 1 ? L("claimOneHour") : L("claimHours", { count: hours });
+  const duration = Number.isInteger(days) && days > 1 ? L("claimDays", { count: days }) : hours === 1 ? L("claimOneHour") : L("claimHours", { count: hours });
   const starts = days === 1 ? L("claimStartsOne") : L("claimStarts", { duration });
   if (unlimited(plan)) {
     const what = plan.accessType === "home_wisp_unlimited" ? L("claimHomeSharing")

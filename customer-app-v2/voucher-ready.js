@@ -26,7 +26,7 @@ let voucher, loading = false, generation = 0, controller;
 // "[PLAN 2] · Unlimited · 7 days · 2 devices"; a fixed-data voucher keeps "Weekly · 5 GB · 7 days".
 function facts(v) {
   const plan = v.plan || {}, hours = Number(plan.validityHours), days = hours / 24;
-  const length = !Number.isFinite(hours) || hours <= 0 ? '' : Number.isInteger(days) ? L(days === 1 ? 'vreadyOneDay' : 'vreadyDays', { count: days }) : L(hours === 1 ? 'vreadyOneHour' : 'vreadyHours', { count: hours });
+  const length = !Number.isFinite(hours) || hours <= 0 ? '' : Number.isInteger(days) && days > 1 ? L('vreadyDays', { count: days }) : L(hours === 1 ? 'vreadyOneHour' : 'vreadyHours', { count: hours });
   if (v.accessType === 'personal_unlimited' || v.accessType === 'home_wisp_unlimited') {
     const slots = Number(v.deviceSlots ?? v.deviceLimit);
     const what = v.accessType === 'home_wisp_unlimited' ? L('vreadyHousehold') : Number.isInteger(slots) ? L(slots === 1 ? 'vreadyOneDevice' : 'vreadyDevices', { count: slots }) : '';

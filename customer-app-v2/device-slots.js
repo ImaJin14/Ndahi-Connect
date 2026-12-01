@@ -15,7 +15,7 @@ const icon = (path) => `<span class="portal-slot__ic" aria-hidden="true"><svg wi
 const ago = (at) => { const minutes = Math.max(1, Math.round((Date.now() - Date.parse(at)) / 60000)); return minutes < 60 ? L("slotsMinutesAgo", { count: minutes }) : minutes < 2880 ? L("slotsHoursAgo", { count: Math.round(minutes / 60) }) : L("slotsDaysAgo", { count: Math.round(minutes / 1440) }); };
 function terms(slots) {
   const hours = Number(slots.validityHours), days = hours / 24;
-  const length = !hours ? "" : Number.isInteger(days) ? L(days === 1 ? "slotsOneDay" : "slotsDays", { count: days }) : L(hours === 1 ? "slotsOneHour" : "slotsHours", { count: hours });
+  const length = !hours ? "" : Number.isInteger(days) && days > 1 ? L("slotsDays", { count: days }) : L(hours === 1 ? "slotsOneHour" : "slotsHours", { count: hours });
   return [slots.plan, length, L(slots.total === 1 ? "slotsOneDevice" : "slotsDevices", { count: slots.total })].filter(Boolean).join(" · ");
 }
 const replaceHref = (row) => { const hint = wifiHint(); return "/replace-device.html?" + new URLSearchParams({ slot: row.id, ...(hint ? { mac: hint.mac, address: hint.address } : {}) }); };

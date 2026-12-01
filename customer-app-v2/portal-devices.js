@@ -70,5 +70,5 @@ export function mountDevicesAdd(call) {
 export function updateDevicesCount(list) {
   const count = document.getElementById("devicesCount");
   if (document.body.dataset.deviceSlots === "true") return; // the slots view keeps its own count (#349)
-  if (count && list && list.deviceLimit) count.textContent = devicesCount((list.devices || []).length, list.deviceLimit);
+  if (count && list && list.deviceLimit) count.textContent = devicesCount(Number.isInteger(list.slotsUsed) ? list.slotsUsed : (list.devices || []).length, list.deviceLimit);
 }
