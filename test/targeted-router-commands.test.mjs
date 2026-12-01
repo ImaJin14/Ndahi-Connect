@@ -116,7 +116,9 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     assert.equal(v1.usageAlerts["90"].status, "pending", "the 90% alert is recorded");
     assert.deepEqual([v2.usedBytes, v2.wifiDevices.map((d) => d.mac)], [900, [OTHER]]);
     assert.equal(s.routerCommands.find((c) => c.id === "router:sync_usage:global").status, "processed");
-    assert.deepEqual(s.insightCounters.map((row) => [row.type, row.samples ?? row.checks, row.peak ?? row.reached]).sort(), [["devices_hourly", 1, 2], ["router_hourly", 1, 1]]);
+    assert.deepEqual(s.insightCounters.filter((row) => row.type !== "usage_daily").map((row) => [row.type, row.samples ?? row.checks, row.peak ?? row.reached]).sort(), [["devices_hourly", 1, 2], ["router_hourly", 1, 1]]);
+    // The day's network usage row (#621), written by the same targeted read.
+    assert.deepEqual(s.insightCounters.filter((row) => row.type === "usage_daily").map((row) => [row.id.startsWith("usage:"), row.bytes > 0, row.homeBytes]), [[true, true, 0]]);
 
     // The next read passes the quota: the bundle is cut off through the
     // disconnect command already on record, and that command runs on its rows.

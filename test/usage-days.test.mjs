@@ -5,10 +5,10 @@ import { bundleStatus } from "../lib/bundle-status.mjs";
 import { blank } from "../server.mjs";
 
 // "Used this week" on desktop Home (#354, owner 27 Nov: record daily usage).
-// Each reading's increase goes to its day in Douala time; 8 days are kept; the
+// Each reading's increase goes to its day in Douala time; 92 days are kept (#621); the
 // week is today and the 6 days before; nothing recorded yet is null.
 const at = (iso) => new Date(iso);
-test("each reading's increase goes to its Douala day, and only 8 days are kept", () => {
+test("each reading's increase goes to its Douala day, and 92 days are kept", () => {
   const v = {};
   assert.equal(usedLastDays(v, 7, at("2026-11-27T10:00:00Z")), null, "nothing recorded yet");
   recordUsageDay(v, 5e8, at("2026-11-27T10:00:00Z"));
@@ -16,9 +16,11 @@ test("each reading's increase goes to its Douala day, and only 8 days are kept",
   recordUsageDay(v, 1e8, at("2026-11-27T23:30:00Z")); // 00:30 on the 28th in Douala
   recordUsageDay(v, 0, at("2026-11-27T10:00:00Z")); recordUsageDay(v, -5, at("2026-11-27T10:00:00Z"));
   assert.deepEqual(v.usageDays, { "2026-11-27": 7e8, "2026-11-28": 1e8 });
-  for (let d = 1; d <= 10; d++) recordUsageDay(v, 1e6, at(`2026-12-${String(d).padStart(2, "0")}T10:00:00Z`));
-  assert.equal(Object.keys(v.usageDays).length, 8);
-  assert.equal(Object.keys(v.usageDays)[0], "2026-12-03");
+  // A 30-day bundle keeps every day; only the last 92 are kept after that.
+  for (let d = 1; d <= 100; d++) recordUsageDay(v, 1e6, new Date(Date.parse("2026-12-01T10:00:00Z") + (d - 1) * 864e5));
+  assert.equal(Object.keys(v.usageDays).length, 92);
+  assert.equal(Object.keys(v.usageDays)[0], "2026-12-09");
+  assert.equal(Object.keys(v.usageDays).at(-1), "2027-03-10");
 });
 
 test("the week is today and the six days before it", () => {
