@@ -404,7 +404,10 @@ async function initialize() {
     }
     await restoreSavedCheckout();
   }
-  if (!subscriptionAccess.allowed && !paymentInProgress) showSubscriptionProtection();
+  // Desktop Buy a bundle draws one line for a running bundle, under Pay Now
+  // ("You can buy once your current bundle has ended."), and no notice box
+  // (canvas: DesktopBuyBundle; #589). A suspended account still gets its notice.
+  if (!subscriptionAccess.allowed && !paymentInProgress && !(deskMode() && subscriptionAccess.code === "ACTIVE_BUNDLE_EXISTS")) showSubscriptionProtection();
 
   const preferred = pageParams.get("plan");
   if (preferred && choose(preferred)) {
