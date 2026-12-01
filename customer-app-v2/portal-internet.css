@@ -199,3 +199,85 @@ body:not([data-portal-sub="redeem"]) #activateDevice { display: none; }
   body[data-current-tab="internet"] #managePlan.portal-internet__bundle--actions > .portal-internet__table { grid-row: 3; }
   body[data-current-tab="internet"] #managePlan.portal-internet__bundle--actions ~ #voucherHistory > .portal-vouchers__saved { grid-row: 2 / span 2; align-self: start; }
 }
+
+/* ---------- Usage on Unlimited bundles (#622; canvas PhoneInternet → Usage, DesktopInternet) ---------- */
+/* The active card: "2.9 GB used so far" and See usage ›. */
+.portal-bundle__usage { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: #c8d8d0; font-size: 13px; line-height: normal; }
+.portal-bundle__usage strong { color: #ffffff; font-size: 15px; }
+body.portal-page .portal-bundle a.portal-bundle__see-usage, body.portal-page .portal-bundle a.portal-bundle__see-usage:hover { display: flex; align-items: center; min-height: 44px; padding: 0 2px; color: #b9ee2e; font: 700 13px var(--nd-font-body); text-decoration: none; }
+.portal-usage__phone { display: flex; flex-direction: column; gap: 14px; }
+.usage-card { padding: 16px 18px; border: 1px solid #dfe5dc; border-radius: 16px; background: #fffef9; line-height: normal; }
+.usage-card__eyebrow { margin: 0; color: #4d6b00; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.usage-card__figure { margin: 8px 0 0; color: #10241c; font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+.usage-card__since { color: #5c6963; font-size: 14px; font-weight: 500; }
+.usage-card__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.usage-tile { padding: 10px 12px; border-radius: 10px; background: #eef3e9; }
+.usage-tile span { display: block; color: #5c6963; font-size: 12px; }
+.usage-tile strong { color: #10241c; font-size: 17px; }
+.usage-section { line-height: normal; }
+.usage-section__head { display: flex; justify-content: space-between; align-items: baseline; }
+.usage-h { margin: 0; color: #10241c; font: 700 15px var(--nd-font-body); letter-spacing: normal; }
+.usage-updated { color: #5c6963; font-size: 12px; }
+/* One column per day; the bars' heights are set by usage-view.js. */
+.usage-days__bars { display: grid; grid-template-columns: repeat(var(--usage-days, 6), minmax(0, 1fr)); gap: 10px; align-items: end; height: 132px; margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc; box-sizing: content-box; }
+.usage-days__col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.usage-days__value { color: #5c6963; font-size: 10px; white-space: nowrap; }
+.usage-days__bar { display: block; width: 100%; border-radius: 5px 5px 0 0; background: #003b2b; }
+.usage-days__bar--today { background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000; }
+.usage-days__names { display: grid; grid-template-columns: repeat(var(--usage-days, 6), minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.usage-days__name { color: #5c6963; font-size: 11px; text-align: center; }
+.usage-days__name--today { color: #10241c; font-weight: 700; }
+/* More than a week of days: narrower gaps, so fourteen fit a phone. */
+.usage-days--crowded .usage-days__bars, .usage-days--crowded .usage-days__names { gap: 4px; }
+.usage-days--crowded .usage-days__name { font-size: 9px; overflow: hidden; }
+.usage-device { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #dfe5dc; line-height: normal; }
+.usage-device__main { flex: 1; min-width: 0; }
+.usage-device__main strong { display: block; color: #10241c; font-size: 15px; }
+.usage-device__value { color: #10241c; font-size: 15px; }
+.usage-device__bar { display: block; width: 100%; height: 6px; margin-top: 6px; border: 0; border-radius: 999px; overflow: hidden; appearance: none; -webkit-appearance: none; background: #e7ece5; }
+.usage-device__bar::-webkit-progress-bar { border-radius: 999px; background: #e7ece5; }
+.usage-device__bar::-webkit-progress-value { border-radius: 999px; background: #003b2b; }
+.usage-device__bar::-moz-progress-bar { border-radius: 999px; background: #003b2b; }
+.usage-note { margin: 0; color: #5c6963; font-size: 13px; line-height: 1.45; }
+@media (max-width: 767.98px) {
+  /* One group at a time: Bundles, Usage or Vouchers. */
+  body:not([data-internet-view="usage"]) [data-internet-group="usage"] { display: none !important; }
+  body[data-internet-view="usage"] [data-internet-group="bundles"], body[data-internet-view="usage"] [data-internet-group="vouchers"] { display: none !important; }
+  body[data-current-tab="internet"] .portal-usage { margin-left: 2px; margin-right: 2px; }
+  .portal-internet__switch .nd-segmented__option { gap: 0; }
+}
+@media (min-width: 768px) {
+  /* The row between the bundle and the history: usage beside By device. The wrappers step aside so the panels share the page's grid. */
+  body[data-current-tab="internet"] .portal-usage, body[data-current-tab="internet"] .portal-usage__desk { display: contents; }
+  .usage-desk { min-width: 0; padding: 24px; border: 1px solid #dfe5dc; border-radius: 18px; background: #fffef9; line-height: normal; order: 3; }
+  .usage-desk--devices { display: flex; flex-direction: column; order: 4; }
+  body[data-current-tab="internet"][data-has-usage] #managePlan > * { order: 5; }
+  body[data-current-tab="internet"][data-has-usage] #managePlan > .portal-bundle { order: 1; }
+  body[data-current-tab="internet"][data-has-usage] #voucherHistory > .portal-vouchers__saved { order: 6; }
+  body[data-current-tab="internet"][data-has-usage] #bundlesCatalogue { order: 7; }
+  .usage-desk__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .usage-desk__h { margin: 0; color: #10241c; font: 600 22px var(--nd-font-display); letter-spacing: normal; line-height: normal; }
+  .usage-desk__updated, .usage-desk__sub, .usage-desk__note { color: #5c6963; font-size: 13px; }
+  .usage-desk__sub { margin: 4px 0 6px; }
+  .usage-desk__note { margin: 14px 0 0; }
+  .usage-desk__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 18px; }
+  .usage-desk__tile { padding: 12px 14px; border-radius: 12px; background: #eef3e9; }
+  .usage-desk__tile span { display: block; color: #5c6963; font-size: 13px; }
+  .usage-desk__tile span:last-child:not(:first-child) { font-size: 12px; }
+  .usage-desk__tile strong { color: #10241c; font-size: 22px; }
+  .usage-desk .usage-days__bars { gap: 14px; height: 150px; margin-top: 0; }
+  .usage-desk .usage-days__col { gap: 6px; }
+  .usage-desk .usage-days__value { font-size: 12px; }
+  .usage-desk .usage-days__bar { max-width: 56px; border-radius: 6px 6px 0 0; }
+  .usage-desk .usage-days__names { gap: 14px; margin-top: 8px; }
+  .usage-desk .usage-days__name { font-size: 12px; }
+  body.portal-page a.usage-desk__manage, body.portal-page a.usage-desk__manage:hover { display: flex; align-items: center; min-height: 44px; margin-top: 12px; color: #003b2b; font-size: 14px; font-weight: 700; }
+}
+@media (min-width: 1024px) {
+  body[data-current-tab="internet"] .usage-desk--main { grid-column: 1; grid-row: 2; }
+  body[data-current-tab="internet"] .usage-desk--devices { grid-column: 2; grid-row: 2; }
+  body[data-current-tab="internet"][data-has-usage] #managePlan > * { grid-row: 3; }
+  body[data-current-tab="internet"][data-has-usage] #managePlan > .portal-bundle { grid-row: 1; }
+  body[data-current-tab="internet"][data-has-usage] #voucherHistory > .portal-vouchers__saved { grid-row: 3; }
+  body[data-current-tab="internet"][data-has-usage] #managePlan.portal-internet__bundle--actions > .portal-internet__table { grid-row: 4; }
+}

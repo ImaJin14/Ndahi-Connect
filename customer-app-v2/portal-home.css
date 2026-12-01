@@ -275,3 +275,9 @@ body[data-current-tab="home"]:not([data-portal-sub]) .portal-head__notices > .ho
 .home-unl__pill.home-unl__pill--off { background: #eef0ee; color: #3d4a44; }
 @media (min-width: 768px) { .home-unl__pill.home-unl__pill--off { background: rgba(255, 255, 255, .12); color: #dce8e2; } }
 
+
+/* Home's usage strip under the bundle card's legend (#622, canvas PhoneHome): "2.9 GB used so far · 420 MB today" and Usage ›. */
+body.portal-page a.home-usage, body.portal-page a.home-usage:hover { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 0 12px; border-radius: 10px; background: #eef3e9; color: #10241c; font-size: 13px; text-decoration: none; }
+.home-usage__text { padding: 6px 0; line-height: 1.35; }
+.home-usage__text strong { font-size: 15px; }
+.home-usage__go { color: #003b2b; font-weight: 700; white-space: nowrap; }

@@ -7,6 +7,7 @@ import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { formatDataBalance } from "/shared/data-usage.js";
 import { unlimitedLeft, unlimitedDay, isUnlimited, compactBytes as compact } from "./active-bundle.js";
+import { usageCardLine } from "./usage-view.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const locale = () => (currentLanguage() === "fr" ? "fr" : "en-GB");
@@ -18,8 +19,11 @@ const left = (v) => (v.remainingBytes !== undefined ? v.remainingBytes : v.quota
 // "5 GB", "0.6 GB" as the boards write used data (#355).
 
 // Phones show one group at a time; the address decides which (#bundles or #vouchers).
-export function internetSwitch() {
-  return `<nav class="nd-segmented portal-internet__switch full" data-portal-view="bundles" aria-label="${h(L("portalTitleInternet"))}"><a class="nd-segmented__option" href="/dashboard#bundles" data-internet-switch="bundles">${h(L("portalInternetBundles"))}</a><a class="nd-segmented__option" href="/dashboard#vouchers" data-internet-switch="vouchers">${h(L("portalInternetVouchers"))}</a></nav>`;
+// With a running Unlimited bundle a third tab, Usage, sits between them (#622): Bundles · Usage · Vouchers.
+// They are tabs (arrow keys and aria-selected, set in portal-nav.js); the address keeps the choice on reload.
+export function internetSwitch({ usage = false } = {}) {
+  const tab = (id, key) => `<a class="nd-segmented__option" role="tab" id="internetTab-${id}" href="/dashboard#${id}" data-internet-switch="${id}">${h(L(key))}</a>`;
+  return `<nav class="nd-segmented portal-internet__switch full" role="tablist" data-portal-view="bundles" aria-label="${h(L("portalTitleInternet"))}">${tab("bundles", "portalInternetBundles")}${usage ? tab("usage", "usageTab") : ""}${tab("vouchers", "portalInternetVouchers")}</nav>`;
 }
 
 // The plan card (canvas): phones show "Active · plan", when it ends, data left
@@ -43,7 +47,7 @@ export function internetBundle({ result, active, current, canPurchase }) {
   return `<section class="portal-internet__bundle full${actions ? " portal-internet__bundle--actions" : ""}" data-portal-view="bundles" data-internet-group="bundles" id="managePlan" aria-labelledby="internetBundleTitle">
   <div class="nd-card nd-card--forest nd-on-forest portal-bundle${unlimited ? " portal-bundle--time" : ""}">
     <div class="portal-bundle__head"><div class="portal-bundle__name"><p class="nd-eyebrow" id="internetBundleTitle"><span class="nd-narrow-only">${h(active && plan ? `${L("portalActive")} · ${plan.name}` : plan ? plan.name : L("portalNoActiveBundle"))}</span><span class="nd-wide-only">${h(L(active ? "activeBundle" : "portalNoActiveBundle"))}</span></p>${plan ? `<p class="portal-bundle__plan nd-wide-only">${h(plan.name)}</p>` : ""}</div>${active ? `<span class="portal-bundle__ends">${h(unlimited ? L("homeUnlEnds", { when: unlimitedDay(ends) }) : L("portalEndsOn", { date: day(active.expiresAt) }))}</span>` : ""}</div>
-    ${unlimited ? `<p class="portal-bundle__amount portal-bundle__amount--time"><span data-time-left>${h(unlimitedLeft(ends - Date.now()))}</span> <span class="portal-bundle__unit">${h(L("homeUnlLeft"))}${slots ? `<span class="nd-wide-only"> · ${h(L("homeUnlSlots", { used: slots.used, total: slots.total }))}</span>` : ""}</span></p><progress class="nd-meter-bar portal-bundle__time" max="100" value="${gone.toFixed(1)}" aria-hidden="true"></progress>`
+    ${unlimited ? `<p class="portal-bundle__amount portal-bundle__amount--time"><span data-time-left>${h(unlimitedLeft(ends - Date.now()))}</span> <span class="portal-bundle__unit">${h(L("homeUnlLeft"))}${slots ? `<span class="nd-wide-only"> · ${h(L("homeUnlSlots", { used: slots.used, total: slots.total }))}</span>` : ""}</span></p><progress class="nd-meter-bar portal-bundle__time" max="100" value="${gone.toFixed(1)}" aria-hidden="true"></progress>${usageCardLine(result.bundleStatus?.bundle)}`
     : active ? `<p class="portal-bundle__amount">${h(formatDataBalance(remaining))}${quota ? ` <span>${h(L("portalOfLeft", { total: formatDataBalance(quota) }))}</span>` : ""}</p>${quota ? `<progress class="nd-meter-bar" max="100" value="${percent}" aria-label="${h(L("portalDataLeftPercent", { percent }))}">${percent}%</progress>` : ""}` : `<p class="portal-bundle__empty">${h(L("portalChooseToConnect"))}</p>`}
     ${note ? `<p class="portal-bundle__note nd-wide-only">${note}<a href="/billing-terms.html">${h(L("portalPackageRules"))}</a></p>` : ""}
   </div>
@@ -68,5 +72,5 @@ function earlierBundles(vouchers, active) {
     const usedText = v.usedBytes != null ? L("portalUsed", { amount: compact(v.usedBytes) }) : "";
     return `<div class="nd-row portal-internet__row"><span class="nd-row__main"><strong class="nd-row__title">${h(v.plan?.name || v.planId)}</strong><span class="nd-meta">${h([dates(v), usedText].filter(Boolean).join(" · "))}</span></span><span class="nd-pill">${h(L(WORDS[v.status]))}</span></div>`;
   }).join("")}</section>` : ""}
-  <section class="portal-internet__table nd-wide-only" aria-labelledby="bundleHistoryTitle"><h2 class="portal-internet__card-h" id="bundleHistoryTitle">${h(L("portalBundleHistory"))}</h2><table><thead><tr><th scope="col">${h(L("portalColBundle"))}</th><th scope="col">${h(L("portalColDates"))}</th><th scope="col">${h(L("portalColUsed"))}</th><th scope="col">${h(L("adminColStatus"))}</th></tr></thead><tbody>${rows.map((v) => `<tr><td><strong>${h(v.plan?.name || v.planId)}</strong></td><td>${h(dates(v))}</td><td>${h(used(v))}</td><td><span class="nd-pill${v.status === "active" ? " nd-pill--success" : ""}">${h(L(WORDS[v.status] || "portalStatusActive"))}</span></td></tr>`).join("")}</tbody></table></section>`;
+  <section class="portal-internet__table nd-wide-only" aria-labelledby="bundleHistoryTitle"><h2 class="portal-internet__card-h" id="bundleHistoryTitle">${h(L("portalBundleHistory"))}</h2><table><thead><tr><th scope="col">${h(L("portalColBundle"))}</th><th scope="col">${h(L("portalColDates"))}</th><th scope="col">${h(L("portalColUsed"))}</th><th scope="col">${h(L("adminColStatus"))}</th></tr></thead><tbody>${rows.map((v) => `<tr><td><strong>${h(v.plan?.name || v.planId)}</strong></td><td>${h(dates(v))}</td><td${v === active && isUnlimited(v) ? " data-usage-so-far" : ""}>${h(used(v))}</td><td><span class="nd-pill${v.status === "active" ? " nd-pill--success" : ""}">${h(L(WORDS[v.status] || "portalStatusActive"))}</span></td></tr>`).join("")}</tbody></table></section>`;
 }
