@@ -339,3 +339,18 @@ Owner, 30 Nov: "also do the admin flow, admins should be able to print users act
 - English and French.
 
 **Example data:** Amina's latest bundle payment in Rewards is 18 Nov, the day her current bundle started (`PhoneRewards`, `AdminRewards`).
+
+## Phone app map (owner, 1 Dec)
+
+Owner, 1 Dec: "Design a complete flow diagram for mobile screens". Design: `MobileFlow` (new, on the Mobile page, left of `ConnectFlow`). It draws every phone board, live, and how they connect; no screen changes.
+
+- **Getting online:** the Wi-Fi page offers **A** I have an account (then You're online, Forgot PIN, or Claim a gift), **B** I have a code, **C** Join a bundle (the bundle's owner approves on their own phone), **D** I'm new (then the first bundle; a friend's link opens the invite page and the same step) and **E** Shop as a guest (Product, Checkout, Order tracking, with no account). Scanning a slip's QR opens Scan to connect; the Black Friday page opens its offer screen.
+- Every way online ends signed in, on **Home**. The tab bar then opens five sections:
+  - **Home:** Device slots (then Replace a device) and Notifications; the same Home when a bundle is ending, during an outage, and in French.
+  - **Internet:** Buy a bundle (then Receipt or Payment failed), Buy for someone else, Saved voucher (then the printed slip), Payment rules.
+  - **Shop:** Product, Checkout, Order tracking; Home starter kit (then Book the install, or Pay in 3).
+  - **Activity:** each payment opens its receipt, each order its tracking.
+  - **Account:** Edit profile, Change PIN, Passkey, Signed-in devices, Rewards, Home router, Help.
+- The resellers' Market kiosk sits beside the map: it is not a customer screen.
+- A screen drawn in one place shows elsewhere as a grey pill saying where it is drawn. Back links aren't drawn.
+- **Styles on the board:** the canvas puts every imported screen's `<helmet>` styles in the board's page, unscoped, and 17 class names (`.btn`, `.btn2`, `.row`, `.st` and others) are defined differently by different screens. On its own board each screen is right; on a board that imports many, the last definition wins (the `PhonePairReview` fix above was one case). `MobileFlow` restates each screen's own rules under its thumbnail (`.mf-<Board> .btn{…}`), so every thumbnail looks as it does alone.

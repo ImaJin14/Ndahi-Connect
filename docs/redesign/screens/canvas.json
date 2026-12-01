@@ -841,6 +841,15 @@
    "x": -2700,
    "y": 0,
    "page": "admin"
+  },
+  "MobileFlow.dc.html": {
+   "h": 3020,
+   "is_interactive": true,
+   "title": "Phone app map \u2014 every screen and how they connect (getting online \u00b7 tab bar \u00b7 five tabs)",
+   "w": 3600,
+   "x": -6700,
+   "y": 0,
+   "page": "mobile"
   }
  },
  "createdOnFiles": {
@@ -876,7 +885,8 @@
   "mpromo",
   "msvc",
   "mshared",
-  "apromo"
+  "apromo",
+  "mflow"
  ],
  "notes": {
   "guest": {
@@ -1100,6 +1110,15 @@
    "w": 240,
    "x": 0,
    "y": 7456
+  },
+  "mflow": {
+   "kind": "title1",
+   "maxW": 3600,
+   "text": "App map \u2014 every phone screen and how they connect",
+   "w": 240,
+   "x": -6700,
+   "y": -300,
+   "page": "mobile"
   }
  },
  "order": [
@@ -1193,7 +1212,8 @@
   "Brochure.dc.html",
   "PhoneRewards.dc.html",
   "PhoneInvite.dc.html",
-  "AdminRewards.dc.html"
+  "AdminRewards.dc.html",
+  "MobileFlow.dc.html"
  ],
  "pages": [
   {
