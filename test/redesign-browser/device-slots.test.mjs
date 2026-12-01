@@ -67,6 +67,9 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
   // The main device is set, so its controls stay folded; the old list and add bar aren't drawn.
   assert.equal(await page.locator("[data-slots-more]").evaluate((el) => el.open), false);
   assert.equal(await page.locator("#wifiDeviceList").isVisible(), false);
+  // One count everywhere (#595): one device is online, two hold slots, and the list behind the slots view counts the holders too.
+  await page.locator("#wifiDeviceList .portal-devices__slots").waitFor({ state: "attached" });
+  assert.match(await page.locator("#wifiDeviceList .portal-devices__slots").textContent(), /^2 of 2 device slots in use/);
   assert.equal(await page.locator(".portal-devices__add").isVisible(), false);
   assert.deepEqual(await lowContrastText(page), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
