@@ -205,6 +205,8 @@ export const SCREENS = [
     ["admin-home", "Home", "Admin", "/dashboard#home", "Redesigned (#377): every figure from the API, with router uptime recorded from each router check", { panel: "home" }],
     // The admin workflow board (#635): every job starts on Home, so this captures Home.
     ["admin-flow", "Admin workflow board", "AdminFlow", "/dashboard#home", "A board of every admin job, each built on its own screen (checked in #635); this capture is Home, where every job starts", { panel: "home" }],
+    // The admin app map (#643): every admin screen and how they connect; staff start on Home.
+    ["admin-map", "Admin app map board", "AdminMap", "/dashboard#home", "A board of every admin screen and how they connect, each built on its own screen (checked in #643); this capture is Home, where staff start", { panel: "home" }],
     ["admin-devices", "Live devices", "AdminDevices", "/dashboard#devices", "Redesigned (#381): one row per customer and a devices pop-up; access point and signal show \"—\" (the access points run standalone)", { panel: "devices", menu: "devices", expect: ["#liveDevices"] }],
     ["admin-connections", "Connections", "AdminConnections", "/dashboard#connections", "Redesigned (#380: checked every minute; uplink as ping and traffic in use, no speed test; standalone access points)", { panel: "connections", menu: "connections" }],
     ["admin-homerouters", "Home WISP routers", "AdminHomeRouters", "/home-routers.html", "Redesigned (#340): routers, sharing, Reconcile now; the pilot tools stay in the old admin",
