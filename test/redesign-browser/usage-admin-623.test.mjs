@@ -75,7 +75,7 @@ test("the admin sees a customer's usage and the network's, and Top users open th
   const rows = await page.locator("#customer-panel-overview .admin-rows .admin-row:not([hidden]) .admin-row__label").allInnerTexts();
   assert.equal(rows[rows.indexOf("Time left") + 1], "Used this bundle");
   const tabs = page.locator(".admin-subtabs [role=tab]");
-  assert.deepEqual(await tabs.allInnerTexts(), ["Overview", "Usage", "Payments & orders", "Devices"]);
+  assert.deepEqual(await tabs.allInnerTexts(), ["Overview", "Usage", "Points", "Payments & orders", "Devices"]);
   // A real tab: arrow keys move, the chosen one is selected, 44 px high.
   await tabs.first().focus(); await page.keyboard.press("ArrowRight");
   const usage = page.locator("#customer-panel-usage");

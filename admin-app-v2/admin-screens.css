@@ -1433,7 +1433,7 @@ body[data-admin-view="services"] .nd-admin-shell__main { row-gap: 20px; }
 .admin-points__friend { color: #345000; font-size: 14px; white-space: nowrap; }
 .admin-points__friend--pending { color: #6b3a00; }
 .admin-points__note { margin: 10px 0 0; color: #5c6963; font-size: 13px; }
-.admin-points__correct { display: flex; flex-direction: column; gap: 10px; }
+.admin-points__correct { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .admin-points__correct-head { display: flex; align-items: center; gap: 10px; }
 .admin-points__owners { padding: 3px 9px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700; }
 .admin-points__correct label { font-size: 13px; font-weight: 700; }

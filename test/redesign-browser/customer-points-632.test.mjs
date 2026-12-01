@@ -26,7 +26,7 @@ test("staff see a customer's points on Overview and the Points tab; owners corre
   const date = (i) => new Date(now - (29 - i) * DAY).toLocaleDateString("en-CA", { timeZone: "Africa/Douala" }), at = (d) => new Date(now + d * DAY).toISOString();
   const noon = (i) => new Date(Date.parse(date(i) + "T12:00:00+01:00")).toISOString();
   await store.transaction((s) => {
-    for (const role of ["owner", "operator", "auditor"]) { s.adminUsers.push({ id: role, username: role, displayName: role, role, active: true, passkeys: [] });
+    for (const role of ["owner", "operator", "auditor", "reseller"]) { s.adminUsers.push({ id: role, username: role, displayName: role, role, active: true, passkeys: [] });
       s.adminSessions.push({ userId: role, role, tokenHash: hashSecret(role + "-token", secret), csrfToken: "csrf", expiresAt: "2099-01-01T00:00:00.000Z" }); }
     s.bundles.push({ id: "p2", name: "Personal Unlimited", price: 3500, validityHours: 168, accessType: "personal_unlimited", deviceSlots: 2, deviceLimit: 2, quotaGb: null, status: "published", catalogue: "unlimited" });
     s.customers.push({ id: "c-amina", name: "Amina N.", phone: "670001245", email: "amina@example.com", status: "active", createdAt: at(-72), pinHash: "x", passkeys: [] },
@@ -84,7 +84,7 @@ test("staff see a customer's points on Overview and the Points tab; owners corre
 
   const get = (role, path) => fetch(api + path, { headers: { cookie: `admin_session=${role}-token` } });
   // The API: owners and operators; the same balance and history as the customer's Rewards; friends masked.
-  for (const role of ["auditor"]) assert.equal((await get(role, "/api/admin/customers/c-amina/points")).status, 403, role);
+  for (const role of ["auditor", "reseller"]) assert.equal((await get(role, "/api/admin/customers/c-amina/points")).status, 403, role);
   assert.equal((await get("owner", "/api/admin/customers/nobody/points")).status, 404);
   const answer = await get("operator", "/api/admin/customers/c-amina/points");
   assert.equal(answer.status, 200);
