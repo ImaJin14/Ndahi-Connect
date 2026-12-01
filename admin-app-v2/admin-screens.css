@@ -674,6 +674,10 @@ body[data-admin-view="products"] #adminHeadActions .admin-products__add { min-he
 .admin-products__edit { color: var(--nd-forest); font-size: var(--nd-fs-small); font-weight: 700; }
 .admin-product { display: flex; align-items: center; gap: var(--nd-space-10); }
 .admin-product strong { display: block; }
+/* A long product name wraps inside its cell, so every column stays in the panel at 1280 px (#599);
+   the other cells keep to one line. */
+.admin-dashboard .admin-products__table td:first-child { min-width: 220px; white-space: normal; }
+.admin-product > span:last-child, .admin-product > div:last-child { min-width: 0; overflow-wrap: anywhere; }
 .admin-product__cat { color: var(--nd-muted); font-size: var(--nd-fs-caption); }
 .admin-product__thumb { flex-shrink: 0; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--nd-sage); }
 .admin-product__thumb img { display: block; width: 40px; height: 40px; object-fit: cover; }
@@ -1371,3 +1375,8 @@ body[data-admin-view="services"] .nd-admin-shell__main { row-gap: 20px; }
 .admin-insights__top-used { text-align: right; }
 .admin-insights__top strong { display: block; font-size: 14px; }
 .admin-insights__top span span { color: #5c6963; font-size: 12px; }
+
+/* ---------- A page while its data loads (#599): the kit's spinner and "Loading…" ---------- */
+.admin-page-state { display: flex; align-items: center; gap: var(--nd-space-10); min-height: 96px; margin: 0; color: var(--nd-muted); font-size: var(--nd-fs-small); }
+.admin-page-state .nd-spinner { color: var(--nd-forest); }
+[data-page-error] .nd-state { align-items: flex-start; text-align: left; }

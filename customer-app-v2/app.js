@@ -25,8 +25,9 @@ import { mountDataBalance } from "./data-balance.js";
 import { renewalExtras, showRenewal } from "./renewal.js";
 import { mountVoucherHistory } from "./voucher-history.js";
 import { outageBanner, outageLine } from "./outage.js";
-import { setOutage } from "./active-bundle.js";
+import { setOutage, isUnlimited } from "./active-bundle.js";
 import { internetBundle, internetSwitch } from "./portal-internet.js";
+import { usageHosts, mountUsage } from "./usage-view.js";
 import { activityColumns, activityDay, activityFilters, activityIcon, activityMethod, activityOpen, mountActivity, paymentMeta, paymentPill, voucherRows, waitingBanner } from "./portal-activity.js";
 import { accountHub, mountAccountHub } from "./portal-account.js";
 import { mountCurrentWifi } from "./current-wifi.js";
@@ -90,7 +91,7 @@ const receiptWhen = (at, lang) => `${receiptDay(at, lang)}, ${receiptTime(at, la
 const WALLETS = { mtn: "MTN MoMo", orange: "Orange Money" }, NETWORKS = { mtn: "MTN", orange: "Orange" };
 function receiptBundle(receipt, L) {
   const terms = receipt.terms || {}, hours = Number(terms.validityHours), days = hours / 24, name = receipt.plan?.name || L("portalNotRecorded");
-  const length = !Number.isFinite(hours) || hours <= 0 ? "" : Number.isInteger(days) ? L(days === 1 ? "portalReceiptOneDay" : "portalReceiptDays").replace("{count}", days) : L(hours === 1 ? "portalReceiptOneHour" : "portalReceiptHours").replace("{count}", hours);
+  const length = !Number.isFinite(hours) || hours <= 0 ? "" : Number.isInteger(days) && days > 1 ? L("portalReceiptDays").replace("{count}", days) : L(hours === 1 ? "portalReceiptOneHour" : "portalReceiptHours").replace("{count}", hours);
   const devices = (count) => L(count === 1 ? "portalReceiptOneDevice" : "portalReceiptDevicesCount").replace("{count}", count);
   if (terms.accessType === "personal_unlimited") return { bundle: [name, length, Number.isInteger(terms.deviceSlots) ? devices(terms.deviceSlots) : ""].filter(Boolean).join(" · "), validity: length ? L("portalReceiptFromFirst").replace("{length}", length) : L("portalNotRecorded") };
   if (terms.accessType === "home_wisp_unlimited") return { bundle: [name, length].filter(Boolean).join(" · "), validity: length ? L("portalReceiptFromFirst").replace("{length}", length) : L("portalNotRecorded") };
@@ -303,6 +304,8 @@ async function load() {
   const netBanner = networkBannerState({ purchaseAccess: result.purchaseAccess, active, zone: result.zone });
   const netBannerMarkup = `<aside class="network-state-banner network-state-banner-${netBanner.status}" role="status" aria-label="${h(t("homeNetworkStatus", document.documentElement.lang))}"><div class="network-banner-indicator" aria-hidden="true"></div><div class="network-banner-text"><span class="network-banner-badge">${h(netBanner.badge)}</span><span class="network-banner-message">${h(netBanner.message)}</span></div>${netBanner.actionText && netBanner.actionHref ? `<a class="network-banner-action" href="${h(netBanner.actionHref)}">${h(netBanner.actionText)}</a>` : ""}</aside>`;
   stopConnectivity();
+  // A running Unlimited bundle shows its usage (#622); a fixed-data bundle keeps today's screens.
+  const usageShown = Boolean(active) && (isUnlimited(active) || isUnlimited(result.bundleStatus?.bundle));
   const lang = currentLanguage();
   // Redesign: network notices sit in the page head (the Home hero on phones).
   // During an outage (#259) the hero's network line names it instead.
@@ -324,10 +327,11 @@ async function load() {
     <section class="home-shop" id="homeShop" aria-labelledby="homeShopTitle" hidden><div class="nd-section-head"><h2 id="homeShopTitle" class="nd-h3"><span class="nd-narrow-only">${h(t("portalShopTitle", lang))}</span><span class="nd-wide-only">${h(t("homeShopTitleWide", lang))}</span></h2><a class="nd-section-head__link" href="/dashboard#shop"><span class="nd-narrow-only">${h(t("uiTabShop", lang))}</span><span class="nd-wide-only">${h(t("homeOpenShop", lang))}</span></a></div><div class="home-shop__items" id="homeShopItems"></div></section>
     ${homeRecentActivity(result.payments)}
     ${active ? '<div class="full" id="installApp" hidden></div>' : ""}
-    <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
+    <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? result.bundleStatus?.bundle?.slots?.used ?? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
 </div>
-    ${internetSwitch()}
+    ${internetSwitch({ usage: usageShown })}
     ${internetBundle({ result, active, current, canPurchase })}
+    ${usageShown ? usageHosts() : ""}
     ${active?.accessMode === "home" ? "" : `<details class="portal-catalogue full" data-portal-view="bundles" data-internet-group="bundles" id="bundlesCatalogue"><summary>${h(t("portalBundlesAndPrices", currentLanguage()))}</summary>${bundleCatalogue(result)}</details>`}
     <div class="account-layout full" data-portal-view="account">
       ${accountHub(result.customer, security, { homeRegistered: result.homeRouter?.registered === true })}
@@ -387,6 +391,8 @@ async function load() {
     }
   } });
   mountVoucherHistory({ vouchers: result.vouchers, activeId: active?.id });
+  // Usage on a running Unlimited bundle (#622): the Usage tab, the desktop row and the slot lines.
+  void mountUsage(call, { unlimited: usageShown, plan: result.bundleStatus?.bundle?.plan?.name || active?.plan?.name || "" });
   mountActivity({ call });
   document.querySelectorAll("details[data-payment-row]").forEach((row) => { row.ontoggle = () => { if (row.open) openPayments.add(row.dataset.paymentRow); else openPayments.delete(row.dataset.paymentRow); }; });
   mountAccountHub(call);
@@ -456,7 +462,7 @@ const redeemCodeLabel = (code) => {
 };
 function redeemTerms(voucher, L) {
   const plan = voucher.plan || {}, hours = Number(plan.validityHours ?? voucher.validityHours), days = hours / 24;
-  const duration = Number.isInteger(days) ? L(days === 1 ? "portalRedeemOneDay" : "portalRedeemDays", { count: days }) : L(hours === 1 ? "portalRedeemOneHour" : "portalRedeemHours", { count: hours });
+  const duration = Number.isInteger(days) && days > 1 ? L("portalRedeemDays", { count: days }) : L(hours === 1 ? "portalRedeemOneHour" : "portalRedeemHours", { count: hours });
   const count = Number(voucher.deviceSlots ?? voucher.deviceLimit ?? plan.deviceLimit) || 1;
   const devices = L(count === 1 ? "portalRedeemOneDevice" : "portalRedeemDevices", { count });
   if (voucher.accessType === "personal_unlimited" || voucher.quotaBytes === null) return L("portalRedeemUnlimited", { duration, devices });

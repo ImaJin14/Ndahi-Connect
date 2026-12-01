@@ -7,6 +7,8 @@ import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { customerUsageMarkup, paintUsage, usedThisBundle } from "./customer-usage.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
+import { bundleLength } from "./bundle-length.js";
 import { mountRecords } from "/records.js";
 import { maskPhone, paymentFor, paymentMethod, paymentStatus, saveFile } from "/payments.js";
 import { requestAdminActionProof } from "/action-proof.js";
@@ -119,7 +121,7 @@ const STALE_DAYS = [7, 14, 30, 60, 90];
 // stale view, the export (canvas: AdminCustomers).
 // "[PLAN 1] · 1 GB · 1 day" for the gift bundle choice.
 const bundleChoice = (b) => [b.name, b.quotaGb == null ? L("adminUnlimited") : `${b.quotaGb} GB`,
-  b.validityHours % 24 === 0 ? L(b.validityHours === 24 ? "adminOneDay" : "adminDays", { count: b.validityHours / 24 }) : L("adminHours", { count: b.validityHours })].join(" · ");
+  bundleLength(b.validityHours)].join(" · ");
 const requestKey = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9_-]/g, "");
 
 export function mountCustomerRecords(container, { call, searchHost, filtersHost = null, noteHost = null, api = "", bundles = [] }) {
@@ -260,10 +262,13 @@ export function mountCustomerRecords(container, { call, searchHost, filtersHost 
 export async function showCustomerDetail(host, { call, id: address, role, canManage, storeRole, setHead, statusHost }) {
   // "#customer/<id>/usage" opens the Usage tab (Insights' Top users link there, #623).
   const [id, wanted] = String(address || "").split("/");
-  host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
+  pageLoading(host);
   if (statusHost) statusHost.replaceChildren();
   const found = await call(`/api/admin/records?${new URLSearchParams({ collection: "customers", q: id, pageSize: 20 })}`).catch((error) => ({ error }));
   if (!host.isConnected) return false;
+  pageLoaded(host);
+  // The request itself failed: say so, with Try again (a customer that isn't there keeps its own message below).
+  if (found.error) { pageError(host, found.error.message, () => showCustomerDetail(host, { call, id: address, role, canManage, storeRole, setHead, statusHost })); return false; }
   const c = found.items && found.items.find((item) => item.id === id);
   if (!c) {
     host.innerHTML = `<p class="nd-callout nd-callout--warning" role="status">${h(found.error ? found.error.message || L("adminCustomerFailed") : L("adminCustomerMissing"))}</p>`;

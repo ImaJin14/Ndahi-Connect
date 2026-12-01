@@ -23,10 +23,11 @@ export const xaf = (value) => `${Number(value).toLocaleString(currentLanguage() 
 const devicesLabel = (n) => L(n === 1 ? "deskBuyOneDevice" : "deskBuyDevices", { count: n });
 export function validityLabel(plan) {
   const value = Number(plan.validityValue), unit = plan.validityUnit;
-  if (unit === "days") return L(value === 1 ? "deskBuyOneDay" : "deskBuyDays", { count: value });
+  // A day reads "24 hours", as the catalogue names it (#597).
+  if (unit === "days") return value === 1 ? L("deskBuyHours", { count: 24 }) : L("deskBuyDays", { count: value });
   if (unit === "hours") return L(value === 1 ? "deskBuyOneHour" : "deskBuyHours", { count: value });
   const hours = Number(plan.validityHours) || 0;
-  return hours % 24 === 0 ? L(hours === 24 ? "deskBuyOneDay" : "deskBuyDays", { count: hours / 24 }) : L("deskBuyHours", { count: hours });
+  return hours % 24 === 0 && hours > 24 ? L("deskBuyDays", { count: hours / 24 }) : L("deskBuyHours", { count: hours });
 }
 const isPersonal = (plan) => plan.accessType === "personal_unlimited";
 const isHome = (plan) => plan.accessType === "home_wisp_unlimited";
