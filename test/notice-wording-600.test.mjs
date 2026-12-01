@@ -33,12 +33,13 @@ test("the common browsers read as a browser and a system; anything else as nothi
 });
 
 test("a sign-in notice names the browser in plain words, in English and French", () => {
-  const notice = signInWords("pin", UA["Chrome, Linux"], true);
+  const notice = signInWords("pin", UA["Chrome, Linux"]);
   assert.equal(notice.body, "New sign-in with your PIN on Chrome, Linux. Not you? Change your PIN and sign out other devices.");
+  assert.deepEqual([notice.title, notice.fr.title, signInWords("passkey", "").title], ["PIN sign-in", "Connexion par code PIN", "Passkey sign-in"]);
   assert.equal(notice.fr.body, "Nouvelle connexion avec votre code PIN sur Chrome, Linux. Ce n’était pas vous ? Changez votre code PIN et déconnectez les autres appareils.");
-  assert.equal(signInWords("passkey", UA["Safari, iPhone"], false).body, "New sign-in with your passkey on Safari, iPhone. Not you? Change your PIN and sign out other devices.");
-  assert.equal(signInWords("pin", "", true).body, "New sign-in with your PIN on a browser. Not you? Change your PIN and sign out other devices.");
-  assert.equal(signInWords("pin", "", true).fr.body, "Nouvelle connexion avec votre code PIN sur un navigateur. Ce n’était pas vous ? Changez votre code PIN et déconnectez les autres appareils.");
+  assert.equal(signInWords("passkey", UA["Safari, iPhone"]).body, "New sign-in with your passkey on Safari, iPhone. Not you? Change your PIN and sign out other devices.");
+  assert.equal(signInWords("pin", "").body, "New sign-in with your PIN on a browser. Not you? Change your PIN and sign out other devices.");
+  assert.equal(signInWords("pin", "").fr.body, "Nouvelle connexion avec votre code PIN sur un navigateur. Ce n’était pas vous ? Changez votre code PIN et déconnectez les autres appareils.");
 });
 
 const now = new Date("2026-11-29T12:00:00Z"), ago = (minutes) => new Date(+now - minutes * 60000).toISOString(), mac = "A4:BB:CC:DD:EE:57";

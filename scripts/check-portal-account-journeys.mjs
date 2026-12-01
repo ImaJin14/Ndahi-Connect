@@ -405,9 +405,9 @@ try {
     await page.waitForURL(/\/dashboard#account$/);
     await openSecurityHistory(page);
     const centre = page.getByRole('dialog', { name: 'Notifications', exact: true });
-    await centre.getByRole("heading", { name: /^(New sign-in|Sign-in)$/ }).waitFor();
+    await centre.getByRole('heading', { name: /Passkey sign-in/ }).waitFor();
     assert.equal((await store.snapshot()).securityEvents.filter((e) => e.type === 'customer.passkey_login.succeeded').length, 1);
-    await notificationLink(centre, /^(New sign-in|Sign-in)$/, 'Review sessions').click();
+    await notificationLink(centre, /Passkey sign-in/, 'Review sessions').click();
     await page.waitForURL(/#sessions$/);
     assert.equal(await page.locator('#sessionActivity').evaluate((el) => el.open), true);
   }, 320);

@@ -20,7 +20,7 @@ test("each actual PIN sign-in creates one scoped history item; reloads and heart
   assert.equal(result.status, 200); assert.match(browserCookie(result), /^ndahi_signin_browser=[A-Za-z0-9_-]{43}$/);
   for (let n = 0; n < 3; n++) { await f.call("/api/account/dashboard"); await f.call("/api/account/security"); await f.call(inbox); }
   const items = (await f.call(inbox)).body.items.filter((n) => n.id.startsWith("sign-in:"));
-  assert.equal(items.length, 1); assert.match(items[0].title, /^(New sign-in|Sign-in)$/); assert.match(items[0].body, /^New sign-in with your PIN on /);
+  assert.equal(items.length, 1); assert.equal(items[0].title, "PIN sign-in"); assert.match(items[0].body, /^New sign-in with your PIN on /);
   // No IP address and no raw browser string in a notice (#600); the security record keeps them.
   assert.doesNotMatch(JSON.stringify([items[0].title, items[0].body, items[0].fr]), /203\.0\.113\.10|Mozilla|AppleWebKit/);
   assert.match(items[0].body, /Not you\? Change your PIN and sign out other devices\.$/); assert.equal(items[0].url, "/dashboard#sessions"); assert.equal(items[0].linkLabel, "Review sessions");
@@ -58,7 +58,7 @@ test("passkey, setup and voucher account methods use stable event identities wit
   });
   const items = (await f.call(inbox)).body.items;
   assert.equal(items.length, 3); assert.equal(new Set(items.map((n) => n.id)).size, 3);
-  assert.ok(items.some((n) => /with your passkey/.test(n.body)));
+  assert.ok(items.some((n) => n.title === "Passkey sign-in" && /with your passkey/.test(n.body)));
   assert.doesNotMatch(JSON.stringify(items), /browserHash|publicKey|credential|pinHash|token/);
 });
 
@@ -123,7 +123,7 @@ test("initial PIN creation still records one genuine account-setup sign-in", asy
   const s = await f.store.snapshot();
   assert.equal(s.securityEvents.filter((e) => e.type === loginMethods.setup).length, 1);
   const items = notificationItems(s, { type: "customer", id: "c1" }, f.now()).filter((n) => n.id.startsWith("sign-in:"));
-  assert.equal(items.length, 1); assert.match(items[0].body, /after setting up your account/);
+  assert.equal(items.length, 1); assert.equal(items[0].title, "Account setup sign-in"); assert.match(items[0].body, /after setting up your account/);
 });
 
 test("retained important sign-in notices keep the same identity and read version when audit history is trimmed", async (t) => {

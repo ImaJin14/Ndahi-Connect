@@ -247,8 +247,8 @@ try {
   await openSecurityHistory(owner);
   const securityPanel = owner.getByRole("dialog", { name: "Notifications", exact: true });
   await securityPanel.getByRole("heading", { name: "Account security changed", exact: true }).waitFor();
-  await securityPanel.getByRole("heading", { name: /^(New sign-in|Sign-in)$/ }).waitFor();
-  await notificationLink(securityPanel, /^(New sign-in|Sign-in)$/, "Review sessions").click();
+  await securityPanel.getByRole("heading", { name: /PIN sign-in/ }).waitFor();
+  await notificationLink(securityPanel, /PIN sign-in/, "Review sessions").click();
   await owner.waitForURL(/#sessions$/);
   await owner.locator("#sessionActivity [data-revoke-session]:visible").first().waitFor(); // v2 marks this device "You" instead
   assert.equal(await owner.locator("#sessionActivity").evaluate((el) => el.open), true);

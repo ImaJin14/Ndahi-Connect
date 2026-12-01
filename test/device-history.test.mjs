@@ -15,7 +15,7 @@ test("retained terminal access and superseded disconnect history stays scoped an
   const s = await f.store.snapshot(), own = notificationItems(s, { type: "customer", id: "c1" }, f.now());
   assert.equal(own.filter((n) => n.id === "device:history-1").length, 1);
   const ended = own.find((n) => n.id === "wifi-disconnect:old-disconnect");
-  assert.match(ended.body, /does not confirm disconnection/);
+  assert.equal(ended.body, "A device reconnected before it was disconnected.");
   assert.equal(ended.pushEligible, false);
   assert.equal(ended.url, "/dashboard#devices");
   assert.equal(JSON.stringify(own).includes(s.vouchers[0].code), false);
