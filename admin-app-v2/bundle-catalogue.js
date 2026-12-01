@@ -8,6 +8,8 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
+import { bundleLength } from "./bundle-length.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const DEVICE_COLUMNS = [1, 2, 3, 4, 5, 6];
@@ -20,13 +22,12 @@ const isHome = (b) => b.accessType === "home_wisp_unlimited";
 // "5 hours", "24 hours", "7 days": as the bundle was set up.
 export function validityLabel(b) {
   const value = Number(b.validityValue), unit = b.validityUnit === "days" ? "days" : "hours";
-  if (unit === "days") return value === 1 ? L("adminCatOneDay") : L("adminCatDays", { count: value });
-  return value === 1 ? L("adminCatOneHour") : L("adminCatHours", { count: value });
+  return bundleLength(unit === "days" ? value * 24 : value);
 }
 // Legacy plans by their own terms: "5 GB · 7 days · 1 device".
 function legacyDetail(p) {
   const hours = Number(p.validityHours) || 0;
-  const time = hours % 24 === 0 && hours >= 24 ? (hours === 24 ? L("adminCatOneDay") : L("adminCatDays", { count: hours / 24 })) : hours === 1 ? L("adminCatOneHour") : L("adminCatHours", { count: hours });
+  const time = bundleLength(hours);
   return [p.quotaGb == null ? L("adminBundleUnlimited") : `${number(p.quotaGb)} GB`, time, devices(Number(p.deviceLimit) || 1)].join(" · ");
 }
 export function bundleTerms(b) {
@@ -95,7 +96,8 @@ export function mountCatalogue(host, { call }) {
   const named = (b) => `${b.name} · ${bundleTerms(b)}`;
 
   function render() {
-    if (!data) { host.innerHTML = error ? `<p class="nd-callout nd-callout--danger">${h(error)}</p>` : `<p class="nd-meta">${h(L("adminLoading"))}</p>`; return; }
+    if (!data) { if (error) pageError(host, error, () => api.refresh()); else pageLoading(host); return; }
+    pageLoaded(host);
     const all = rows(), counts = { all: all.length, published: 0, unpublished: 0, archived: 0 };
     all.forEach((b) => { counts[b.status]++; });
     const onSale = (test) => data.bundles.filter((b) => test(b) && b.status === "published").length;
@@ -183,10 +185,13 @@ export function mountCatalogue(host, { call }) {
     if (event.key === "Escape" && dialog) { event.preventDefault(); host.querySelector("[data-cat-cancel]")?.click(); }
   });
 
-  return {
+  const api = {
     async refresh() {
+      // Nothing to show yet: say it's loading (the page used to stay blank until the answer came, #599).
+      if (!data) { error = ""; render(); }
       try { data = await call("/api/admin/catalogue"); error = ""; } catch (e) { error = e.message; }
       render();
     },
   };
+  return api;
 }

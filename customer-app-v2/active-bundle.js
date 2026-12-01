@@ -7,6 +7,7 @@
 import { escapeHtml as h } from '/shared/safe-html.js';
 import { formatDataBalance, formatExpiryCountdown, fuelStatusClass, dataWarning } from '/shared/data-usage.js';
 import { usageStrip, usageAmount } from './usage-view.js';
+import { dataAmount } from './data-amount.js';
 import { format } from '/shared/i18n.js';
 import { currentLanguage } from '/shared/ui/dom.js';
 
@@ -14,16 +15,12 @@ const L = (key, values) => format(key, values || {}, currentLanguage());
 // Preserve the established English hooks while formatting French values without
 // changing the underlying API evidence or byte units (decimal, like v1).
 // "1.8 GB", as the boards write small totals (#354, #355): trailing zeros dropped.
-export const compactBytes = (bytes) => fmt(bytes).replace(/([.,]\d*?)0+(?= )/, '$1').replace(/[.,](?= )/, '');
+export const compactBytes = (bytes) => fmt(bytes);
+// Home writes data the way every page does (data-amount.js, #597).
 export function fmt(bytes) {
-  if (currentLanguage() !== 'fr') return formatDataBalance(bytes);
-  if (bytes === null) return L('homeDataUnlimited');
-  if (!Number.isFinite(bytes)) return L('homeValueUnavailable');
-  const value = Math.max(0, bytes);
-  if (value > 0 && value < 1000) return L('homeDataTiny');
-  const gb = value >= 1e9;
-  const amount = (value / (gb ? 1e9 : 1e6)).toLocaleString('fr', { maximumFractionDigits: gb ? 2 : 3 });
-  return L(gb ? 'homeDataGb' : 'homeDataMb', { amount });
+  if (bytes === null) return currentLanguage() === 'fr' ? L('homeDataUnlimited') : formatDataBalance(null);
+  if (!Number.isFinite(bytes)) return currentLanguage() === 'fr' ? L('homeValueUnavailable') : formatDataBalance(bytes);
+  return dataAmount(bytes);
 }
 export function homeExpiryCountdown(expiresAt, now = Date.now()) {
   if (currentLanguage() !== 'fr') return formatExpiryCountdown(expiresAt, now);

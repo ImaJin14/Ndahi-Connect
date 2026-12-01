@@ -35,6 +35,8 @@ body.preq-page { margin: 0; background: var(--nd-ivory, #fbfaf5); color: var(--n
 .preq__foot { display: flex; flex-direction: column; gap: 14px; align-self: stretch; margin-top: auto; }
 .preq__foot:not(:has(> :not([hidden]))) { display: none; }
 .preq__links { margin: 0; font-size: 14px; }
+/* The kit's link style, as the board's links (#598): this page loads the tokens without the kit's page styles. */
+.preq__links a, .preq__msg a { color: var(--nd-forest); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .preq__links:not(:has(a:not([hidden]))) { display: none; }
 [hidden] { display: none !important; }
 .preq a:focus-visible, .preq button:focus-visible, .preq input:focus-visible { outline: var(--nd-focus-width, 3px) solid var(--nd-focus-color, #4d6b00); outline-offset: 2px; }

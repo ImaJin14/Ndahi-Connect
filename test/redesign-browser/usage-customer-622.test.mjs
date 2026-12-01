@@ -20,6 +20,8 @@ const reservePort = async () => { const server = await listen(http.createServer(
 const text = async (locator) => (await locator.evaluate((el) => el.innerText)).replace(/[\s  ]+/g, " ").trim();
 const secret = "redesign-usage-622", MB = [290, 510, 640, 760, 290, 420], A = "A4:11:22:4F:A2:10", B = "A4:11:22:19:C7:5E";
 
+// The strip's two parts, read apart: joined, they depend on whether the stylesheet has laid them out yet.
+const stripText = async (page) => [await text(page.locator("[data-usage-strip] .home-usage__text")), await text(page.locator("[data-usage-strip] .home-usage__go"))].join(" ");
 test("customers see what their Unlimited bundle used: Home, Internet → Usage, Device slots and desktop Internet", { timeout: 300000 }, async (t) => {
   const store = createStore({ persistent: false }), now = Date.now();
   const day = (n) => new Date(now - n * 864e5).toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
@@ -69,7 +71,7 @@ test("customers see what their Unlimited bundle used: Home, Internet → Usage, 
   let { context, page, errors } = await open("use", "/dashboard#home");
   const strip = page.locator("[data-usage-strip]");
   await strip.waitFor();
-  assert.equal(await text(strip), "2.9 GB used so far · 420 MB today Usage ›");
+  assert.equal(await stripText(page), "2.9 GB used so far · 420 MB today Usage ›");
   assert.ok((await box(strip)).h >= 44, "a 44 px target (taller only where a fallback font wraps the line)");
   await strip.focus(); await page.keyboard.press("Enter");
   await page.waitForFunction(() => location.hash === "#usage" && document.body.dataset.internetView === "usage");
@@ -120,7 +122,7 @@ test("customers see what their Unlimited bundle used: Home, Internet → Usage, 
   // French.
   ({ context, page, errors } = await open("use", "/dashboard#home", { lang: "fr" }));
   await page.locator("[data-usage-strip]").waitFor();
-  assert.equal(await text(page.locator("[data-usage-strip]")), "2,9 Go utilisés · 420 Mo aujourd’hui Utilisation ›");
+  assert.equal(await stripText(page), "2,9 Go utilisés · 420 Mo aujourd’hui Utilisation ›");
   await page.goto(portal + "/dashboard#usage");
   await page.locator("[data-usage-phone] .usage-card").waitFor();
   assert.equal(await text(page.locator('[data-internet-switch="usage"]')), "Utilisation");

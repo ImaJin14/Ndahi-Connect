@@ -118,6 +118,9 @@ function applyView(scroll = false) {
   if (sub) document.body.setAttribute("data-portal-sub", page); else document.body.removeAttribute("data-portal-sub");
   document.querySelectorAll("[data-sub-active]").forEach((node) => node.removeAttribute("data-sub-active"));
   if (sub) document.getElementById(sub.section)?.setAttribute("data-sub-active", "");
+  // Pages drawn for phones only sit in the phone column on wider screens (#598);
+  // the shop's pages have desktop layouts of their own.
+  document.body.classList.toggle("portal-phone-column", Boolean(sub) && sub.section !== "shopPanel");
   const subTitle = subHead(sub, lang);
   // Internet on phones shows Bundles or Vouchers (canvas: PhoneInternet).
   // Usage is a third view when the page has its tab (#622); without one, the address shows Bundles.

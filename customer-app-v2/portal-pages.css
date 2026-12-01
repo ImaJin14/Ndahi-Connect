@@ -22,6 +22,14 @@ body[data-current-tab="account"] .portal-head__title { display: none; }
 }
 
 /* ---------- Pages within a tab (body[data-portal-sub]) ---------- */
+/* A page drawn for phones only (Devices, Voucher, Sessions, Edit profile, PIN…)
+   is the phone column, centred under the desktop header (#598): 358 px of content,
+   as on a 390 px phone with its 16 px page padding, so full-width bars reach 390. One rule
+   for every such page: portal-nav.js marks the body and the page's section. */
+@media (min-width: 768px) {
+  body.portal-phone-column [data-sub-active],
+  body.portal-phone-column #portalSubHead { box-sizing: border-box; width: 100%; max-width: 358px !important; margin-right: auto !important; margin-left: auto !important; justify-self: center; }
+}
 body[data-portal-sub] .portal-head__title,
 body[data-portal-sub] .portal-head__eyebrow,
 body[data-portal-sub] .portal-head__action { display: none !important; }

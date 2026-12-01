@@ -32,5 +32,8 @@ export async function afterSignInPath(accountOnly = new URLSearchParams(location
   let evidence;
   try { evidence = await fetchConnectivity(window.NDAHI_CONFIG.apiUrl); } catch (_) { /* Dashboard displays unavailable evidence and preserves account access. */ }
   const target = customerEntry({ next, evidence, accountOnly, hasCandidate: Boolean(wifiHint()), hotspotEnabled: Boolean(window.NDAHI_CONFIG.hotspotLoginUrl) });
-  return target.indexOf("/hotspot?") === 0 ? withWifiHint(finishStep ? target + "&step=finish" : target) : target;
+  // Buy a bundle keeps this device's Wi-Fi details after "Sign in" there (#588),
+  // so a captive browser without storage can still connect once it has paid.
+  return target.indexOf("/hotspot?") === 0 ? withWifiHint(finishStep ? target + "&step=finish" : target)
+    : target.indexOf("/onboarding.html") === 0 ? withWifiHint(target) : target;
 }

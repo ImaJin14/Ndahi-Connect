@@ -23,6 +23,10 @@ test("the portal's notifications are the drawn list: Bundle ends tomorrow first,
   await f.store.transaction((s) => {
     const v = s.vouchers.find((x) => x.id === "v1");
     Object.assign(v, { activatedAt: new Date(Date.now() - 6 * 864e5).toISOString(), expiresAt: new Date(Date.now() + endsIn).toISOString() });
+    // #600: a payment from September that still needs attention, and a PIN sign-in six hours ago from an unknown browser.
+    s.payments.push({ id: "pay-old", customerId: "c1", status: "paid", fulfillmentStatus: "needs_review", amount: 500, currency: "XAF", planId: "weekly", createdAt: "2026-09-27T10:00:00.000Z", confirmedAt: "2026-09-27T10:01:00.000Z" });
+    s.securityEvents.push({ id: "signin-1", type: "customer.pin_login.succeeded", at: new Date(Date.now() - 6 * 36e5).toISOString(), ip: "203.0.113.10",
+      meta: { customerId: "c1", recognized: false, userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" } });
   });
   const assets = createStaticServer("customer", { apiUrl: f.api, hotspotLoginUrl: "https://connect.home.test/login", env: { NODE_ENV: "test", CUSTOMER_UI_DEFAULT: "v2" } });
   website.on("request", (req, res) => assets.emit("request", req, res));
@@ -61,6 +65,21 @@ test("the portal's notifications are the drawn list: Bundle ends tomorrow first,
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(await lowContrastText(page), []);
 
+  // #600. Newest first: the September payment is last though it needs attention, and it carries the
+  // amber warning icon (as "Bundle ends tomorrow" does), not the payments tick.
+  const ids = await panel.locator("[data-notification-id]").evaluateAll((nodes) => nodes.map((n) => n.dataset.notificationId));
+  assert.equal(ids.at(-1), "payment:pay-old");
+  assert.ok(ids.indexOf("sign-in:signin-1") > 0 && ids.indexOf("sign-in:signin-1") < ids.indexOf("payment:pay-old"));
+  const old = panel.locator('[data-notification-id="payment:pay-old"]');
+  assert.equal(await old.getAttribute("data-attention"), "");
+  const icon = (locator) => locator.evaluate((el) => [getComputedStyle(el, "::before").backgroundColor, getComputedStyle(el, "::after").backgroundColor, getComputedStyle(el, "::after").maskImage || getComputedStyle(el, "::after").webkitMaskImage]);
+  assert.deepEqual(await icon(old), await icon(first), "the warning icon");
+  // The sign-in notice: the browser in plain words, no raw browser string and no IP address.
+  const signIn = panel.locator('[data-notification-id="sign-in:signin-1"]');
+  assert.equal(await text(signIn.locator("p")), "New sign-in with your PIN on Chrome, Linux. Not you? Change your PIN and sign out other devices.");
+  assert.equal(await signIn.getAttribute("href"), "/dashboard#sessions");
+  assert.doesNotMatch(await text(panel), /Mozilla|AppleWebKit|203\.0\.113|IP address/);
+
   // Mark all read clears the dots; the items stay.
   const count = await panel.locator("[data-notification-id]").count();
   await panel.getByRole("button", { name: "Mark all read", exact: true }).click();
@@ -83,5 +102,8 @@ test("the portal's notifications are the drawn list: Bundle ends tomorrow first,
   ({ page, panel, errors } = await open("fr"));
   assert.equal(await text(panel.getByRole("button", { name: "Tout marquer comme lu", exact: true })), "Tout marquer comme lu");
   assert.equal(await text(panel.locator(".notification-foot")), "Choisir les notifications que vous recevez");
+  // The reworded notices in French (#600).
+  assert.equal(await text(panel.locator('[data-notification-id="sign-in:signin-1"] p')), "Nouvelle connexion avec votre code PIN sur Chrome, Linux. Ce n’était pas vous ? Changez votre code PIN et déconnectez les autres appareils.");
+  assert.equal(await text(panel.locator('[data-notification-id="payment:pay-old"] h3')), "Paiement à vérifier");
   assert.deepEqual(errors, []);
 });
