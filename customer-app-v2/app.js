@@ -25,8 +25,9 @@ import { mountDataBalance } from "./data-balance.js";
 import { renewalExtras, showRenewal } from "./renewal.js";
 import { mountVoucherHistory } from "./voucher-history.js";
 import { outageBanner, outageLine } from "./outage.js";
-import { setOutage } from "./active-bundle.js";
+import { setOutage, isUnlimited } from "./active-bundle.js";
 import { internetBundle, internetSwitch } from "./portal-internet.js";
+import { usageHosts, mountUsage } from "./usage-view.js";
 import { activityColumns, activityDay, activityFilters, activityIcon, activityMethod, activityOpen, mountActivity, paymentMeta, paymentPill, voucherRows, waitingBanner } from "./portal-activity.js";
 import { accountHub, mountAccountHub } from "./portal-account.js";
 import { mountCurrentWifi } from "./current-wifi.js";
@@ -303,6 +304,8 @@ async function load() {
   const netBanner = networkBannerState({ purchaseAccess: result.purchaseAccess, active, zone: result.zone });
   const netBannerMarkup = `<aside class="network-state-banner network-state-banner-${netBanner.status}" role="status" aria-label="${h(t("homeNetworkStatus", document.documentElement.lang))}"><div class="network-banner-indicator" aria-hidden="true"></div><div class="network-banner-text"><span class="network-banner-badge">${h(netBanner.badge)}</span><span class="network-banner-message">${h(netBanner.message)}</span></div>${netBanner.actionText && netBanner.actionHref ? `<a class="network-banner-action" href="${h(netBanner.actionHref)}">${h(netBanner.actionText)}</a>` : ""}</aside>`;
   stopConnectivity();
+  // A running Unlimited bundle shows its usage (#622); a fixed-data bundle keeps today's screens.
+  const usageShown = Boolean(active) && (isUnlimited(active) || isUnlimited(result.bundleStatus?.bundle));
   const lang = currentLanguage();
   // Redesign: network notices sit in the page head (the Home hero on phones).
   // During an outage (#259) the hero's network line names it instead.
@@ -326,8 +329,9 @@ async function load() {
     ${active ? '<div class="full" id="installApp" hidden></div>' : ""}
     <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? result.bundleStatus?.bundle?.slots?.used ?? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
 </div>
-    ${internetSwitch()}
+    ${internetSwitch({ usage: usageShown })}
     ${internetBundle({ result, active, current, canPurchase })}
+    ${usageShown ? usageHosts() : ""}
     ${active?.accessMode === "home" ? "" : `<details class="portal-catalogue full" data-portal-view="bundles" data-internet-group="bundles" id="bundlesCatalogue"><summary>${h(t("portalBundlesAndPrices", currentLanguage()))}</summary>${bundleCatalogue(result)}</details>`}
     <div class="account-layout full" data-portal-view="account">
       ${accountHub(result.customer, security, { homeRegistered: result.homeRouter?.registered === true })}
@@ -387,6 +391,8 @@ async function load() {
     }
   } });
   mountVoucherHistory({ vouchers: result.vouchers, activeId: active?.id });
+  // Usage on a running Unlimited bundle (#622): the Usage tab, the desktop row and the slot lines.
+  void mountUsage(call, { unlimited: usageShown, plan: result.bundleStatus?.bundle?.plan?.name || active?.plan?.name || "" });
   mountActivity({ call });
   document.querySelectorAll("details[data-payment-row]").forEach((row) => { row.ontoggle = () => { if (row.open) openPayments.add(row.dataset.paymentRow); else openPayments.delete(row.dataset.paymentRow); }; });
   mountAccountHub(call);

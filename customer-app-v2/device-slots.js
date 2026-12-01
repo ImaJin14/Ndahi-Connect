@@ -7,6 +7,7 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { slotUsageLines } from "./usage-view.js";
 import { wifiHint } from "./wifi-pairing.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
@@ -27,7 +28,7 @@ export function deviceSlotsContent(slots) {
   slots.rows.forEach((row, i) => {
     const name = row.current ? L("slotsThisPhone") : row.name || L("slotsUnnamed");
     const meta = row.removing ? L("slotsRemoving") : row.online ? L("slotsOnlineNow") : row.lastSeenAt ? L("slotsLastSeen", { ago: ago(row.lastSeenAt) }) : L("slotsOffline");
-    cards.push(`<div class="portal-slot" data-slot-row="${h(row.id)}"><div class="portal-slot__top">${icon(/laptop|book|pc\b|desktop|windows|mac/i.test(row.name || "") ? LAPTOP : PHONE)}<span class="portal-slot__who"><span class="portal-slot__n">${h(L("slotsSlot", { n: i + 1 }))}</span><strong>${h(name)}</strong><span class="portal-slot__meta">${h(meta)}</span></span><span class="portal-slot__dot${row.online ? " portal-slot__dot--on" : ""}" aria-hidden="true"></span></div>`
+    cards.push(`<div class="portal-slot" data-slot-row="${h(row.id)}"><div class="portal-slot__top">${icon(/laptop|book|pc\b|desktop|windows|mac/i.test(row.name || "") ? LAPTOP : PHONE)}<span class="portal-slot__who"><span class="portal-slot__n">${h(L("slotsSlot", { n: i + 1 }))}</span><strong>${h(name)}</strong><span class="portal-slot__meta">${h(meta)}</span><span class="portal-slot__use" data-slot-usage="${h(String(row.mac || "").slice(-8))}" hidden></span></span><span class="portal-slot__dot${row.online ? " portal-slot__dot--on" : ""}" aria-hidden="true"></span></div>`
       + (row.removing ? "" : `<div class="portal-slot__row"><span class="portal-slot__mac">${h(L("slotsAddress", { mac: row.mac }))}</span>${mine ? "" : `<a class="portal-slot__sm" href="${h(replaceHref(row))}">${h(L("slotsReplace"))}</a>`}<button type="button" class="portal-slot__sm portal-slot__remove" data-slot-remove="${h(row.id)}" aria-label="${h(L("slotsRemoveName", { name }))}">${h(L("slotsRemove"))}</button></div>`)
       + `<div class="portal-slot__ask" data-slot-ask="${h(row.id)}" role="alertdialog" aria-label="${h(L("slotsRemoveName", { name }))}" hidden><span>${h(L("slotsRemoveAsk", { name }))}</span><label class="portal-slot__pinlabel">${h(L("slotsPin"))}<input class="portal-slot__pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" maxlength="6"></label><span class="portal-slot__error" role="alert"></span><span class="portal-slot__asks"><button type="button" class="portal-slot__sm" data-slot-keep>${h(L("slotsKeep"))}</button><button type="button" class="portal-slot__sm portal-slot__sm--danger" data-slot-confirm>${h(L("slotsRemove"))}</button></span></div></div>`);
   });
@@ -55,6 +56,8 @@ export function mountDeviceSlots(root, { call, onChanged }) {
     };
   }
   // "Show a pairing code" opens the code panel under Add another device (#407).
+  // "2.1 GB on this bundle" under each filled slot (#622), once the usage reading is in.
+  slotUsageLines(root);
   const code = root.querySelector("[data-slots-code]");
   if (code) code.onclick = () => { const add = document.querySelector("[data-devices-add]"); if (add && add.getAttribute("aria-expanded") !== "true") add.click(); document.getElementById("devicesAddHelp")?.scrollIntoView({ block: "nearest" }); };
 }
