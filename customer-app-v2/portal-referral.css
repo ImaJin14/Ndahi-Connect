@@ -1,0 +1,40 @@
+/* Did a friend invite you? (#633, canvas: PhoneReferral): the bar with Back,
+   the code field with Check, the answer, the three steps, and the two actions
+   at the foot. Sizes and colours are the board's; wider screens keep the phone width. */
+body.referral-page { margin: 0; background: #fbfaf5; color: #10241c; font-family: "DM Sans", system-ui, sans-serif; }
+.referral { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 560px; margin: 0 auto; background: #fbfaf5; }
+.referral[hidden] { display: none; }
+.referral p, .referral ol, .referral h1, .referral form { margin: 0; }
+.referral__bar { box-sizing: content-box; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 12px; border-bottom: 1px solid #dfe5dc; }
+.referral__bar strong { flex: 1; font-size: 17px; }
+.referral__back { display: grid; place-items: center; width: 44px; height: 44px; color: #003b2b; font-size: 26px; text-decoration: none; }
+.referral .referral__main { flex: 1; display: flex; flex-direction: column; gap: 12px; max-width: none; margin: 0; padding: 16px 20px; }
+.referral__eyebrow { margin: 0 0 6px !important; color: #4d6b00; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.referral .referral__title { font-family: "Playfair Display", serif; font-weight: 600; font-size: 28px; line-height: 1.15; color: #10241c; letter-spacing: normal; }
+.referral__lead { margin: 8px 0 0 !important; color: #3d4a44; font-size: 15px; line-height: 1.5; }
+.referral .referral__label { display: block; margin: 0 0 6px !important; font-size: 13px; font-weight: 700; }
+.referral__field { display: flex; gap: 8px; }
+.referral .referral__input { flex: 1; min-width: 0; box-sizing: border-box; width: auto; min-height: 48px; margin: 0 !important; padding: 0 14px; border: 1px solid #b8c7bd; border-radius: 10px; background: #ffffff; color: #10241c; font: 700 17px ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.referral .referral__input[data-state="valid"] { border: 2px solid #003b2b; }
+.referral .referral__input[data-state="invalid"] { border: 2px solid #a73535; }
+.referral .referral__check { flex: 0 0 auto; width: auto; min-height: 48px; margin: 0 !important; padding: 0 16px; border: 1px solid #003b2b; border-radius: 10px; background: #fffef9; color: #003b2b; font: 700 15px "DM Sans", sans-serif; cursor: pointer; }
+.referral__help { margin: 6px 0 0 !important; color: #5c6963; font-size: 12px; }
+#referralResult:empty { display: none; }
+.referral__valid { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 2px solid #003b2b; border-radius: 12px; background: #f3f9e8; }
+.referral__valid > span:nth-child(2) { flex: 1; font-size: 14px; line-height: 1.45; }
+.referral__tick { flex: 0 0 26px; display: grid; place-items: center; height: 26px; border-radius: 50%; background: #003b2b; color: #b9ee2e; font-weight: 700; }
+.referral .referral__remove { width: auto; min-height: 32px; margin: 0 !important; padding: 0 4px; border: 0; border-radius: 0; background: transparent; color: #003b2b; font: 700 13px "DM Sans", sans-serif; text-decoration: underline; cursor: pointer; position: relative; }
+/* A 44 px touch area around the drawn 32 px link. */
+.referral .referral__remove::after { content: ""; position: absolute; inset: -6px -4px; }
+.referral__invalid { padding: 12px 14px; border-radius: 12px; background: #fbe4e4; color: #8a2a2a; font-size: 14px; line-height: 1.5; }
+.referral__steps { list-style: none; display: flex; flex-direction: column; gap: 10px; padding: 0; font-size: 14px; line-height: 1.45; }
+.referral__steps li { display: flex; gap: 12px; }
+.referral__n { flex: 0 0 26px; display: grid; place-items: center; height: 26px; border-radius: 50%; background: #003b2b; color: #b9ee2e; font-size: 13px; font-weight: 700; }
+.referral__fine { color: #5c6963; font-size: 12px; line-height: 1.45; }
+.referral__foot { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 18px; border-top: 1px solid #dfe5dc; background: #fffef9; }
+.referral__btn, .referral__btn2 { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 16px; border-radius: 10px; text-decoration: none; cursor: pointer; }
+.referral__btn { min-height: 52px; border: 0; background: #b9ee2e; color: #15210c; font: 700 16px "DM Sans", sans-serif; }
+.referral__btn2 { min-height: 48px; border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b; font: 700 15px "DM Sans", sans-serif; }
+.referral [tabindex="-1"]:focus { outline: none; }
+.referral form { display: block; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.referral .referral__check:hover, .referral .referral__check:active, .referral .referral__remove:hover { transform: none; box-shadow: none; }
