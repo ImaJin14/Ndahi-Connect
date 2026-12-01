@@ -294,7 +294,8 @@ async function load() {
     wifiConnect = active && hotspot ? '<section class="surface full" id="currentWifi" aria-label="This device connection"></section>' : "",
     thisDeviceConnected = active?.sessions.some((session) => session.deviceId === deviceId),
     quickConnect = !active || hotspot ? "" : thisDeviceConnected ? "" : active.activeDevices < active.deviceLimit
-      ? `<form id="connectDevice"><label>Device name<input name="label" value="This device" placeholder="This device"></label><button>Connect this device</button></form><div id="connectMessage" role="status" aria-live="polite"></div>`
+      // The kit's field and primary button (#589): bare, they fell back to the browser's own font.
+      ? `<form id="connectDevice" class="portal-devices__connect"><div class="nd-field"><label class="nd-label" for="connectDeviceLabel">${h(t("connectDeviceName", currentLanguage()))}</label><input class="nd-input" id="connectDeviceLabel" name="label" value="${h(t("connectDeviceDefault", currentLanguage()))}" placeholder="${h(t("connectDeviceDefault", currentLanguage()))}"></div><button class="nd-btn nd-btn--block">${h(t("connectDevice", currentLanguage()))}</button></form><div id="connectMessage" role="status" aria-live="polite"></div>`
       : "<p>All device slots are in use. Disconnect a device to add this one.</p>";
   const pendingPayment = result.payments.find((payment) => ["pending", "processing"].includes(payment.status));
   const purchaseNotice = result.purchaseAccess?.allowed === false
