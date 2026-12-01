@@ -56,20 +56,23 @@ a{color:#003b2b}a:hover{color:#062a20}
   <dc-import name="TabBar" current="home" hint-size="390px,74px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["down","restored"],"default":"down"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["down","backup","restored"],"default":"down"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const down = (this.props.state ?? 'down') === 'down';
+    const st = this.props.state ?? 'down';
+    const down = st === 'down', backup = st === 'backup';
+    // backup: the main link is down and the router uses the 4G backup. Shown by itself; nothing for the customer to do.
+    const tone = down ? 'background: #fbe4e4; color: #6e1f1f; border: 1px solid #efc2c2;' : backup ? 'background: #fff4e0; color: #5c3a00; border: 1px solid #f3d7a8;' : 'background: #eaf6d5; color: #2b4200; border: 1px solid #cfe6a8;';
     return {
-      dot: 'width: 8px; height: 8px; border-radius: 50%; background: ' + (down ? '#ff8a7a' : '#b9ee2e'),
-      netLine: down ? 'Network down · Bamenda' : 'Network online',
-      bannerLabel: down ? 'Network outage' : 'Network restored',
-      bannerStyle: 'position: relative; z-index: 1; padding: 16px; border-radius: 18px; box-shadow: 0 16px 40px rgba(4,42,31,.12); ' + (down ? 'background: #fbe4e4; color: #6e1f1f; border: 1px solid #efc2c2;' : 'background: #eaf6d5; color: #2b4200; border: 1px solid #cfe6a8;'),
-      bIcon: 'flex: 0 0 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #ffffff; color: ' + (down ? '#a73535' : '#345000'),
-      bPath: down ? 'M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18' : 'm5 12 5 5 9-10',
-      bTitle: down ? 'Internet is down in Bamenda' : "We're back online",
-      bBody: down ? "Our satellite link dropped at 14:20. We're working on it. The time you lose will be added back to your bundle." : 'Sorry for the interruption. We added 3 hours to your bundle to make up for it.',
-      bMeta: down ? 'Updated 14:52 by NDAHI · next update by 15:30' : 'Outage 14:20 – 16:45 · fixed',
+      dot: 'width: 8px; height: 8px; border-radius: 50%; background: ' + (down ? '#ff8a7a' : backup ? '#ffc46b' : '#b9ee2e'),
+      netLine: down ? 'Network down · Bamenda' : backup ? 'Online · on the backup link' : 'Network online',
+      bannerLabel: down ? 'Network outage' : backup ? 'Slower than usual' : 'Network restored',
+      bannerStyle: 'position: relative; z-index: 1; padding: 16px; border-radius: 18px; box-shadow: 0 16px 40px rgba(4,42,31,.12); ' + tone,
+      bIcon: 'flex: 0 0 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #ffffff; color: ' + (down ? '#a73535' : backup ? '#8a5a00' : '#345000'),
+      bPath: down ? 'M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18' : backup ? 'M4 20h.01M9 20v-5M14 20v-9M19 20V6' : 'm5 12 5 5 9-10',
+      bTitle: down ? 'Internet is down in Bamenda' : backup ? 'Slower than usual' : "We're back online",
+      bBody: down ? "Our satellite link dropped at 14:20. We're working on it. The time you lose will be added back to your bundle." : backup ? "Our satellite link dropped at 14:20, so you're on our 4G backup. Everything works, but pages and videos may load more slowly until it's back." : 'Sorry for the interruption. We added 3 hours to your bundle to make up for it.',
+      bMeta: down ? 'Updated 14:52 by NDAHI · next update by 15:30' : backup ? 'Shown automatically · since 14:20' : 'Outage 14:20 – 16:45 · fixed',
       pill: 'padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; ' + (down ? 'background: #eef0ee; color: #3d4a44;' : 'background: #eaf6d5; color: #345000;'),
       pillText: down ? 'No internet' : 'Connected',
       endsLine: down ? 'Ends in 2 days + lost time' : 'Ends in 2 days 3 h'

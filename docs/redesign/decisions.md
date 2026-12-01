@@ -311,3 +311,82 @@ Owner, 29 Nov: the first page every client sees is the Hotspot page, **Connect t
 - **Each screen has one main action, and Back to the Hotspot page.** On a computer, these screens sit in one centred 390 px column (#598).
 - **Canvas:** the phone row is in this order (1 · Hotspot, then A, B, C and D), with the owner's approval screen (`PhonePairReview`) moved into it.
 - **`PhonePairReview` fix:** its buttons are `.prApprove` and `.prDeny`. Its old `.btn` and `.btn2` rules (`flex: 1`, a red outline) leaked into every other screen shown on the same board, which stretched their buttons and turned them red. It looks the same on its own.
+
+## Admin workflow, a customer's voucher and points, and the referral step for new customers (owner, 30 Nov)
+
+Owner, 30 Nov: "also do the admin flow, admins should be able to print users active voucher and also see users points", then "also build the referral screen for those onboarding as new users". Designs: `AdminFlow` (new), `AdminCustomerDetail` (Overview, a **Points** tab, the print dialog), `VoucherSlip` (`kind="active"`), `PhoneReferral` (new), `PhoneHotspot`, `PhoneBuyBundle` (`referral`) and `ConnectFlow` (path D).
+
+**Admin workflow** (`AdminFlow`, beside the admin rows)
+- Staff sign in (email and PIN, then a passkey) and start on **Home**, which lists what needs them; each line opens its screen.
+- Six daily jobs, each two screens or less from Home in the side menu: **A** Help a customer (Customers → their page → print their voucher, or their points), **B** Sell vouchers, **C** Store orders and installs, **D** Money, **E** Keep the network up, **F** Run the business (owners).
+- Who can do what: owners everything; operators the daily work, and they see a customer's points and print a customer's voucher; auditors read without customers' contacts or payments; resellers only their own vouchers.
+
+**Printing a customer's active voucher** (`AdminCustomerDetail`, `VoucherSlip kind="active"`)
+- On Overview, the bundle panel shows the active bundle's voucher code, **Print voucher** and **Open voucher**: for a customer who lost the code or wants to connect another device. No active bundle: no button (the API already answers "This customer does not have an active voucher to print.").
+- **Print voucher** opens a dialog: the slip; the receipt printer, 58 or 80 mm (printing stays thermal, owner 26 Nov); a line when every device slot is in use (to connect a new device, one is freed on Devices first); and "Hand it only to <name>. Anyone with this code can connect a device to their bundle while a slot is free. Like every slip, it has no name or number on it. Every print is logged in the audit trail."
+- The slip for a running bundle says **Active bundle** where a sale slip has its price, "Active until <day, date, time>", "Connects up to <n> devices… keep it safe", and "Keep this slip safe · Printed <date, time>" where a sale slip names its batch and reseller. Like every slip, it carries no name or number.
+- Owners and operators print it; each print is in the audit log with the customer.
+
+**Points on the customer page** (`AdminCustomerDetail`)
+- Overview: a **Points** strip with the balance, what it's worth in bundles, the next points to expire, the referral code and friends joined, and **See points**.
+- **Points** tab (after Usage): balance, expiring next, friends, redeemed; the history the customer sees in Rewards; the friends they invited; and, for owners, **Correct points** (points to add or take off, and a reason the customer sees; logged).
+- Owners and operators see a customer's points here. Rewards (settings, review, the full ledger) stays owners only, and only owners correct points. With the points programme off, the strip and the tab say so.
+
+**Referral step for new customers** (`PhoneReferral`, `PhoneBuyBundle`, `ConnectFlow` path D)
+- "I'm new — buy a bundle" on the Hotspot page opens **Did a friend invite you?** first: the friend's code with **Check**, or **Choose a bundle** without one; **I already have an account** for returning customers.
+- **Check** asks the same question as a friend's link (`GET /api/referrals/<code>`): a code that exists shows "<first name> invited you" and is kept for checkout; one that doesn't says so and offers **Continue without a code**. A friend's link (`PhoneInvite`) has the code already and goes straight to Buy a bundle.
+- Buy a bundle shows "Friend's code AMINA-7K2 · +100 points after you pay" before paying. Once online: "Your 100 bonus points are in Rewards, thanks to Amina's invite. Amina gets 200." (the friend by name, never a pronoun), or, when the number already had an account, "AMINA-7K2 wasn't used: this number already had an NDAHI account. You still earn points on this bundle." A referral held for the owner's review says its points arrive once it's checked.
+- English and French.
+
+**Example data:** Amina's latest bundle payment in Rewards is 18 Nov, the day her current bundle started (`PhoneRewards`, `AdminRewards`).
+
+## Phone app map (owner, 1 Dec)
+
+Owner, 1 Dec: "Design a complete flow diagram for mobile screens". Design: `MobileFlow` (new, on the Mobile page, left of `ConnectFlow`). It draws every phone board, live, and how they connect; no screen changes.
+
+- **Getting online:** the Wi-Fi page offers **A** I have an account (then You're online, Forgot PIN, or Claim a gift), **B** I have a code, **C** Join a bundle (the bundle's owner approves on their own phone), **D** I'm new (then the first bundle; a friend's link opens the invite page and the same step) and **E** Shop as a guest (Product, Checkout, Order tracking, with no account). Scanning a slip's QR opens Scan to connect; the Black Friday page opens its offer screen.
+- Every way online ends signed in, on **Home**. The tab bar then opens five sections:
+  - **Home:** Device slots (then Replace a device) and Notifications; the same Home when a bundle is ending, during an outage, and in French.
+  - **Internet:** Buy a bundle (then Receipt or Payment failed), Buy for someone else, Saved voucher (then the printed slip), Payment rules.
+  - **Shop:** Product, Checkout, Order tracking; Home starter kit (then Book the install, or Pay in 3).
+  - **Activity:** each payment opens its receipt, each order its tracking.
+  - **Account:** Edit profile, Change PIN, Passkey, Signed-in devices, Rewards, Home router, Help.
+- The resellers' Market kiosk sits beside the map: it is not a customer screen.
+- A screen drawn in one place shows elsewhere as a grey pill saying where it is drawn. Back links aren't drawn.
+- **Styles on the board:** the canvas puts every imported screen's `<helmet>` styles in the board's page, unscoped, and 17 class names (`.btn`, `.btn2`, `.row`, `.st` and others) are defined differently by different screens. On its own board each screen is right; on a board that imports many, the last definition wins (the `PhonePairReview` fix above was one case). `MobileFlow` restates each screen's own rules under its thumbnail (`.mf-<Board> .btn{…}`), so every thumbnail looks as it does alone.
+
+## Admin app map (owner, 1 Dec)
+
+Owner, 1 Dec: "Do the same for admin screens" (after the phone app map). Design: `AdminMap` (new, on the Admin page, left of `AdminFlow`). It draws every admin board, live, and how they connect; no screen changes. `AdminFlow` stays the step-by-step board for the daily jobs.
+
+- **Top:** sign in (email and PIN, then a passkey), **Home** (what needs you; each line opens its screen) and the side menu, which is on every screen.
+- **One column per side-menu group, in menu order**, each page with the screens it opens to its right:
+  - **Insights** (with Home, owners): a top user opens their customer page.
+  - **Network:** Live devices (one device opened, then its customer page), Connections (the audit log), Outages (detected, notice live, fixed), Home WISP routers (a router's customer page), Network setup (owners).
+  - **Sales:** Bundles (edit a bundle; Home WISP), Vouchers (a batch, then Print the slips; one voucher, and one waiting for its claim), Payments, Store orders, Products (edit a product), Promotions (set up, while it runs), Kits & installs (kits, installations, payment plans), Cash & settlements.
+  - **People:** Customers, then a customer's page (Print their voucher; the Usage, Points, Payments & orders and Devices tabs), Rewards (owners; the audit log), Resellers.
+  - **System:** Audit log, Profile & security.
+- Who can do what and the rules are the same as `AdminFlow`'s. Resellers sign in on the same site and see only their own vouchers; on a phone they get the Market kiosk.
+- A screen drawn in one column shows elsewhere as a grey pill saying where it is drawn. Back links aren't drawn.
+- Like `MobileFlow`, the board restates each screen's own class rules under its thumbnail (`.am-<Board> .go{…}`): 14 class names (`.go`, `.panel`, `.row`, `.pill` and others) are defined differently by different admin screens.
+
+## Router backups and the two internet links (owner, 1 Dec)
+
+Owner, 1 Dec: draw #627 (router backups in Admin) and #119 (dual-WAN status), which had no boards. Designs: `AdminRouterBackups` (new), `AdminConnections` (an **Internet** panel; a **Router backups** card), `Admin` (`uplink`), `PhoneOutage` (`state="backup"`); `AdminMap` and `MobileFlow` show them.
+
+**Router backups** (`AdminRouterBackups`, #627)
+- They live on their own page, opened from Connections: the **Router backups** card ("Newest copy … · 14 kept", **See backups**) and **← Connections** back. Not in the side menu.
+- The page lists the copies, newest first: when it was taken, size, how many values were removed, a short checksum, and **Download .rsc** for the owner. It shows the newest 7, with **Show all 14**. Each download is in the audit log.
+- **Back up now** (owner) asks for a copy; the page says it appears within a minute and the button reads **Backing up…** until then.
+- Operators see the list without **Download** or **Back up now**, with "Only the owner can download a copy or take one now."
+- No copy yet: "No copies yet. The first one is taken within the hour." No saved router: "Backups start once the router is saved", with **Open Network setup** for the owner.
+- A failed copy: an amber notice with the router's reason (for example, the API user lacks the read, write and test rights), "The copies below are still good", and that NDAHI tries again within the hour. The list API doesn't report a failed export yet; #627 adds it.
+- **Restoring a reset router** is a closed section with the four steps from `docs/operations/router-backups.md`: a restore is always done by hand, never from Admin.
+
+**The two internet links** (`AdminConnections`, `Admin`, `PhoneOutage`, #119)
+- Connections opens with an **Internet** panel. A line says which link is in use ("On Starlink, the main link."), then one box per link: Starlink (main, ether1) and MTN 4G (backup, ether2), each with its state (**In use**, **Ready**, **Down**), ping and traffic in use (no speed test, as built in #380), and when it was checked or last used. **Test both links** checks them now.
+- On the backup: "On the MTN 4G backup since 14:20. Starlink isn't answering." Both down: "No internet since 14:31…", with a link to **Outages** to post a notice and give lost time back.
+- The router switches to the backup and back by itself. Each switch is in the audit log, and Home shows it: a line under "Your operations" ("Internet on Starlink", or "on the MTN 4G backup since 14:20"), and a **Needs attention** line while Starlink is down.
+- The Starlink service card moves into the panel; its place in the grid goes to **Router backups**.
+- Customers on the backup see **Slower than usual** on Home ("Our satellite link dropped at 14:20, so you're on our 4G backup. Everything works, but pages and videos may load more slowly until it's back."), shown automatically, with nothing for them to do. The bundle's time runs as usual; whether time is given back while the backup carries traffic is for the owner to confirm.
+- Names and ports (Starlink on ether1, MTN 4G on ether2) are examples: the build reads them from the router.

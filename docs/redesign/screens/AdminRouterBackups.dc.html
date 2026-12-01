@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin router backups</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fbfaf5}
+a{color:#003b2b}a:hover{color:#062a20}
+</style>
+</helmet>
+<div style="font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; min-height: 1020px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 0 0 240px; background: #003b2b">
+    <dc-import name="AdminSide" current="connections" hint-size="240px,780px"></dc-import>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 32px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; max-width: 1080px">
+    <a href="AdminConnections.dc.html" style="align-self: flex-start; font-size: 14px; font-weight: 700">← Connections</a>
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <div>
+        <p style="margin: 0 0 6px; color: #4d6b00; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase">Network</p>
+        <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 36px">Router backups.</h1>
+        <p style="margin: 6px 0 0; max-width: 620px; color: #5c6963; font-size: 15px; line-height: 1.5">A copy of the router's settings, taken every 24 hours. The newest 14 are kept. Passwords and keys are removed, and NDAHI's own voucher entries are left out.</p>
+      </div>
+      <sc-if value="{{canBackUp}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{backUp}}" disabled="{{busy}}" style="{{backStyle}}">{{backLabel}}</button>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{notice}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="{{noticeStyle}}">
+        <strong style="display: block; font-size: 15px">{{noticeTitle}}</strong>
+        <span style="display: block; margin-top: 4px; font-size: 14px; line-height: 1.5">{{noticeBody}}</span>
+      </div>
+    </sc-if>
+
+    <section aria-labelledby="copiesTitle" style="background: #fffef9; border: 1px solid #dfe5dc; border-radius: 16px; padding: 20px 22px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+        <h2 id="copiesTitle" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 22px">Copies</h2>
+        <span style="font-size: 13px; color: #5c6963">{{countLine}}</span>
+      </div>
+
+      <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+        <div style="overflow-x: auto; margin-top: 8px">
+          <table style="width: 100%; border-collapse: collapse">
+            <thead><tr>
+              <th scope="col" style="text-align: left; padding: 10px; border-bottom: 1px solid #dfe5dc; font-size: 13px; font-weight: 600; color: #5c6963">Taken</th>
+              <th scope="col" style="text-align: left; padding: 10px; border-bottom: 1px solid #dfe5dc; font-size: 13px; font-weight: 600; color: #5c6963">Size</th>
+              <th scope="col" style="text-align: left; padding: 10px; border-bottom: 1px solid #dfe5dc; font-size: 13px; font-weight: 600; color: #5c6963">Removed</th>
+              <th scope="col" style="text-align: left; padding: 10px; border-bottom: 1px solid #dfe5dc; font-size: 13px; font-weight: 600; color: #5c6963">Checksum</th>
+              <th scope="col" style="{{dlHead}}"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Download</span></th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+                <tr>
+                  <td style="padding: 11px 10px; border-bottom: 1px solid #dfe5dc; font-size: 14px; white-space: nowrap"><strong>{{r.when}}</strong><span style="{{r.tagStyle}}">{{r.tag}}</span></td>
+                  <td style="padding: 11px 10px; border-bottom: 1px solid #dfe5dc; font-size: 14px; white-space: nowrap">{{r.size}}</td>
+                  <td style="padding: 11px 10px; border-bottom: 1px solid #dfe5dc; font-size: 14px; white-space: nowrap">{{r.removed}}</td>
+                  <td style="padding: 11px 10px; border-bottom: 1px solid #dfe5dc; font-size: 13px; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; color: #3d4a44">{{r.sum}}</td>
+                  <td style="{{r.dlCell}}"><button type="button" onClick="{{r.get}}" style="{{r.getStyle}}">{{r.getLabel}}</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px">
+          <p style="margin: 0; font-size: 13px; color: #5c6963">{{footLine}}</p>
+          <button type="button" onClick="{{toggleAll}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b; font: 700 13px 'DM Sans', sans-serif; cursor: pointer">{{allLabel}}</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top: 14px; padding: 26px 22px; border-radius: 12px; background: #f4f6f1; text-align: center">
+          <strong style="display: block; font-size: 16px">{{emptyTitle}}</strong>
+          <span style="display: block; margin: 6px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; color: #3d4a44">{{emptyBody}}</span>
+          <sc-if value="{{setupLink}}" hint-placeholder-val="{{ false }}">
+            <a href="AdminNetworkSetup.dc.html" style="display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 700">Open Network setup →</a>
+          </sc-if>
+        </div>
+      </sc-if>
+    </section>
+
+    <details style="background: #fffef9; border: 1px solid #dfe5dc; border-radius: 16px; padding: 16px 22px">
+      <summary style="cursor: pointer; font-weight: 700; font-size: 15px">Restoring a reset router</summary>
+      <ol style="margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #3d4a44">
+        <li>Connect to the router's recovery port with WinBox and bring it to the RouterOS version on the copy's first line.</li>
+        <li>Open the copy and fill in each value shown as "&lt;removed&gt;": the WireGuard key, the API user's password and the Wi-Fi keys.</li>
+        <li>Paste it into the router's terminal one section at a time. A restore is always done by hand, never from Admin.</li>
+        <li>Within 5 minutes, NDAHI puts every active voucher back on the router.</li>
+      </ol>
+    </details>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["list","queued","failed","none","noRouter"],"default":"list"},"role":{"editor":"enum","options":["owner","operator"],"default":"owner"},"$preview":{"width":1280,"height":1020}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { asked: false, got: [], all: false }; }
+  renderVals() {
+    const s = this.state;
+    const st = s.asked ? 'queued' : (this.props.state ?? 'list');
+    const owner = (this.props.role ?? 'owner') === 'owner';
+    const copies = [
+      ['Mon 23 Nov · 03:12', '38.6 KB', '6 values', '3f9a 07c2…c21e'],
+      ['Sun 22 Nov · 03:11', '38.6 KB', '6 values', '9b02 e41d…77d1'],
+      ['Sat 21 Nov · 03:12', '38.4 KB', '6 values', 'c4e8 1a90…05ab'],
+      ['Fri 20 Nov · 03:10', '38.4 KB', '6 values', '71d3 bb26…e9f0'],
+      ['Thu 19 Nov · 03:12', '38.4 KB', '6 values', '0ae5 92c7…4d18'],
+      ['Wed 18 Nov · 03:11', '37.9 KB', '5 values', 'e2b6 5f03…a7c9'],
+      ['Tue 17 Nov · 03:12', '37.9 KB', '5 values', '58fc d041…b36e'],
+      ['Mon 16 Nov · 03:11', '37.9 KB', '5 values', 'a913 6e5b…2f04'],
+      ['Sun 15 Nov · 03:12', '37.9 KB', '5 values', '4c70 f1a8…d953'],
+      ['Sat 14 Nov · 03:12', '37.8 KB', '5 values', 'd5e1 0b94…68ca'],
+      ['Fri 13 Nov · 03:10', '37.8 KB', '5 values', '1f3b c7d2…90e7'],
+      ['Thu 12 Nov · 03:12', '37.8 KB', '5 values', '86a4 2e19…c15d'],
+      ['Wed 11 Nov · 03:11', '37.8 KB', '5 values', 'eb07 93fa…3a62'],
+      ['Tue 10 Nov · 03:12', '37.8 KB', '5 values', '3092 d8c5…7be1']
+    ];
+    const kept = st === 'failed' ? copies.slice(1) : copies;
+    const list = s.all ? kept : kept.slice(0, 7);
+    const tag = 'margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #eaf6d5; color: #345000';
+    const rows = ['list', 'queued', 'failed'].includes(st) ? list.map(([when, size, removed, sum], i) => {
+      const got = s.got.includes(when);
+      return {
+        when, size, removed, sum: 'sha256 ' + sum,
+        tag: i === 0 ? 'Newest' : '', tagStyle: i === 0 ? tag : 'display: none',
+        getLabel: got ? 'Downloaded · logged' : 'Download .rsc',
+        getStyle: 'min-height: 36px; padding: 0 12px; border-radius: 8px; font: 700 13px "DM Sans", sans-serif; cursor: pointer; ' + (got ? 'border: 0; background: transparent; color: #345000;' : 'border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b;'),
+        dlCell: owner ? 'padding: 6px 10px; border-bottom: 1px solid #dfe5dc; text-align: right; white-space: nowrap' : 'display: none',
+        get: () => this.setState({ got: [...s.got, when] })
+      };
+    }) : [];
+    const n = kept.length;
+    const notices = {
+      queued: ['Backup asked for at 10:42', 'It appears at the top of the list within a minute. Router commands on Connections shows its progress.', 'background: #e3f0ff; color: #1d4f86; border: 1px solid #c4dcf5;'],
+      failed: ["Today's backup didn't work", "Mon 23 Nov at 03:12, the router returned no configuration: its API user needs the read, write and test rights. The copies below are still good. NDAHI tries again within the hour.", 'background: #fff4e0; color: #6b3a00; border: 1px solid #f3d7a8;']
+    }[st];
+    const empties = {
+      none: ['No copies yet', owner ? 'The router is saved, and the first copy is taken within the hour. Back up now takes one straight away.' : 'The router is saved, and the first copy is taken within the hour.', false],
+      noRouter: ['Backups start once the router is saved', owner ? 'In Network setup, switch on Use saved router for vouchers. NDAHI then copies its settings every 24 hours.' : 'The owner switches on Use saved router for vouchers in Network setup. NDAHI then copies its settings every 24 hours.', owner]
+    }[st];
+    const busy = st === 'queued';
+    return {
+      canBackUp: owner && st !== 'noRouter',
+      busy,
+      backLabel: busy ? 'Backing up…' : 'Back up now',
+      backStyle: 'min-height: 44px; padding: 0 18px; border-radius: 9px; border: 0; font: 700 14px "DM Sans", sans-serif; ' + (busy ? 'background: #e7ece5; color: #5c6963; cursor: default;' : 'background: #b9ee2e; color: #15210c; cursor: pointer;'),
+      backUp: () => this.setState({ asked: true }),
+      notice: Boolean(notices), noticeTitle: notices ? notices[0] : '', noticeBody: notices ? notices[1] : '',
+      noticeStyle: 'padding: 14px 18px; border-radius: 12px; ' + (notices ? notices[2] : ''),
+      dlHead: owner ? 'padding: 10px; border-bottom: 1px solid #dfe5dc' : 'display: none',
+      hasRows: rows.length > 0, rows,
+      countLine: rows.length ? (s.all ? `${n} kept` : `${n} kept · showing the newest 7`) : 'Taken every 24 hours',
+      allLabel: s.all ? 'Show the newest 7' : `Show all ${n}`,
+      toggleAll: () => this.setState({ all: !s.all }),
+      footLine: owner ? 'Each download is recorded in the audit log. Older copies are deleted when a new one is taken.' : 'Only the owner can download a copy or take one now. Older copies are deleted when a new one is taken.',
+      empty: Boolean(empties), emptyTitle: empties ? empties[0] : '', emptyBody: empties ? empties[1] : '', setupLink: empties ? empties[2] : false
+    };
+  }
+}
+</script>
+</body>
+</html>

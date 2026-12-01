@@ -668,7 +668,7 @@
   },
   {
    "batch": 27,
-   "name": "Fixes: sign-in notices · Usage on Unlimited bundles",
+   "name": "Fixes: sign-in notices · Usage on Unlimited bundles · a friend's code for new customers",
    "items": [
     {
      "issue": 600,
@@ -687,25 +687,57 @@
      "issue": 623,
      "title": "Redesign: usage on Unlimited bundles for the admin — Customer → Usage, Insights data used and Top users",
      "base": "#621"
+    },
+    {
+     "issue": 633,
+     "title": "Redesign: PhoneReferral — new customers enter a friend's referral code before Buy a bundle"
     }
    ]
   },
   {
    "batch": 28,
-   "name": "Network: dual-WAN failover monitoring · router backups in Admin",
+   "name": "Network: dual-WAN failover monitoring · router backups in Admin · a customer's voucher and points · admin workflow check",
    "items": [
     {
      "issue": 119,
-     "title": "feat(network): dual-WAN uplink failover monitoring and latency status"
+     "title": "Redesign: AdminConnections — dual-WAN: the internet link in use, switches on Home, and \"Slower than usual\" for customers"
     },
     {
      "issue": 627,
-     "title": "Redesign: Admin shows the router's configuration backups — list, download and back up now (follow-up to #120)"
+     "title": "Redesign: AdminRouterBackups — the router's configuration backups: list, download, back up now (follow-up to #120)"
+    },
+    {
+     "issue": 631,
+     "title": "Redesign: AdminCustomerDetail — print a customer's active voucher"
+    },
+    {
+     "issue": 632,
+     "title": "Redesign: AdminCustomerDetail — a customer's points: Overview strip, Points tab, owners' corrections",
+     "base": "#631"
+    },
+    {
+     "issue": 635,
+     "title": "Redesign: AdminFlow — admin workflow check",
+     "base": "#632"
     }
    ]
   },
   {
    "batch": 29,
+   "name": "Phone and admin app map checks",
+   "items": [
+    {
+     "issue": 642,
+     "title": "Redesign: MobileFlow — phone app map check"
+    },
+    {
+     "issue": 643,
+     "title": "Redesign: AdminMap — admin app map check"
+    }
+   ]
+  },
+  {
+   "batch": 30,
    "name": "Owner tasks (no PR; done when the owner closes the issue)",
    "items": [
     {
@@ -736,7 +768,7 @@
    ]
   },
   {
-   "batch": 30,
+   "batch": 31,
    "name": "Owner tasks: checks on the router (no PR; done when the owner closes the issue)",
    "items": [
     {
