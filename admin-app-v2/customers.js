@@ -6,6 +6,7 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { customerUsageMarkup, paintUsage, usedThisBundle } from "./customer-usage.js";
 import { mountRecords } from "/records.js";
 import { maskPhone, paymentFor, paymentMethod, paymentStatus, saveFile } from "/payments.js";
 import { requestAdminActionProof } from "/action-proof.js";
@@ -256,7 +257,9 @@ export function mountCustomerRecords(container, { call, searchHost, filtersHost 
 }
 
 // Customer detail. Returns false when the customer can't be shown.
-export async function showCustomerDetail(host, { call, id, role, canManage, storeRole, setHead, statusHost }) {
+export async function showCustomerDetail(host, { call, id: address, role, canManage, storeRole, setHead, statusHost }) {
+  // "#customer/<id>/usage" opens the Usage tab (Insights' Top users link there, #623).
+  const [id, wanted] = String(address || "").split("/");
   host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
   if (statusHost) statusHost.replaceChildren();
   const found = await call(`/api/admin/records?${new URLSearchParams({ collection: "customers", q: id, pageSize: 20 })}`).catch((error) => ({ error }));
@@ -283,6 +286,8 @@ export async function showCustomerDetail(host, { call, id, role, canManage, stor
   const rows = (unlimited ? [
     row(L("adminActiveBundle"), bundle.name || "—"),
     row(L("adminTimeLeft"), detailTimeLeft(bundle.msLeft)),
+    // "2.9 GB · 420 MB today", filled in once the usage answer arrives (#623).
+    `<div class="admin-row" data-used-this-bundle hidden><span class="admin-row__label">${h(L("adminUsedThisBundle"))}</span><strong></strong></div>`,
     personal ? row(L("adminDeviceSlotsRow"), L("adminSlotsUsedOf", { used: bundle.slotsUsed ?? 0, total: bundle.deviceSlots ?? "—" })) : "",
     bundle.expiresAt ? row(L("adminEnds"), when(bundle.expiresAt)) : "",
     row(L("adminHomeWispRouter"), router && router.registered ? [router.name, router.mac].filter(Boolean).join(" · ") : L("adminNoneRegistered")),
@@ -307,12 +312,13 @@ export async function showCustomerDetail(host, { call, id, role, canManage, stor
     role === "owner" && c.status !== "suspended" ? `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-change-customer-phone="${h(c.id)}">${h(L("adminChangeCustomerPhone"))}</button>` : "",
   ].join("");
   host.innerHTML = `<div class="admin-subtabs" role="tablist" aria-label="${h(L("adminColCustomer"))}">
-  ${[["overview", "adminTabOverview"], ["money", "adminTabMoney"], ["devices", "adminTabDevices"]].map(([tab, key], index) => `<button type="button" role="tab" id="customer-tab-${tab}" aria-controls="customer-panel-${tab}" aria-selected="${index ? "false" : "true"}" tabindex="${index ? "-1" : "0"}" data-customer-tab="${tab}">${h(L(key))}</button>`).join("")}
+  ${[["overview", "adminTabOverview"], ["usage", "adminTabUsage"], ["money", "adminTabMoney"], ["devices", "adminTabDevices"]].map(([tab, key], index) => `<button type="button" role="tab" id="customer-tab-${tab}" aria-controls="customer-panel-${tab}" aria-selected="${index ? "false" : "true"}" tabindex="${index ? "-1" : "0"}" data-customer-tab="${tab}">${h(L(key))}</button>`).join("")}
 </div>
 <div role="tabpanel" id="customer-panel-overview" aria-labelledby="customer-tab-overview" class="admin-customer__overview">
   <section class="nd-panel admin-rows" aria-label="${h(L("adminFieldBundle"))}">${rows}</section>
   <section class="nd-panel admin-support" aria-labelledby="customerSupportTitle"><h2 class="nd-h2" id="customerSupportTitle">${h(L("adminSupportActions"))}</h2>${actions}<p class="admin-saved" role="status" aria-live="polite" data-support-message></p><p class="nd-meta">${h(L("adminSupportNote"))}</p></section>
 </div>
+<div role="tabpanel" id="customer-panel-usage" aria-labelledby="customer-tab-usage" class="admin-usage" hidden data-customer-usage><p class="nd-meta">${h(L("adminLoading"))}</p></div>
 <div role="tabpanel" id="customer-panel-money" aria-labelledby="customer-tab-money" hidden><section class="nd-panel admin-rows" aria-label="${h(L("adminTabMoney"))}" data-customer-money><p class="nd-meta">${h(L("adminLoading"))}</p></section></div>
 <div role="tabpanel" id="customer-panel-devices" aria-labelledby="customer-tab-devices" hidden><section class="nd-panel admin-rows" aria-label="${h(L("adminTabDevices"))}" data-customer-devices><p class="nd-meta">${h(L("adminLoading"))}</p></section></div>
 <dialog class="admin-dialog" id="customerConfirm" aria-labelledby="customerConfirmTitle"><form class="admin-form" data-customer-confirm><h3 class="nd-h3" id="customerConfirmTitle"></h3><p class="nd-meta" data-confirm-body></p>
@@ -321,6 +327,9 @@ export async function showCustomerDetail(host, { call, id, role, canManage, stor
   <p class="admin-saved" role="status" aria-live="polite" data-confirm-message></p></form></dialog>`;
   wireSupport(host, { call, c, bundle, name, context: { call, id, role, canManage, storeRole, setHead, statusHost } });
 
+  // The customer's usage (#623): one request, for Overview's row and the Usage tab.
+  const usage = call(`/api/admin/customers/${encodeURIComponent(c.id)}/usage`).catch((error) => ({ error }));
+  void usage.then((data) => { const line = host.querySelector("[data-used-this-bundle]"), value = data.error ? "" : usedThisBundle(data); if (line && value) { line.querySelector("strong").textContent = value; line.hidden = false; } });
   // Tabs: click or arrow keys; each tab's content loads the first time it opens.
   const tabs = [...host.querySelectorAll("[data-customer-tab]")], loaded = {};
   const open = (tab, focus) => {
@@ -334,6 +343,8 @@ export async function showCustomerDetail(host, { call, id, role, canManage, stor
     const name = tab.dataset.customerTab;
     if (!loaded[name]) {
       loaded[name] = true;
+      if (name === "usage") void usage.then((data) => { const panel = host.querySelector("[data-customer-usage]"); if (!panel) return;
+        panel.innerHTML = data.error ? `<p class="nd-callout nd-callout--warning" role="status">${h(data.error.message || L("adminCustomerFailed"))}</p>` : customerUsageMarkup(data, { since: c.createdAt }); paintUsage(panel); });
       if (name === "money") void loadMoney(host.querySelector("[data-customer-money]"), { call, c, storeRole });
       if (name === "devices") void loadDevices(host.querySelector("[data-customer-devices]"), { call, c, canManage });
     }
@@ -345,6 +356,9 @@ export async function showCustomerDetail(host, { call, id, role, canManage, stor
       if (step) { event.preventDefault(); open(tabs[(index + step + tabs.length) % tabs.length], true); }
     };
   });
+  // Opened on a tab by its address ("…/usage").
+  const first = wanted && tabs.find((tab) => tab.dataset.customerTab === wanted);
+  if (first) open(first);
 
   // Home router: shown when NDAHI Home answers for this role.
   if (storeRole) call("/api/admin/home").then((home) => {

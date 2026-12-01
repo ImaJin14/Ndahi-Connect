@@ -36,6 +36,7 @@ const knownBackendMatchers = [
   /^\/api\/account\/authentication-migration\/(?:options|confirm|pin\/start|pin\/confirm|pin\/cancel)$/,
   /^\/api\/admin\/authentication-migration\/(?:options|confirm|review)$/,
   /^\/api\/admin\/vouchers\/[^/]+\/details$/,
+  /^\/api\/admin\/customers\/[^/]+\/usage$/,
   // Store promotions (#302): lib/api/admin-store.mjs matches its actions after /api/admin/store/.
   /^\/api\/admin\/store\/promotions\/(?:save|end)$/,
   /^\/api\/admin\/network\/incidents\/[^/]+$/,
