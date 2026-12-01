@@ -158,6 +158,8 @@ export const SCREENS = [
       { signedOut: true, hotspot: true, expect: ["#hotspotLandingTitle"] }],
     ["connect-flow", "Get-connected flow board", null, "ConnectFlow", "/hotspot?mac=AA%3ABB%3ACC%3ADD%3AEE%3A03&address=10.20.0.30", "A board of every path, each built on its own screen (walked in #250); this capture is the Wi-Fi landing it starts from",
       { signedOut: true, hotspot: true, expect: ["#hotspotLandingTitle"] }],
+    ["mobile-flow", "Phone app map board", null, "MobileFlow", "/dashboard#home", "A board of every phone screen and how they connect, each built on its own screen (checked in #642); this capture is Home, where every way online ends",
+      { tab: "home", expect: ["#portalTitle"] }],
     ["voucher", "Voucher", "PhoneVoucher", null, "/dashboard#redeem", "Redesigned", { expect: ["#activateDevice[data-sub-active]"] }],
     ["voucher-ready", "Voucher ready", "PhoneVoucherReady", null, "/voucher-ready.html?payment={paymentId}", "Redesigned", { expect: ["#voucherDetails"] }],
     ["voucher-slip", "Voucher slip", "VoucherSlip", null, "/voucher-print.html#ids={voucherIds}&width=58", "Redesigned (#368): the colour card on screen and in the slip PDF; printing stays the thermal POS slip",

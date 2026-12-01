@@ -724,6 +724,16 @@
   },
   {
    "batch": 29,
+   "name": "Phone app map check",
+   "items": [
+    {
+     "issue": 642,
+     "title": "Redesign: MobileFlow — phone app map check"
+    }
+   ]
+  },
+  {
+   "batch": 30,
    "name": "Owner tasks (no PR; done when the owner closes the issue)",
    "items": [
     {
@@ -754,7 +764,7 @@
    ]
   },
   {
-   "batch": 30,
+   "batch": 31,
    "name": "Owner tasks: checks on the router (no PR; done when the owner closes the issue)",
    "items": [
     {
