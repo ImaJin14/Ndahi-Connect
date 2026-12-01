@@ -55,12 +55,9 @@ test("the print page's request for a customer names them in the audit log; other
   const post = (role, path, input) => fetch(api + path, { method: "POST", headers: { cookie: `admin_session=${role}-token`, "x-csrf-token": "csrf", "content-type": "application/json", origin: "http://admin.test" }, body: JSON.stringify(input) });
   const get = (role, path) => fetch(api + path, { headers: { cookie: `admin_session=${role}-token` } });
 
-  // The customer's summary carries the code for owners and operators only.
-  const summary = async (role) => { const r = await get(role, "/api/admin/records?collection=customers&q=c1&pageSize=20"); return r.status === 200 ? (await r.json()).items.find((c) => c.id === "c1")?.summary?.bundle?.code : r.status; };
-  assert.equal(await summary("owner"), "NC-HX7D-2KQM");
-  assert.equal(await summary("operator"), "NC-HX7D-2KQM");
-  assert.notEqual(await summary("auditor"), "NC-HX7D-2KQM");
-
+  // The customers list carries no code; the voucher's own answer gives it to owners and operators.
+  assert.doesNotMatch(await (await get("owner", "/api/admin/records?collection=customers&q=c1&pageSize=20")).text(), /HX7D-2KQM/);
+  assert.equal((await (await get("operator", "/api/admin/vouchers/va/details?full=1")).json()).detail.code, "NC-HX7D-2KQM");
   for (const role of ["owner", "operator"]) {
     const response = await post(role, "/api/admin/vouchers/print-preview", { voucherIds: ["va"], widthMm: 58, customerId: "c1" });
     assert.equal(response.status, 200, role);
