@@ -9,7 +9,8 @@
    "title": "Admin home",
    "w": 1280,
    "x": 1360,
-   "y": 1706
+   "y": 0,
+   "page": "admin"
   },
   "AdminAudit.dc.html": {
    "expand": "fill",
@@ -18,7 +19,8 @@
    "title": "Audit log",
    "w": 1280,
    "x": 1360,
-   "y": 5746
+   "y": 4040,
+   "page": "admin"
   },
   "AdminBundleEdit.dc.html": {
    "expand": "fill",
@@ -27,7 +29,8 @@
    "title": "Add / edit bundle (Personal Unlimited or Home WISP \u00b7 price \u00b7 validity \u00b7 device slots)",
    "w": 1280,
    "x": 6800,
-   "y": 2846
+   "y": 1140,
+   "page": "admin"
   },
   "AdminBundles.dc.html": {
    "expand": "fill",
@@ -36,7 +39,8 @@
    "title": "Bundle catalogue (20 unlimited offers \u00b7 Home WISP 50,000 \u00b7 reorder \u00b7 archive)",
    "w": 1280,
    "x": 4080,
-   "y": 2846
+   "y": 1140,
+   "page": "admin"
   },
   "AdminCash.dc.html": {
    "expand": "fill",
@@ -45,7 +49,8 @@
    "title": "Cash & settlements",
    "w": 1280,
    "x": 5440,
-   "y": 4606
+   "y": 2900,
+   "page": "admin"
   },
   "AdminConnections.dc.html": {
    "expand": "fill",
@@ -54,7 +59,8 @@
    "title": "Connections + router health",
    "w": 1280,
    "x": 1360,
-   "y": 4606
+   "y": 2900,
+   "page": "admin"
   },
   "AdminCustomerDetail.dc.html": {
    "expand": "fill",
@@ -63,7 +69,8 @@
    "title": "Customer detail (Overview: Print voucher, points \u00b7 Usage \u00b7 Points \u00b7 Payments & orders \u00b7 Devices)",
    "w": 1280,
    "x": 2720,
-   "y": 4606
+   "y": 2900,
+   "page": "admin"
   },
   "AdminCustomers.dc.html": {
    "expand": "fill",
@@ -72,7 +79,8 @@
    "title": "Customers (All \u00b7 Active \u00b7 Stale \u00b7 Suspended)",
    "w": 1280,
    "x": 2720,
-   "y": 2846
+   "y": 1140,
+   "page": "admin"
   },
   "AdminDevices.dc.html": {
    "expand": "fill",
@@ -81,7 +89,8 @@
    "title": "Live Wi-Fi devices (one row per customer \u00b7 pop-up lists every connected device)",
    "w": 1280,
    "x": 0,
-   "y": 4606
+   "y": 2900,
+   "page": "admin"
   },
   "AdminHomeRouters.dc.html": {
    "expand": "fill",
@@ -90,7 +99,8 @@
    "title": "Home WISP routers (sharing exceptions \u00b7 reconcile \u00b7 revoke)",
    "w": 1280,
    "x": 0,
-   "y": 5746
+   "y": 4040,
+   "page": "admin"
   },
   "AdminLogin.dc.html": {
    "expand": "fill",
@@ -99,7 +109,8 @@
    "title": "Admin sign in",
    "w": 1280,
    "x": 0,
-   "y": 1706
+   "y": 0,
+   "page": "admin"
   },
   "AdminNetworkSetup.dc.html": {
    "expand": "fill",
@@ -108,7 +119,8 @@
    "title": "Network setup (owner only)",
    "w": 1280,
    "x": 6800,
-   "y": 4606
+   "y": 2900,
+   "page": "admin"
   },
   "AdminPayments.dc.html": {
    "expand": "fill",
@@ -117,7 +129,8 @@
    "title": "Payments",
    "w": 1280,
    "x": 2720,
-   "y": 1706
+   "y": 0,
+   "page": "admin"
   },
   "AdminProductEdit.dc.html": {
    "expand": "fill",
@@ -126,7 +139,8 @@
    "title": "Add / edit product",
    "w": 1280,
    "x": 5440,
-   "y": 2846
+   "y": 1140,
+   "page": "admin"
   },
   "AdminProducts.dc.html": {
    "expand": "fill",
@@ -135,7 +149,8 @@
    "title": "Products + stock",
    "w": 1280,
    "x": 0,
-   "y": 2846
+   "y": 1140,
+   "page": "admin"
   },
   "AdminProfile.dc.html": {
    "expand": "fill",
@@ -144,7 +159,8 @@
    "title": "Profile & security",
    "w": 1280,
    "x": 2720,
-   "y": 5746
+   "y": 4040,
+   "page": "admin"
   },
   "AdminResellers.dc.html": {
    "expand": "fill",
@@ -153,14 +169,16 @@
    "title": "Resellers ledger",
    "w": 1280,
    "x": 4080,
-   "y": 4606
+   "y": 2900,
+   "page": "admin"
   },
   "AdminSide.dc.html": {
    "h": 860,
    "title": "Component \u00b7 admin side menu",
    "w": 240,
    "x": 0,
-   "y": 7366
+   "y": 10956,
+   "page": "admin"
   },
   "AdminStore.dc.html": {
    "expand": "fill",
@@ -169,7 +187,8 @@
    "title": "Store orders + collection check + refund",
    "w": 1280,
    "x": 4080,
-   "y": 1706
+   "y": 0,
+   "page": "admin"
   },
   "AdminVoucherPrint.dc.html": {
    "expand": "fill",
@@ -178,7 +197,8 @@
    "title": "Print a voucher batch",
    "w": 1280,
    "x": 4080,
-   "y": 5746
+   "y": 4040,
+   "page": "admin"
   },
   "AdminVouchers.dc.html": {
    "expand": "fill",
@@ -187,7 +207,8 @@
    "title": "Vouchers (one customer \u00b7 unregistered number \u00b7 batch)",
    "w": 1280,
    "x": 1360,
-   "y": 2846
+   "y": 1140,
+   "page": "admin"
   },
   "DesktopAccount.dc.html": {
    "expand": "fill",
@@ -573,7 +594,8 @@
    "title": "Voucher detail (in use \u00b7 not used \u00b7 used up \u00b7 waiting for claim)",
    "w": 1280,
    "x": 5440,
-   "y": 5746
+   "y": 4040,
+   "page": "admin"
   },
   "PhonePaymentFailed.dc.html": {
    "h": 844,
@@ -636,7 +658,8 @@
    "title": "Insights + new-design funnel",
    "w": 1280,
    "x": 0,
-   "y": 8870
+   "y": 5560,
+   "page": "admin"
   },
   "AdminOutage.dc.html": {
    "expand": "fill",
@@ -645,7 +668,8 @@
    "title": "Outages (notice \u2192 live \u2192 give time back)",
    "w": 1280,
    "x": 1360,
-   "y": 8870
+   "y": 5560,
+   "page": "admin"
   },
   "PhoneClaimGift.dc.html": {
    "h": 844,
@@ -672,7 +696,7 @@
    "title": "Public store during Black Friday \u2014 desktop",
    "w": 1280,
    "x": 0,
-   "y": 11226
+   "y": 1706
   },
   "PhonePromoBuy.dc.html": {
    "h": 844,
@@ -689,8 +713,9 @@
    "is_interactive": true,
    "title": "Promotions (set up \u00b7 while it runs)",
    "w": 1280,
-   "x": 1360,
-   "y": 11226
+   "x": 0,
+   "y": 7756,
+   "page": "admin"
   },
   "PhoneStarterKit.dc.html": {
    "h": 844,
@@ -726,7 +751,8 @@
    "title": "Kits, installations and payment plans (admin)",
    "w": 1280,
    "x": 0,
-   "y": 13426
+   "y": 9356,
+   "page": "admin"
   },
   "PhoneReplaceDevice.dc.html": {
    "h": 844,
@@ -794,8 +820,9 @@
    "is_interactive": true,
    "title": "Rewards admin (points, referrals, redeemable bundles, review, ledger)",
    "w": 1280,
-   "x": 13800,
-   "y": 0
+   "x": 6800,
+   "y": 4040,
+   "page": "admin"
   },
   "PhoneReferral.dc.html": {
    "h": 844,
@@ -812,7 +839,8 @@
    "title": "Run NDAHI \u2014 the admin workflow (Home first \u00b7 jobs A\u2013F \u00b7 who can do what \u00b7 rules)",
    "w": 2200,
    "x": -2700,
-   "y": 1706
+   "y": 0,
+   "page": "admin"
   }
  },
  "createdOnFiles": {
@@ -847,7 +875,8 @@
   "mrewards",
   "mpromo",
   "msvc",
-  "mshared"
+  "mshared",
+  "apromo"
  ],
  "notes": {
   "guest": {
@@ -918,15 +947,17 @@
    "text": "Admin \u2014 separate app, same design system",
    "w": 240,
    "x": 0,
-   "y": 1406
+   "y": -300,
+   "page": "admin"
   },
   "row7": {
    "kind": "title1",
    "maxW": 1200,
-   "text": "Shared components",
+   "text": "Admin \u2014 shared components",
    "w": 240,
    "x": 0,
-   "y": 7066
+   "y": 10656,
+   "page": "admin"
   },
   "row8": {
    "kind": "title1",
@@ -943,7 +974,8 @@
    "text": "Added \u2014 admin insights and outages",
    "w": 240,
    "x": 0,
-   "y": 8570
+   "y": 5260,
+   "page": "admin"
   },
   "added": {
    "fill": "yellow",
@@ -978,23 +1010,24 @@
    "text": "Promotions \u2014 Black Friday: AX1500 for 100,000 FCFA + 1 month Unlimited free",
    "w": 240,
    "x": 0,
-   "y": 10926
+   "y": 1406
   },
   "promo": {
    "fill": "yellow",
    "size": 24,
    "text": "Promotion rules in this design:\n\n\u2022 Sale price for a set window, capped units, 1 per customer.\n\u2022 Free bundle given when the router is collected (option: at payment). Signed-in: added to account. Guest: reserved for the paying number, code on a slip.\n\u2022 Free month starts when they press Start, within 60 days \u2014 works even with a bundle running.\n\u2022 Refund before collection \u2192 free month never given. Gift, not revenue.\n\u2022 Crossed-out price only if it's the real recent price.",
    "w": 380,
-   "x": 2720,
-   "y": 11226
+   "x": 1360,
+   "y": 1706
   },
   "row12": {
    "kind": "title1",
    "maxW": 3200,
-   "text": "Store \u2014 starter kits, installation booking, pay in instalments",
+   "text": "Admin \u2014 starter kits, installation booking, pay in instalments",
    "w": 240,
    "x": 0,
-   "y": 13126
+   "y": 9056,
+   "page": "admin"
   },
   "svc": {
    "fill": "yellow",
@@ -1002,7 +1035,8 @@
    "text": "Rules in this design (to confirm):\n\n\u2022 Home kit = router set up for the buyer's account + first bundle, one price. Needs an account.\n\u2022 Installation: pick day + morning/afternoon slot, landmark directions, area travel fee. Free to move/cancel up to 24 h before; weak signal \u2192 no install, fee refunded.\n\u2022 Pay in 3: 40% today, rest within 30 days, no interest; each payment has its own MoMo fee. 7 days late \u2192 cancelled, refund minus MoMo fees, stock released. Items from 50,000 FCFA.",
    "w": 400,
    "x": 1360,
-   "y": 13426
+   "y": 9356,
+   "page": "admin"
   },
   "catalog": {
    "fill": "blue",
@@ -1019,7 +1053,8 @@
    "text": "Run NDAHI \u2014 the admin workflow, Home first",
    "w": 240,
    "x": -2700,
-   "y": 1406
+   "y": -300,
+   "page": "admin"
   },
   "mrewards": {
    "kind": "title1",
@@ -1056,6 +1091,15 @@
    "w": 240,
    "x": 0,
    "y": 10112
+  },
+  "apromo": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "admin",
+   "text": "Admin \u2014 Black Friday promotion",
+   "w": 240,
+   "x": 0,
+   "y": 7456
   }
  },
  "order": [
@@ -1159,6 +1203,10 @@
   {
    "id": "mobile",
    "name": "Mobile"
+  },
+  {
+   "id": "admin",
+   "name": "Admin"
   }
  ],
  "title": "NDAHI Connect Redesign"
