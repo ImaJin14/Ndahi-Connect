@@ -6,7 +6,7 @@ import { showVoucherDetail } from "/voucher-detail.js";
 import { mountBundleEdit } from "/bundles.js";
 import { mountCatalogue } from "/bundle-catalogue.js";
 import { liveSummaryText, mountLiveDevices } from "/devices.js";
-import { adminSecurity, mountServiceTests, serviceCards } from "/connections.js";
+import { adminSecurity, mountServiceTests, serviceCards, mountInternetPanel, internetSummary } from "/connections.js";
 import { exportAudit, mountAuditRecords } from "/audit.js";
 import { mountProfile, profileMarkup, deviceLabel } from "/profile.js";
 // Registers the service worker (offline launch, updates); Profile no longer shows the install card (#389).
@@ -193,7 +193,7 @@ ${x.profile.role === "owner" ? `<section class="tab-panel admin-insights" data-t
 ${x.profile.role === "owner" ? `<section class="tab-panel admin-rewards-panel" id="panel-rewards" aria-labelledby="adminTitle" data-tab-panel="rewards" ${activeAdminTab === "rewards" ? "" : "hidden"}><div id="rewardsHost"></div></section>` : ""}
 ${storeRole ? `<section class="tab-panel admin-promotions" id="panel-promotions" aria-labelledby="adminTitle" data-tab-panel="promotions" ${activeAdminTab === "promotions" ? "" : "hidden"}><div id="promotionsHost"></div></section>` : ""}
 ${storeRole ? `<section class="tab-panel admin-services" id="panel-services" aria-labelledby="adminTitle" data-tab-panel="services" ${activeAdminTab === "services" ? "" : "hidden"}><div id="servicesHost"></div></section>` : ""}
-<section class="tab-panel admin-connections" id="panel-connections" aria-labelledby="adminTitle" data-tab-panel="connections" ${activeAdminTab === "connections" ? "" : "hidden"}><div class="admin-connections__grid" id="serviceCards">${serviceCards(x)}</div>
+<section class="tab-panel admin-connections" id="panel-connections" aria-labelledby="adminTitle" data-tab-panel="connections" ${activeAdminTab === "connections" ? "" : "hidden"}><div id="internetPanel"></div><div class="admin-connections__grid" id="serviceCards">${serviceCards(x)}</div>
 <section class="nd-panel admin-security" aria-labelledby="adminSecurityTitle"><h2 class="nd-h2" id="adminSecurityTitle">${h(L("adminSecurityTitle"))}</h2>${adminSecurity(x)}</section>
 <details class="admin-options admin-legacy admin-connections__more" id="routerChecks"><summary>${h(L("adminMoreRouterChecks"))}</summary><section class="nd-panel admin-payments__checks" aria-labelledby="routerChecksTitle"><h2 class="nd-h2" id="routerChecksTitle">${h(L("adminRouterChecksTitle"))}</h2><div class="nd-cluster"><button type="button" class="nd-btn nd-btn--compact nd-btn--secondary" id="syncUsage">${h(L("adminSyncUsage"))}</button></div><p id="integrationMessage" class="nd-meta" role="status" aria-live="polite"></p><h3 class="nd-h3">${h(L("adminNetworkChecks"))}</h3><p class="nd-meta">${h(L(x.networkReconciliation?.enabled ? "adminNetworkChecksOn" : "adminNetworkChecksOff"))}</p>${x.networkReconciliation?.issues?.length ? `<table class="nd-table"><thead><tr><th>${h(L("adminVoucher"))}</th><th>${h(L("adminColFinding"))}</th><th>${h(L("adminColLastChecked"))}</th></tr></thead><tbody>${rows(x.networkReconciliation.issues, (v) => `<tr><td>${shortId(v.voucherId)}</td><td>${h(sentence(v.issue))}</td><td>${h(stamp(v.checkedAt))}</td></tr>`)}</tbody></table>` : `<p>${h(L("adminNetworkChecksNone"))}</p>`}<h3 class="nd-h3">${h(L("adminRouterCommands"))}</h3><p class="nd-meta">${h(L("adminRouterCommandsCount", { pending: x.networkCommands?.pending || 0, review: x.networkCommands?.deadLetters || 0 }))}</p>${x.networkCommands?.commands?.length ? `<table class="nd-table"><thead><tr><th>${h(L("adminColCommand"))}</th><th>${h(L("adminColOn"))}</th><th>${h(L("adminColStatus"))}</th><th>${h(L("adminColTries"))}</th><th>${h(L("adminColReason"))}</th><th><span class="nd-visually-hidden">${h(L("adminColCommandActions"))}</span></th></tr></thead><tbody>${rows(x.networkCommands.commands, (c) => `<tr><td>${h(sentence(c.action))}</td><td>${shortId(c.targetId)}</td><td>${h(commandStatus(c.status))}</td><td>${h(c.totalAttempts)}</td><td>${h(sentence(c.lastError || ""))}</td><td>${["owner", "operator"].includes(x.profile?.role) ? `${c.canReplay ? `<button type="button" class="nd-btn nd-btn--compact nd-btn--secondary" data-replay-command="${h(c.id)}">${h(L("adminReplay"))}</button>` : ""}${c.recoveryAction === "refresh_devices" ? `<a href="/dashboard#devices">${h(L("adminRefreshDevicesLink"))}</a>${c.canResolve ? ` <button type="button" class="nd-btn nd-btn--compact nd-btn--quiet" data-resolve-command="${h(c.id)}">${h(L("adminMarkObsolete"))}</button>` : ""}` : ""}` : ""}</td></tr>`)}</tbody></table>` : `<p>${h(L("adminRouterCommandsNone"))}</p>`}</section></details></section>
 ${x.profile.role === "owner" ? `<section class="tab-panel admin-setup" id="panel-network-setup" aria-labelledby="adminTitle" data-tab-panel="network-setup" ${activeAdminTab === "network-setup" ? "" : "hidden"}><div id="networkSetup"></div></section>` : ""}
@@ -381,6 +381,13 @@ ${x.sales ? `<section class="tab-panel admin-cash" id="panel-cash" aria-labelled
     }, "#integrationMessage");
   };
   mountServiceTests($("#serviceCards"), call);
+  mountInternetPanel($("#internetPanel"), call, x.internet);
+  // Home: "Internet on Starlink", or on the backup since when (canvas: Admin, #119), under the title.
+  $("#homeNetLine")?.remove();
+  const net = internetSummary(x.internet);
+  if (net) {
+    $("#adminTitle").parentElement.insertAdjacentHTML("beforeend", `<a class="admin-netline admin-netline--${net.tone}" id="homeNetLine" data-head-view="home" href="/dashboard#connections"${activeAdminTab === "home" ? "" : " hidden"}><span class="admin-netline__dot" aria-hidden="true"></span>${h(net.home)}</a>`);
+  }
   // "N stuck" in Admin security opens the router checks below it.
   $("[data-open-router-checks]")?.addEventListener("click", (event) => {
     event.preventDefault();

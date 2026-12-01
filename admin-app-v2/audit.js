@@ -30,6 +30,8 @@ export function auditAction(action, entry) {
   if (action === "store.stock.adjust" && Number.isInteger(m.from) && Number.isInteger(m.to)) return L("adminAudit_store_stock_change", { from: m.from, to: m.to });
   if (action === "store.orders.update" && /^[a-z-]{2,30}$/.test(m.orderAction || "") && TRANSLATIONS.en["adminAudit_store_" + m.orderAction.replace(/-/g, "_")]) return L("adminAudit_store_" + m.orderAction.replace(/-/g, "_"));
   if (action === "customer.suspension_changed" && ["suspended", "active"].includes(m.status)) return L(m.status === "suspended" ? "adminAudit_customer_suspended" : "adminAudit_customer_restored");
+  // The internet moved to the backup, back to the main link, or stopped (#119).
+  if (action === "network.uplink_switched" && ["main", "backup", "down"].includes(m.to)) return L(m.to === "backup" ? "adminAuditUplinkBackup" : m.to === "main" ? "adminAuditUplinkMain" : "adminAuditUplinkDown", { link: m.link || m.mainLink || "" }).trim();
   const key = "adminAudit_" + String(action || "").replace(/[^a-z0-9]/gi, "_");
   if (TRANSLATIONS.en[key]) return L(key);
   const words = String(action || "—").replace(/[._]/g, " ").trim();

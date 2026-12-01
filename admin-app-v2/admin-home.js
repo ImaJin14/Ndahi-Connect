@@ -17,6 +17,7 @@ import { servicesBadge } from "/store-services.js";
 import { fcfa, maskPhone, paymentFor, paymentMethod, paymentStatus } from "/payments.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
+import { internetSummary } from "/connections.js";
 const $ = (selector) => document.querySelector(selector);
 const percent = (value) => new Intl.NumberFormat(currentLanguage() === "fr" ? "fr-FR" : "en-GB", { style: "percent", maximumFractionDigits: 1 }).format(value / 100);
 const named = (name) => (name && typeof name === "object" ? name[currentLanguage()] || name.en || "" : name || "");
@@ -42,6 +43,9 @@ export async function loadHomeAttention(x, storeSnapshot, contacts) {
   if (!host) return;
   // Tones follow the canvas: waiting money orange, orders blue, stock neutral; failures red.
   const items = [], item = (href, text, tone) => items.push(`<a class="admin-attention admin-attention--${tone}" href="${href}">${h(text)}<span aria-hidden="true">→</span></a>`);
+  // The main internet link is down (#119): first, in red, as drawn.
+  const net = internetSummary(x.internet);
+  if (net?.attention) item("/dashboard#connections", net.attention, "danger");
   const late = contacts ? x.payments?.waitingOverTen || 0 : 0;
   if (late) item("/dashboard#payments", late === 1 ? L("adminAttentionPaymentsOne") : L("adminAttentionPayments", { count: late }), "warning");
   const badges = { payments: late }, store = await storeSnapshot;
