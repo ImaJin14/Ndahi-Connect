@@ -19,13 +19,27 @@ export function voucherCardTerms(v = {}, plan = {}, t) {
   return [data, time, devicesText(t, v.deviceSlots ?? v.deviceLimit ?? plan.deviceLimit ?? 1)].filter(Boolean).join(" · ");
 }
 
-export function voucherCardModel(v = {}, plan = {}, t, { lang = "en" } = {}) {
+// `active` is the slip for a running bundle, printed from the customer's page
+// in admin (canvas: VoucherSlip kind="active", #631): "Active bundle" where a
+// sale slip has its price, when it ends and how many devices it connects, and
+// "Keep this slip safe" with the time it was printed. Never a name or number.
+const ZONE = "Africa/Douala";
+const stamp = (value, lang, weekday) => {
+  const d = new Date(value), locale = lang === "fr" ? "fr-FR" : "en-GB";
+  const date = d.toLocaleDateString(locale, { ...(weekday ? { weekday: "short" } : {}), day: "numeric", month: "short", year: "numeric", timeZone: ZONE }).replace(",", "").replace(/\bSept\b/, "Sep");
+  return `${date} · ${d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ZONE })}`;
+};
+
+export function voucherCardModel(v = {}, plan = {}, t, { lang = "en", active = false, now = Date.now() } = {}) {
   const price = Number(v.faceValue ?? plan.price ?? 0);
+  const slots = Number(v.deviceSlots ?? v.deviceLimit ?? plan.deviceLimit ?? 1) || 1;
   const date = Number.isFinite(Date.parse(v.useBy))
     ? new Date(v.useBy).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Douala" }) : "";
   return {
     brand: t("adminSlipBrand"), kind: t("adminSlipKind"),
-    price: `${(Number.isFinite(price) ? price : 0).toLocaleString("en-US")} FCFA`,
+    price: active ? t("adminSlipActive") : `${(Number.isFinite(price) ? price : 0).toLocaleString("en-US")} FCFA`,
+    ...(active ? { active: { until: Number.isFinite(Date.parse(v.expiresAt)) ? t("adminSlipActiveUntil", { date: stamp(v.expiresAt, lang, true) }) : "",
+      note: t(slots === 1 ? "adminSlipActiveNoteOne" : "adminSlipActiveNote", { count: slots }) } } : {}),
     plan: v.plan?.name || plan.name || "", terms: voucherCardTerms(v, plan, t),
     // The code without "NC-", as drawn (owner, 26 Nov); typed either way it works.
     codeLabel: t("adminSlipCode"), code: String(v.code || "").replace(/^NC-/, ""), qr: v.qrCode || "", qrLabel: t("adminSlipQr", { code: String(v.code || "").replace(/^NC-/, "") }),
@@ -36,7 +50,7 @@ export function voucherCardModel(v = {}, plan = {}, t, { lang = "en" } = {}) {
         return at < 0 ? { before: text, strong: "", after: "" } : { before: text.slice(0, at), strong, after: text.slice(at + strong.length) };
       }),
     // A code made before the use-by rule has no date (owner, 26 Nov).
-    use: date ? t("adminSlipUseBefore", { date }) : t("adminSlipSingleUse"),
-    batch: v.batchReference ? [t("adminSlipBatch", { batch: v.batchReference }), v.resellerName].filter(Boolean).join(" · ") : "",
+    use: active ? t("adminSlipKeepSafe") : date ? t("adminSlipUseBefore", { date }) : t("adminSlipSingleUse"),
+    batch: active ? t("adminSlipPrinted", { date: stamp(now, lang) }) : v.batchReference ? [t("adminSlipBatch", { batch: v.batchReference }), v.resellerName].filter(Boolean).join(" · ") : "",
   };
 }
