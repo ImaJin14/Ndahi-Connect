@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { uiV2, savedVoucherReady, continueFromSavedVoucher } from "./portal-tabs.mjs";
+import { uiV2, afterPaidAccount } from "./portal-tabs.mjs";
 import { mkdir, readFile } from "node:fs/promises";
 import { createServer, createStore } from "../server.mjs";
 import { createStaticServer } from "../static-server.mjs";
@@ -542,10 +542,7 @@ try {
     let completions = 0;
     await page.route("**/api/account/setup/pin", async (route) => { completions++; await route.fetch(); await route.abort("failed"); });
     await page.getByRole("button", { name: "Create PIN and continue" }).click();
-    await page.waitForURL(/\/voucher-ready\.html/);
-    await savedVoucherReady(page);
-    await continueFromSavedVoucher(page);
-    await page.waitForURL("**/dashboard");
+    await afterPaidAccount(page);
     assert.equal(completions, 1);
     assert.equal((await context.cookies(api + "/api/account/setup")).some((c) => c.name === "checkout_setup"), false);
     assert.equal((await store.snapshot()).payments.length, baseline.payments.length + 1);

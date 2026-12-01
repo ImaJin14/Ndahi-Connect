@@ -92,10 +92,12 @@ try {
   await owner.locator("#confirm").fill("2468");
   const connecting = owner.waitForResponse((r) => r.url().endsWith("/api/account/device-management/connect") && r.status() === 202);
   await owner.locator("#submitLabel").click();
-  await owner.waitForURL(/\/voucher-ready\.html/);
-  await savedVoucherReady(owner);
-  assert.equal(f.calls.length, 0, "voucher remains retrievable before connection begins");
-  await continueFromSavedVoucher(owner);
+  if (process.env.NDAHI_UI_VARIANT !== "v2") {
+    await owner.waitForURL(/\/voucher-ready\.html/);
+    await savedVoucherReady(owner);
+    assert.equal(f.calls.length, 0, "voucher remains retrievable before connection begins");
+    await continueFromSavedVoucher(owner);
+  }
   const connection = await connecting, queued = await connection.json();
   const firstOwnerKey = connection.request().postDataJSON().key;
   assert.equal(connection.request().postDataJSON().mac, ownerMac);

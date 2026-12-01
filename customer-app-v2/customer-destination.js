@@ -68,7 +68,7 @@ export function customerEntry({ next, evidence, accountOnly, hasCandidate, hotsp
   if (!fresh || !evidence.account || !evidence.network || !evidence.subscription || !evidence.router || !evidence.hotspot || evidence.account.state !== 'authenticated') return target;
   if (target.startsWith('/voucher-ready.html') || target.startsWith('/pair-review.html') || target.startsWith('/replace-device.html')) return target; // retain the voucher (or the replacement) before connection handoff
   const inside = evidence.network.state === 'confirmed';
-  if (inside && ['expired','exhausted','none'].includes(evidence.subscription.state) && target === '/dashboard') return '/dashboard#bundles';
+  if (!accountOnly && ['expired','exhausted','none'].includes(evidence.subscription.state) && target === '/dashboard') return '/onboarding.html';
   if (!accountOnly && hotspotEnabled && hasCandidate && inside && evidence.subscription.state === 'active' && evidence.router.state === 'reachable' && evidence.hotspot.state !== 'authenticated') {
     return '/hotspot?next=' + encodeURIComponent(target);
   }

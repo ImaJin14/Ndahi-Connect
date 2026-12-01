@@ -114,7 +114,9 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('next'), next); assert.equal(new URL(page.url()).searchParams.get('account'), '1');
     const stored = await f.store.snapshot(), voucher = stored.vouchers.find(v => v.paymentId === id);
     await useVoucherSignIn(page); await page.locator('#login [name="phone"]').fill('670050001'); await page.locator('#login [name="code"]').fill(voucher.code); await page.locator('#loginSubmit').click();
-    await page.locator('#customerPin').fill('2468'); await page.locator('#loginSubmit').click(); await page.waitForURL(portal + next);
+    await page.locator('#customerPin').fill('2468'); await page.locator('#loginSubmit').click();
+    // v2 (ConnectFlow, 29 Nov): signing in after paying opens Home; the exact voucher stays the owner's to open.
+    if (uiV2) { await page.waitForURL(/\/dashboard#home$/); await page.goto(portal + next); } else await page.waitForURL(portal + next);
     await savedVoucherReady(page);
     if (uiV2) assert.equal(await page.locator('[data-voucher-code]').textContent(), voucher.code.replace(/^NC-/, ''));
     else assert.equal(await page.getByLabel('Voucher code', { exact: true }).inputValue(), voucher.code);

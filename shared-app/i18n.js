@@ -15,8 +15,9 @@ import * as promoBuy from "./i18n/promo-buy.js";
 import * as rewards from "./i18n/rewards.js";
 import * as invite from "./i18n/invite.js";
 import * as adminRewards from "./i18n/admin-rewards.js";
+import * as voucherEntry from "./i18n/voucher-entry.js";
 
-const AREAS = [common, customer, admin, adminKits, shopKits, promoBuy, rewards, invite, adminRewards];
+const AREAS = [common, customer, admin, adminKits, shopKits, promoBuy, rewards, invite, adminRewards, voucherEntry];
 
 export const TRANSLATIONS = {
   en: Object.assign({}, ...AREAS.map((area) => area.en)),

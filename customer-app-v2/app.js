@@ -4,7 +4,7 @@ import { applyNetworkStatus, networkBannerState } from "./network-status.js";
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { sessionStore, loadPasskeys, requestJson } from "./compat.js";
 import { runButton } from "/shared/pending.js";
-import { hotspotPath } from "./hotspot-path.js";
+import { hotspotPath, withWifiHint } from "./hotspot-path.js";
 import { deviceIcon, wifiDeviceList } from "./wifi-devices.js";
 import { devicesAdd, devicesHead, devicesTip, mountDevicesAdd, updateDevicesCount } from "./portal-devices.js";
 import { mountShop, showHomePromo } from "./portal-shop.js";
@@ -50,7 +50,7 @@ async function call(path, options = {}) {
   const { response, body: result } = await requestJson(api + path, { credentials: "include", ...options, headers: { "content-type": "application/json", ...(options.method && options.method !== "GET" && csrfToken ? { "x-csrf-token": csrfToken } : {}), ...(options.headers || {}) } });
   if (response.status === 401 && result.code !== "VERIFICATION_FAILED") {
     saveReturnPath();
-    location.replace("/onboarding.html");
+    location.replace(withWifiHint("/hotspot"));
     throw responseError(response, result);
   }
   if (!response.ok) throw responseError(response, result);
@@ -199,7 +199,7 @@ $("#receiptDownload").onclick = async (event) => {
     });
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
-      if (response.status === 401) { saveReturnPath(); location.replace("/login"); }
+      if (response.status === 401) { saveReturnPath(); location.replace(withWifiHint("/hotspot")); }
       throw responseError(response, result);
     }
     const file = await response.blob();
@@ -531,7 +531,7 @@ $("#dashboard").onclick = async (event) => {
     try {
       await runButton(revokeSessionButton, "Signing out…", async () => {
         const result = await call("/api/account/security/sessions/revoke", { method: "POST", body: JSON.stringify({ sessionId: revokeSessionButton.dataset.revokeSession }) });
-        if (result.loggedOut) { location.href = "/login"; return; }
+        if (result.loggedOut) { location.href = withWifiHint("/hotspot"); return; }
         await load();
         // The row goes; screen readers hear it, and the last one shows the drawn note.
         const none = document.querySelector("#sessionActivity .account-sessions__none");
@@ -663,7 +663,7 @@ $("#logout").onclick = async (event) => {
   try {
     await runButton(event.currentTarget, "Logging out…", async () => {
       await call("/api/account/logout", { method: "POST", body: "{}" });
-      location.href = "/login";
+      location.href = withWifiHint("/hotspot");
     });
   } catch (error) { showError($("#dashboardMessage"), error); }
 };

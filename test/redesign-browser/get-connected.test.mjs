@@ -25,7 +25,7 @@ const reservePort = async () => {
 const secret = "redesign-get-connected-secret";
 const OPTIONS = [
   ["I have an account", "Sign in with your phone and PIN", "/login"],
-  ["I have a code", "A voucher slip or a gift — type it or scan the QR", "/login"],
+  ["I have a code", "A voucher slip or a gift — type it or scan the QR", "/voucher-entry.html"],
   ["Use a bundle from another phone", "Enter the pairing code from its owner", "/pair"],
   ["I'm new — buy a bundle", "Pay with MTN MoMo or Orange Money", "/onboarding.html"],
 ];
@@ -65,7 +65,6 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
         assert.equal(href.pathname, path, title);
         assert.equal(href.searchParams.get("mac"), "AA:BB:CC:DD:EE:03", `${title} carries this device's Wi-Fi details`);
       }
-      assert.equal(new URL(await options.nth(1).getAttribute("href"), portal).searchParams.get("voucher"), "1", "\"I have a code\" opens the voucher sign-in");
       assert.match(await options.nth(3).getAttribute("class"), /portal-hotspot__opt--new/, "\"I'm new\" is the forest card");
       // The network's own state from /api/status: online in this store.
       await page.getByText("Network is working normally.", { exact: true }).waitFor();
@@ -75,9 +74,8 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
       await page.screenshot({ path: `${screenshots}/hotspot-${width}.png`, fullPage: true });
       if (width === 390) {
         await options.nth(1).click();
-        await page.waitForURL(/\/login\?/);
-        await page.locator('#login [name="code"]').waitFor();
-        assert.equal(await page.locator("body").getAttribute("data-login-mode"), "voucher");
+        await page.waitForURL(/\/voucher-entry\.html\?/);
+        await page.locator('#voucherEntryForm [name="code"]').waitFor();
       }
       assert.deepEqual(errors, []);
     } finally { await context.close(); }

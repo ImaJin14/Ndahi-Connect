@@ -35,6 +35,9 @@ migrateLegacyCheckout();
 // after the PIN: no second scan. Otherwise the voucher page, as before.
 const fromScan = new URLSearchParams(location.search).get("from") === "scan";
 const afterPaid = (paymentId) => (fromScan && savedVoucherScan() ? "/voucher-connect.html" : purchaseVoucherDestination(paymentId));
+const paidSignIn = (paymentId) => "/login?account=1&payment=confirmed&next=" + encodeURIComponent(afterPaid(paymentId))
+  + (fromScan ? "" : "&connectionPayment=" + encodeURIComponent(paymentId));
+const paidSetup = () => "/verify.html?setup=checkout" + (fromScan ? "&from=scan" : "");
 const api = window.NDAHI_CONFIG.apiUrl,
   $ = (selector) => document.querySelector(selector),
   money = (value) => new Intl.NumberFormat("en-CM").format(value) + " FCFA",
@@ -459,7 +462,7 @@ async function recoverSavedCheckout(saved) {
       try {
         const setup = await exchangeSetup(saved.paymentId, saved.requestKey);
         clearRequestKey();
-        location.href = withWifiHint(setup.mode === "login" ? "/login?account=1&payment=confirmed&next=" + encodeURIComponent(afterPaid(saved.paymentId)) : "/verify.html?setup=checkout");
+        location.href = withWifiHint(setup.mode === "login" ? paidSignIn(saved.paymentId) : paidSetup());
         return null;
       } catch { /* Expired/unknown requests retain neutral payment guidance below. */ }
     }
@@ -802,15 +805,16 @@ async function phonePaid(paid) {
     try { setup = await exchangeSetup(payment.id, requestKey); } catch (error) { phonePaidId = null; throw error; }
     clearRequestKey();
     sessionStore.remove("ndahi-login-challenge");
-    location.href = withWifiHint(setup.mode === "login" ? "/login?account=1&payment=confirmed&next=" + encodeURIComponent(afterPaid(payment.id)) : "/verify.html?setup=checkout");
+    location.href = withWifiHint(setup.mode === "login" ? paidSignIn(payment.id) : paidSetup());
     return;
   }
   clearRequestKey();
   if (isHomePlan(plan)) return mountPhoneStage("done", phoneDone(plan));
   const hint = wifiHint();
-  if (!hint || (fromScan && savedVoucherScan())) {
-    sessionStore.set("ndahi-plan-notice", "Payment confirmed. Your new package is active.");
-    location.href = withWifiHint(afterPaid(payment.id));
+  const returningToScan = fromScan && savedVoucherScan();
+  if (!hint || returningToScan) {
+    sessionStore.set("ndahi-plan-notice", "Payment confirmed. Your bundle is saved in your account.");
+    location.href = withWifiHint(returningToScan ? afterPaid(payment.id) : "/dashboard#home");
     return;
   }
   try {
@@ -1079,7 +1083,7 @@ async function beginAccountSecurity(paid, phone) {
   const setup = await exchangeSetup(paid.payment.id, requestKey);
   clearRequestKey();
   sessionStore.remove("ndahi-login-challenge");
-  location.href = withWifiHint(setup.mode === "login" ? "/login?account=1&payment=confirmed&next=" + encodeURIComponent(afterPaid(paid.payment.id)) : "/verify.html?setup=checkout");
+  location.href = withWifiHint(setup.mode === "login" ? paidSignIn(paid.payment.id) : paidSetup());
 }
 async function checkPayment(paymentId, phone) {
   if (!account && paymentInProgress?.id === paymentId && paymentInProgress.status === "paid") {

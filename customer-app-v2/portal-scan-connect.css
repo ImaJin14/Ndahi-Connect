@@ -2,6 +2,7 @@
    board's full-height column (as #412's no-bundle state does); each state's
    children sit directly in it, the status line after them and "Scanning alone
    never connects a device." at the foot of the PIN card. */
+body[data-scan-state] { width: 100%; max-width: 390px; margin: 0 auto; }
 body[data-scan-state] main.login-shell { padding: 0; }
 body[data-scan-state] main.login-shell > .surface { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 76px); margin: 0 auto; padding: 28px 22px 22px; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .scan-connect__state { display: contents; }

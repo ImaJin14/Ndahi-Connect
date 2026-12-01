@@ -4,7 +4,7 @@ Once a day the API asks the saved live RouterOS router for its configuration, ke
 
 ## What a backup holds
 
-- **Included:** the output of `/export terse show-sensitive=no`: interfaces and VLANs, addresses, DHCP, HotSpot server and profiles, walled garden, firewall, NAT, routes, WireGuard and users.
+- **Included:** the output of `/export terse`: interfaces and VLANs, addresses, DHCP, HotSpot server and profiles, walled garden, firewall, NAT, routes, WireGuard and users. RouterOS hides sensitive values by default; the `show-sensitive` flag is not used.
 - **Hidden by RouterOS:** sensitive values. On top of that, NDAHI replaces any `password=`, `secret=`, `private-key=` or other key value still present with `"<removed>"`.
 - **Left out:** everything NDAHI writes from its own database:
   - voucher HotSpot users (`comment=ndahi:voucher:…`);
@@ -42,7 +42,7 @@ There is no button in Admin yet: it needs a design (see #120).
    Add `test` to the group if it's missing. Don't add `sensitive`: the backup must not carry secrets.
 2. **Ask for one now:** `POST /api/admin/router-backups` as the owner. Within a minute, Admin → Router commands shows `export_config` processed.
    - If it fails with "The router returned no configuration", the group lacks a policy.
-   - If it fails with "not a configuration export", record the reason shown and stop.
+   - If it fails with "not a configuration export", or reports that a section could not be exported, record the reason shown and stop. Do not treat an incomplete export as a backup.
 3. **Download it**, and check that:
    - it starts with the RouterOS version line and contains `/interface vlan`, `/ip hotspot` and `/ip firewall filter`;
    - it has no voucher code (`NC-`) and no secret.

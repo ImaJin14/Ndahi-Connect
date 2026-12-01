@@ -16,6 +16,8 @@
 // with PREVIEW_PORTAL_PORT, PREVIEW_ADMIN_PORT, PREVIEW_API_PORT,
 // PREVIEW_STORE_PORT and PREVIEW_DESIGN_PORT. Cookies ignore ports, so :8090
 // can sign a browser in to the local apps.
+// PREVIEW_UNLIMITED=true uses the Unlimited catalogue and sample payment fees
+// in this in-memory preview; it never changes a deployed catalogue.
 //
 // Captures: every design artboard and built screen is opened in Chromium. A
 // capture only counts when the page landed on the expected address, the
@@ -42,6 +44,7 @@ import { hashSecret } from "../lib/security.mjs";
 import { voucherQrUrl } from "../lib/voucher-qr.mjs";
 import { plans as PLANS, uniqueActivationCode } from "../lib/api/state.mjs";
 import { maskPhone, newReservation } from "../lib/reservations.mjs";
+import { seedCatalogue } from "../lib/catalogue.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const screensDir = join(root, "docs/redesign/screens");
@@ -53,6 +56,7 @@ const designPort = Number(process.env.PREVIEW_DESIGN_PORT || 8090);
 const storePort = Number(process.env.PREVIEW_STORE_PORT || 8083);
 const portal = `http://localhost:${portalPort}`, admin = `http://localhost:${adminPort}`, api = `http://localhost:${apiPort}`, design = `http://localhost:${designPort}`;
 const storeSite = `http://localhost:${storePort}`;
+const unlimitedPreview = process.env.PREVIEW_UNLIMITED === "true";
 // Where captures and manifest.json go. PREVIEW_CAPTURE_DIR picks a local
 // folder (created if missing). Otherwise each preview process gets its own
 // new folder from mkdtemp: a unique name, created atomically and readable
@@ -103,8 +107,8 @@ export const SCREENS = [
   ...[
     ["home", "Home", "PhoneHome", "Main", "/dashboard#home", "Redesigned", { tab: "home", expect: ["#portalTitle"] }],
     ["internet", "Internet", "PhoneInternet", "DesktopInternet", "/dashboard#internet", "Redesigned", { tab: "internet" }],
-    ["buy-desktop", "Buy a bundle — desktop", null, "DesktopBuyBundle", "/onboarding.html", "Redesigned (#431): the price table and Your choice", { expect: ["#plans .plan"],
-      blocked: "The preview sells the legacy catalogue (the Unlimited switch stays off), so this shows today's buy page; test/redesign-browser/desktop-buy.test.mjs captures the table, Your choice, the waiting, no-fee and running-bundle states in English and French at 1280 px" }],
+    ["buy-desktop", "Buy a bundle — desktop", null, "DesktopBuyBundle", "/onboarding.html", "Redesigned (#431): the price table and Your choice", { expect: [unlimitedPreview ? ".buy-desk__catalogue" : "#plans .plan"],
+      ...(unlimitedPreview ? { blocked: "The demo customer already has an active bundle; the table is shown with purchasing disabled." } : { blocked: "The preview sells the legacy catalogue (the Unlimited switch stays off), so this shows today's buy page; test/redesign-browser/desktop-buy.test.mjs captures the table, Your choice, the waiting, no-fee and running-bundle states in English and French at 1280 px" }) }],
     ["activity", "Activity", "PhoneActivity", "DesktopActivity", "/dashboard#activity", "Redesigned", { tab: "activity" }],
     ["receipt", "Receipt", "PhoneReceipt", null, "/dashboard#activity", "Redesigned", { tab: "activity", open: ["details[data-payment-row] > summary", "[data-view-receipt]"], expect: ["#receiptDialog[open]", "#receiptDownload"] }],
     ["account", "Account", "PhoneAccount", "DesktopAccount", "/dashboard#account", "Redesigned", { tab: "account" }],
@@ -128,7 +132,7 @@ export const SCREENS = [
     ["forgot-pin", "Forgot PIN", "PhoneForgotPin", null, "/forgot-pin", "Redesigned", { signedOut: true, expect: ["#resetRequest"] }],
     ["hotspot", "Hotspot", "PhoneHotspot", null, "/hotspot?mac=AA%3ABB%3ACC%3ADD%3AEE%3A03&address=10.20.0.30", "Redesigned", { signedOut: true, hotspot: true, expect: ["#hotspotLandingTitle"] }],
     ["buy-bundle", "Buy bundle", "PhoneBuyBundle", null, "/onboarding.html", "Redesigned (#348): the bundle picker, Review and pay, and the payment's progress", { signedOut: true, expect: ["#packagesTitle"],
-      blocked: "The preview sells the legacy catalogue (the Unlimited switch stays off), so this shows today's buy page; test/redesign-browser/phone-buy-bundle.test.mjs captures the picker, Review and pay, the waiting, paid and online steps, Home WISP, signed out, no-fee and French at 390 px" }],
+      ...(unlimitedPreview ? {} : { blocked: "The preview sells the legacy catalogue (the Unlimited switch stays off), so this shows today's buy page; test/redesign-browser/phone-buy-bundle.test.mjs captures the picker, Review and pay, the waiting, paid and online steps, Home WISP, signed out, no-fee and French at 390 px" }) }],
     // A returning guest whose saved checkout did not go through, one per state
     // (the canvas's `reason` prop; #409). The cookie is the one the page saves.
     ...[["low-balance", "lowBalance", "checkoutLowBalance", "insufficient funds"], ["expired", "expired", "checkoutExpired", "the request expired"],
@@ -262,6 +266,7 @@ async function startApi() {
   const fixtures = {}, warnings = [];
   const server = createServer({ store, email: new MockEmailAdapter(), env: {
     NODE_ENV: "test", PAYMENT_MODE: "mock", EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock",
+    ...(unlimitedPreview ? { PAYMENT_FEE_MTN: "percent=2,on=price,round=nearest", PAYMENT_FEE_ORANGE: "percent=2,on=price,round=nearest" } : {}),
     CUSTOMER_APP_URL: portal, STORE_APP_URL: storeSite, SESSION_COOKIE_SECURE: "false", BILLING_WORKER_ENABLED: "false",
     NETWORK_QUEUE_ENABLED: "false", SECURITY_ALERTS_ENABLED: "false",
     ADMIN_SESSION_SECRET: adminSecret, ADMIN_APP_URL: admin, ALLOWED_ADMIN_ORIGINS: admin,
@@ -386,6 +391,7 @@ async function startApi() {
       s.adminUsers.push({ id: `preview-${role}`, username: `demo-${role}`, name: `Demo ${role}`, role, active: true, passkeys: [] });
       s.adminSessions.push({ userId: `preview-${role}`, tokenHash: hashSecret(token, adminSecret), role, csrfToken: randomUUID(), expiresAt });
     }
+    if (unlimitedPreview) { seedCatalogue(s, new Date(now)); s.catalogue.mode = "unlimited"; }
   });
   // Demo store orders (mock payments), three paid: the demo customer's own,
   // placed from the account and ready to collect (portal Order screen), and
@@ -726,7 +732,7 @@ async function indexPage(state) {
   const design = groups.map((g) => `<section><h2>${escape(g.title)}</h2><div class="cards">${g.items.map((i) => `<div class="card"><a href="/design/${escape(i.file)}"><strong>${escape(i.title)}</strong></a><p class="meta">${escape(i.file)} · ${i.width} × ${i.height}</p></div>`).join("")}</div></section>`).join("");
   const warnings = (state.warnings || []).map((w) => `<p class="note">${escape(w)}</p>`).join("");
   return page("Screens", `${warnings}<section><h1>Customer portal and public store</h1>
-    <p>Sign in at <a href="${portal}/login">${portal}/login</a>: phone <code>${DEMO.phone}</code>, voucher code <code>${escape(state.code)}</code>, then PIN <code>${DEMO.pin}</code> (today's sign-in still asks for the code; the PIN-only sign-in is a later phase). In-memory demo data; payments use the mock provider (look for <em>Simulate payment approval</em>). Every visitor sees the redesign; v1 shows only with <code>CUSTOMER_UI_DEFAULT=v1</code> on the server.</p>
+    <p>Sign in at <a href="${portal}/login">${portal}/login</a> with phone <code>${DEMO.phone}</code> and PIN <code>${DEMO.pin}</code>. The demo voucher code is <code>${escape(state.code)}</code>. In-memory demo data; payments use the mock provider (look for <em>Simulate payment approval</em>). Every visitor sees the redesign; v1 shows only with <code>CUSTOMER_UI_DEFAULT=v1</code> on the server.</p>
     <p><a href="/sign-in/portal"><strong>Open the portal signed in as ${escape(DEMO.name)}</strong></a> (skips the sign-in form).</p>
     <div class="cards">${SCREENS.filter((s) => s.app !== "admin").map(card).join("")}</div><p class="meta">Design kit reference: <a href="${portal}/ui-kit.html">${portal}/ui-kit.html</a></p></section>
     <section><h1>Admin — built so far</h1><p>Open the admin signed in as <a href="/sign-in/admin/owner"><strong>owner</strong></a>, <a href="/sign-in/admin/operator">operator</a> or <a href="/sign-in/admin/reseller">reseller</a> (demo staff; today's admin sign-in method stays until Phase 6).</p>
@@ -815,11 +821,12 @@ if (main) {
   const state = await startApi();
   await startApps();
   await startDesign(state);
-  console.log(`[preview] Portal  ${portal}/login  (phone ${DEMO.phone}, voucher code ${state.code}, then PIN ${DEMO.pin}; v2 by default)`);
+  console.log(`[preview] Portal  ${portal}/hotspot  (demo sign-in: phone ${DEMO.phone}, PIN ${DEMO.pin}; voucher ${state.code})`);
   console.log(`[preview] Admin   ${admin}  (sign in as demo staff from ${design})`);
   console.log(`[preview] Design  ${design}  (canvas screens, design vs build, one-click sign-in)`);
   console.log(`[preview] Store   ${storeSite}  (public store for guests)`);
   console.log(`[preview] API     ${api}  (in-memory, mock providers)`);
+  if (unlimitedPreview) console.log("[preview] Unlimited catalogue and payment fees are sample data for this in-memory preview.");
   const captures = await captureDir();
   console.log(`[preview] Captures go to ${captures}`);
   if (process.argv.includes("--capture")) {

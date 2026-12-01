@@ -1,7 +1,8 @@
 import { wifiHint } from "./wifi-pairing.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
-import { loadPasskeys, randomId } from "./compat.js";
+import { loadPasskeys, randomId, sessionStore } from "./compat.js";
+import { withWifiHint } from "./hotspot-path.js";
 import { routerLoginUrl } from "./wifi-completion.js";
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { fmt, timeLeft } from "./active-bundle.js";
@@ -173,9 +174,16 @@ function show(error) {
   message.textContent = error.message;
   if (error.code === "VOUCHER_NOT_ASSIGNED") {
     const link = document.createElement("a");
-    link.href = "/login";
+    link.href = withWifiHint("/voucher-entry.html");
     link.textContent = "Activate or claim this voucher";
     link.id = "claimVoucher";
+    link.addEventListener("click", () => {
+      if (selection.legacyCode && !sessionStore.set("ndahi-voucher-entry", selection.legacyCode)) {
+        const target = new URL(link.href); target.hash = new URLSearchParams({ voucher: selection.legacyCode }).toString();
+        link.href = target.href;
+      }
+      clearVoucherScan();
+    });
     message.append(" ", link);
   }
 }
