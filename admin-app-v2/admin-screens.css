@@ -674,6 +674,10 @@ body[data-admin-view="products"] #adminHeadActions .admin-products__add { min-he
 .admin-products__edit { color: var(--nd-forest); font-size: var(--nd-fs-small); font-weight: 700; }
 .admin-product { display: flex; align-items: center; gap: var(--nd-space-10); }
 .admin-product strong { display: block; }
+/* A long product name wraps inside its cell, so every column stays in the panel at 1280 px (#599);
+   the other cells keep to one line. */
+.admin-dashboard .admin-products__table td:first-child { min-width: 220px; white-space: normal; }
+.admin-product > span:last-child, .admin-product > div:last-child { min-width: 0; overflow-wrap: anywhere; }
 .admin-product__cat { color: var(--nd-muted); font-size: var(--nd-fs-caption); }
 .admin-product__thumb { flex-shrink: 0; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--nd-sage); }
 .admin-product__thumb img { display: block; width: 40px; height: 40px; object-fit: cover; }
@@ -1357,3 +1361,60 @@ body[data-admin-view="router-backups"] .nd-pagehead > div:first-child { flex: 1 
 body[data-admin-view="router-backups"] #adminLede { max-width: 620px; line-height: 1.5; }
 .admin-backups__table, .admin-backups__table tr { background: none; }
 body[data-admin-view="router-backups"] main.nd-admin-shell__main { gap: var(--nd-space-20); }
+
+/* ---------- Customer → Usage (#623; canvas AdminCustomerDetail, Usage tab) ---------- */
+.admin-usage:not([hidden]) { display: flex; flex-direction: column; gap: var(--nd-space-20); }
+.admin-usage__figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.admin-usage__figure { padding: 18px; line-height: normal; }
+.admin-usage__figure b { display: block; color: #003b2b; font-size: 24px; }
+.admin-usage__figure span { color: #5c6963; font-size: 13px; }
+.admin-usage__h { margin: 0; color: #10241c; font: 600 20px var(--nd-font-display); line-height: normal; }
+.admin-usage__sub { margin: 4px 0 16px; color: #5c6963; font-size: 13px; line-height: normal; }
+/* Thirty columns; each bar's height is set by customer-usage.js. */
+/* 140 px of bars over a 6 px gap and the base line (the canvas sizes by content). */
+.admin-usage__bars { box-sizing: border-box; display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; align-items: end; height: 147px; padding-bottom: 6px; border-bottom: 1px solid #dfe5dc; }
+.admin-usage__bar { display: block; border-radius: 3px 3px 0 0; }
+.admin-usage__bar--current { background: #003b2b; }
+.admin-usage__bar--earlier { background: #6f9500; }
+.admin-usage__bar--today { background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000; }
+.admin-usage__bar--none { height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, #7c8a82 0 3px, transparent 3px 5px); }
+.admin-usage__axis { display: flex; justify-content: space-between; margin-top: 6px; color: #5c6963; font-size: 12px; line-height: normal; }
+.admin-usage__legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 0; color: #3d4a44; font-size: 12px; line-height: normal; }
+.admin-usage__key { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.admin-usage__key--current { background: #003b2b; }
+.admin-usage__key--earlier { background: #6f9500; }
+.admin-usage__key--today { background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000; }
+.admin-usage__key--none { height: 3px; border-radius: 0; vertical-align: middle; background: repeating-linear-gradient(90deg, #7c8a82 0 3px, transparent 3px 5px); }
+.admin-usage__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--nd-space-20); align-items: start; }
+.admin-usage__list .admin-usage__h { margin-bottom: 6px; }
+.admin-usage__list .admin-row { font-size: 14px; line-height: normal; }
+.admin-usage__list .admin-row:last-of-type { border-bottom: 0; }
+.admin-usage__mac { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.admin-usage__note { margin: 8px 0 0; color: #5c6963; font-size: 13px; line-height: normal; }
+.admin-usage__active { display: flex; gap: 10px; align-items: center; }
+.admin-usage__pill { padding: 3px 9px; border-radius: 999px; background: #eaf6d5; color: #345000; font-size: 12px; font-weight: 700; }
+.admin-usage__none { margin: 0; }
+
+/* ---------- Insights: Data used and Top users (#623, canvas AdminInsights) ---------- */
+.admin-insights__data { flex: 999 1 460px; }
+.admin-insights__tops { flex: 1 1 320px; display: flex; flex-direction: column; }
+.admin-insights__sub--tight { margin-bottom: 4px; }
+.admin-insights__bar--edge { box-shadow: inset 0 0 0 1px #345000; }
+.admin-insights__keys { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 0; color: #3d4a44; font-size: 12px; line-height: normal; }
+.admin-insights__key { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #6f9500; }
+.admin-insights__key--high { background: #003b2b; }
+.admin-insights__key--today { background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000; }
+.admin-insights__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+.admin-insights__tile { padding: 12px 14px; border-radius: 12px; background: #eef3e9; line-height: normal; }
+.admin-insights__tile b { display: block; color: #003b2b; font-size: 20px; }
+.admin-insights__tile span { color: #5c6963; font-size: 13px; }
+.admin-dashboard a.admin-insights__top, .admin-insights__top { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #dfe5dc; color: #10241c; text-decoration: none; line-height: normal; }
+.admin-insights__top-main { flex: 1; min-width: 0; }
+.admin-insights__top-used { text-align: right; }
+.admin-insights__top strong { display: block; font-size: 14px; }
+.admin-insights__top span span { color: #5c6963; font-size: 12px; }
+
+/* ---------- A page while its data loads (#599): the kit's spinner and "Loading…" ---------- */
+.admin-page-state { display: flex; align-items: center; gap: var(--nd-space-10); min-height: 96px; margin: 0; color: var(--nd-muted); font-size: var(--nd-fs-small); }
+.admin-page-state .nd-spinner { color: var(--nd-forest); }
+[data-page-error] .nd-state { align-items: flex-start; text-align: left; }
