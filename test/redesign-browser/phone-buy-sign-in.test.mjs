@@ -132,7 +132,7 @@ test("a signed-out visitor can sign in from Buy a bundle and comes back to the s
   assert.deepEqual([haveBox.right, haveBox.y], [numberBox.right, labelBox.y], "the link ends the label's line");
   assert.equal(numberBox.y, haveBox.bottom + 6, "the field keeps its place under the label");
   // A 44 px touch target around the drawn link.
-  assert.ok(await have.evaluate((el) => { const r = el.getBoundingClientRect(), a = getComputedStyle(el, "::after"); return r.height + 2 * Math.abs(parseFloat(a.top)) >= 44; }));
+  assert.equal(await have.evaluate((el) => getComputedStyle(el, "::after").height), "44px");
   assert.equal(await page.locator(".buy-phone__returning").isVisible(), false, "the strip belongs to step 1");
   assert.deepEqual(await lowContrastText(page), []);
   // With storage refused, the address alone brings the customer back, Wi-Fi details included.

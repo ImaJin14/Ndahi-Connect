@@ -311,7 +311,7 @@ body.buy-phone #purchaseFields > .buy-phone__number { position: relative; }
 body.buy-phone a.buy-phone__have { position: absolute; top: 0; right: 0; color: var(--nd-forest); font: 700 13px var(--nd-font-body); text-decoration: underline; }
 body.buy-phone a.buy-phone__have[hidden] { display: none; }
 /* A 44 px touch target around the drawn 13 px link. */
-body.buy-phone a.buy-phone__have::after { content: ""; position: absolute; inset: -14px -8px; }
+body.buy-phone a.buy-phone__have::after { content: ""; position: absolute; top: 50%; right: -8px; left: -8px; height: 44px; transform: translateY(-50%); }
 body.buy-phone #purchase input[name="phone"], body.buy-phone #purchase input[name="payerPhone"], body.buy-phone #purchase input[name="email"] { box-sizing: border-box; display: block; width: 100%; min-height: 48px; margin: 6px 0 0; padding: 0 14px; border: 1px solid var(--nd-line-strong); border-radius: 10px; background: var(--nd-white); color: var(--nd-ink); font: 400 16px var(--nd-font-body); }
 body.buy-phone #accountPayer .buy-desk__payer { position: relative; display: block; margin: 6px 0 0; }
 body.buy-phone #accountPayer .buy-desk__payer input { margin: 0; }
