@@ -151,8 +151,10 @@
 .pay-failed__foot .nd-btn[hidden] { display: none; }
 /* Desktop has no artboard: the phone column, centred. */
 @media (min-width: 768px) {
-  .pay-failed__main { max-width: 480px; margin: 0 auto; }
-  .pay-failed__foot > * { max-width: 436px; }
+  /* The same 390 px column as the other signed-out pages (#598), bar included. */
+  .pay-failed__main { max-width: 390px; margin: 0 auto; }
+  .pay-failed__foot > * { max-width: 358px; }
+  .pay-failed__bar { padding-right: calc(50% - 181px); padding-left: calc(50% - 181px); }
 }
 /* Under the waiting message (canvas: PhoneBuyBundle). */
 .packages-page .pay-failed-link { display: flex; align-items: center; min-height: 32px; margin: var(--nd-space-10) auto 0; padding: 0; border: 0; background: none; color: var(--nd-forest); font: 700 var(--nd-fs-meta) var(--nd-font-body); text-decoration: underline; cursor: pointer; }
