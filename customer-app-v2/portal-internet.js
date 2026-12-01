@@ -6,6 +6,9 @@ import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { formatDataBalance } from "/shared/data-usage.js";
+import { dataAmount } from "./data-amount.js";
+// Data as every page writes it (#597); "Unlimited" and "Unavailable" keep their words.
+const dataText = (bytes) => (bytes === null || !Number.isFinite(Number(bytes)) ? formatDataBalance(bytes) : dataAmount(bytes));
 import { unlimitedLeft, unlimitedDay, isUnlimited, compactBytes as compact } from "./active-bundle.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
@@ -44,7 +47,7 @@ export function internetBundle({ result, active, current, canPurchase }) {
   <div class="nd-card nd-card--forest nd-on-forest portal-bundle${unlimited ? " portal-bundle--time" : ""}">
     <div class="portal-bundle__head"><div class="portal-bundle__name"><p class="nd-eyebrow" id="internetBundleTitle"><span class="nd-narrow-only">${h(active && plan ? `${L("portalActive")} · ${plan.name}` : plan ? plan.name : L("portalNoActiveBundle"))}</span><span class="nd-wide-only">${h(L(active ? "activeBundle" : "portalNoActiveBundle"))}</span></p>${plan ? `<p class="portal-bundle__plan nd-wide-only">${h(plan.name)}</p>` : ""}</div>${active ? `<span class="portal-bundle__ends">${h(unlimited ? L("homeUnlEnds", { when: unlimitedDay(ends) }) : L("portalEndsOn", { date: day(active.expiresAt) }))}</span>` : ""}</div>
     ${unlimited ? `<p class="portal-bundle__amount portal-bundle__amount--time"><span data-time-left>${h(unlimitedLeft(ends - Date.now()))}</span> <span class="portal-bundle__unit">${h(L("homeUnlLeft"))}${slots ? `<span class="nd-wide-only"> · ${h(L("homeUnlSlots", { used: slots.used, total: slots.total }))}</span>` : ""}</span></p><progress class="nd-meter-bar portal-bundle__time" max="100" value="${gone.toFixed(1)}" aria-hidden="true"></progress>`
-    : active ? `<p class="portal-bundle__amount">${h(formatDataBalance(remaining))}${quota ? ` <span>${h(L("portalOfLeft", { total: formatDataBalance(quota) }))}</span>` : ""}</p>${quota ? `<progress class="nd-meter-bar" max="100" value="${percent}" aria-label="${h(L("portalDataLeftPercent", { percent }))}">${percent}%</progress>` : ""}` : `<p class="portal-bundle__empty">${h(L("portalChooseToConnect"))}</p>`}
+    : active ? `<p class="portal-bundle__amount">${h(dataText(remaining))}${quota ? ` <span>${h(L("portalOfLeft", { total: dataText(quota) }))}</span>` : ""}</p>${quota ? `<progress class="nd-meter-bar" max="100" value="${percent}" aria-label="${h(L("portalDataLeftPercent", { percent }))}">${percent}%</progress>` : ""}` : `<p class="portal-bundle__empty">${h(L("portalChooseToConnect"))}</p>`}
     ${note ? `<p class="portal-bundle__note nd-wide-only">${note}<a href="/billing-terms.html">${h(L("portalPackageRules"))}</a></p>` : ""}
   </div>
   ${note ? `<p class="portal-internet__note nd-narrow-only" role="status">${note}<a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>` : ""}
