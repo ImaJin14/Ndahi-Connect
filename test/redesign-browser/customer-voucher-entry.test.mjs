@@ -91,7 +91,7 @@ test("a signed-in customer uses an Unlimited voucher and sees the drawn done scr
   await fr.page.locator("#redeem input[name=code]").fill("M3VX-7KQD");
   await fr.page.locator("#redeem > button").click();
   await fr.page.getByRole("heading", { name: "Vous êtes connecté", level: 1 }).waitFor();
-  assert.equal(await text(fr.page.locator(".portal-redeem__done-line")), "Le ticket M3VX-7KQD est actif : données illimitées pendant 1 jour sur 2 appareils.");
+  assert.equal(await text(fr.page.locator(".portal-redeem__done-line")), "Le ticket M3VX-7KQD est actif : données illimitées pendant 24 heures sur 2 appareils.");
   await check(fr.page, "done-fr");
   assert.deepEqual(fr.errors, []);
   await fr.context.close();

@@ -584,7 +584,10 @@ function renderCheckoutReview() {
   }
   $("#checkoutSummary").innerHTML = phoneMode() ? phoneReviewSummary(selected) : deskMode() ? deskChoiceCard(selected) : (accountAction === "switch" && account.currentPlan?.plan ? comparison(selected) : "") + costSection();
   $("#checkoutPolicy").textContent = policy(selected) + " There is no automatic renewal. Closing this page does not cancel a submitted payment. Refund requests require support review; no automatic prorated refund applies.";
-  $("#acknowledgementText").textContent = "I understand that the new package starts when payment is confirmed, provided no other bundle is active.";
+  // An Unlimited bundle starts at its first connection, not at payment (#597).
+  $("#acknowledgementText").textContent = ["personal_unlimited", "home_wisp_unlimited"].includes(selected.accessType)
+    ? "I understand that the new bundle starts when I first connect, provided no other bundle is active."
+    : "I understand that the new package starts when payment is confirmed, provided no other bundle is active.";
   $("#purchase").elements.acknowledge.checked = false;
   $("#requestPayment").textContent = purchaseAccess.allowed ? payLabel() : "Connect to NDAHI Wi-Fi";
   $("#requestPayment").disabled = !purchaseAccess.allowed || !subscriptionAccess.allowed;
@@ -604,7 +607,7 @@ function renderDesk() {
   if (!$("#deskBack")) $("#packagesTitle").insertAdjacentHTML("beforebegin", `<a id="deskBack" class="buy-desk__back" href="/dashboard#internet">${h(L("deskBuyBack"))}</a>`);
   $("#packagesTitle").textContent = L("deskBuyTitle");
   $("#packagesDescription").textContent = L("deskBuySub");
-  if (!selected || !plans.some((plan) => plan.id === selected.id)) selected = plans.find((plan) => plan.id === pageParams.get("plan")) || plans[0];
+  if (!selected || !plans.some((plan) => plan.id === selected.id)) selected = plans.find((plan) => plan.id === pageParams.get("plan")) || defaultPhonePlan(plans);
   const disabled = !accessReady || !purchaseAccess.allowed || !subscriptionAccess.allowed || Boolean(paymentInProgress) || creatingPayment;
   $("#plans").innerHTML = deskCatalogue(plans, selected?.id, disabled);
   $("#plans").setAttribute("aria-busy", "false");

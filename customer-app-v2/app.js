@@ -90,7 +90,7 @@ const receiptWhen = (at, lang) => `${receiptDay(at, lang)}, ${receiptTime(at, la
 const WALLETS = { mtn: "MTN MoMo", orange: "Orange Money" }, NETWORKS = { mtn: "MTN", orange: "Orange" };
 function receiptBundle(receipt, L) {
   const terms = receipt.terms || {}, hours = Number(terms.validityHours), days = hours / 24, name = receipt.plan?.name || L("portalNotRecorded");
-  const length = !Number.isFinite(hours) || hours <= 0 ? "" : Number.isInteger(days) ? L(days === 1 ? "portalReceiptOneDay" : "portalReceiptDays").replace("{count}", days) : L(hours === 1 ? "portalReceiptOneHour" : "portalReceiptHours").replace("{count}", hours);
+  const length = !Number.isFinite(hours) || hours <= 0 ? "" : Number.isInteger(days) && days > 1 ? L("portalReceiptDays").replace("{count}", days) : L(hours === 1 ? "portalReceiptOneHour" : "portalReceiptHours").replace("{count}", hours);
   const devices = (count) => L(count === 1 ? "portalReceiptOneDevice" : "portalReceiptDevicesCount").replace("{count}", count);
   if (terms.accessType === "personal_unlimited") return { bundle: [name, length, Number.isInteger(terms.deviceSlots) ? devices(terms.deviceSlots) : ""].filter(Boolean).join(" · "), validity: length ? L("portalReceiptFromFirst").replace("{length}", length) : L("portalNotRecorded") };
   if (terms.accessType === "home_wisp_unlimited") return { bundle: [name, length].filter(Boolean).join(" · "), validity: length ? L("portalReceiptFromFirst").replace("{length}", length) : L("portalNotRecorded") };
@@ -456,7 +456,7 @@ const redeemCodeLabel = (code) => {
 };
 function redeemTerms(voucher, L) {
   const plan = voucher.plan || {}, hours = Number(plan.validityHours ?? voucher.validityHours), days = hours / 24;
-  const duration = Number.isInteger(days) ? L(days === 1 ? "portalRedeemOneDay" : "portalRedeemDays", { count: days }) : L(hours === 1 ? "portalRedeemOneHour" : "portalRedeemHours", { count: hours });
+  const duration = Number.isInteger(days) && days > 1 ? L("portalRedeemDays", { count: days }) : L(hours === 1 ? "portalRedeemOneHour" : "portalRedeemHours", { count: hours });
   const count = Number(voucher.deviceSlots ?? voucher.deviceLimit ?? plan.deviceLimit) || 1;
   const devices = L(count === 1 ? "portalRedeemOneDevice" : "portalRedeemDevices", { count });
   if (voucher.accessType === "personal_unlimited" || voucher.quotaBytes === null) return L("portalRedeemUnlimited", { duration, devices });
