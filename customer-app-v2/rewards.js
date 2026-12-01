@@ -101,6 +101,7 @@ function historyLine(r) {
   if (r.kind === "referral" && r.friend) parts.push(r.friend);
   if (r.kind === "expired" && r.earnedFrom) parts.push(L("rwEarnedIn", { month: monthYear(r.earnedFrom) }));
   if (r.kind === "welcome" && r.invitedBy?.name) parts.push(L("rwInvitedBy", { name: r.invitedBy.name }));
+  if (r.kind === "adjusted" && r.reason) parts.push(r.reason);
   return parts.join(" · ");
 }
 function historyPanel(d) {

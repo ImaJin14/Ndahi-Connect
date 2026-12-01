@@ -10,6 +10,7 @@ import { customerUsageMarkup, paintUsage, usedThisBundle } from "./customer-usag
 import { mountRecords } from "/records.js";
 import { maskPhone, paymentFor, paymentMethod, paymentStatus, saveFile } from "/payments.js";
 import { requestAdminActionProof } from "/action-proof.js";
+import { pointsStripMarkup, pointsTabMarkup, wireCorrection } from "./customer-points.js";
 import { renderVoucherCard } from "./voucher-card.js";
 import { openVoucherPrintPreview } from "../shared-app/voucher-print-preview.js";
 
@@ -322,13 +323,14 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
     role === "owner" && c.status !== "suspended" ? `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-change-customer-phone="${h(c.id)}">${h(L("adminChangeCustomerPhone"))}</button>` : "",
   ].join("");
   host.innerHTML = `<div class="admin-subtabs" role="tablist" aria-label="${h(L("adminColCustomer"))}">
-  ${[["overview", "adminTabOverview"], ["usage", "adminTabUsage"], ["money", "adminTabMoney"], ["devices", "adminTabDevices"]].map(([tab, key], index) => `<button type="button" role="tab" id="customer-tab-${tab}" aria-controls="customer-panel-${tab}" aria-selected="${index ? "false" : "true"}" tabindex="${index ? "-1" : "0"}" data-customer-tab="${tab}">${h(L(key))}</button>`).join("")}
+  ${[["overview", "adminTabOverview"], ["usage", "adminTabUsage"], ...(canManage ? [["points", "adminTabPoints"]] : []), ["money", "adminTabMoney"], ["devices", "adminTabDevices"]].map(([tab, key], index) => `<button type="button" role="tab" id="customer-tab-${tab}" aria-controls="customer-panel-${tab}" aria-selected="${index ? "false" : "true"}" tabindex="${index ? "-1" : "0"}" data-customer-tab="${tab}">${h(L(key))}</button>`).join("")}
 </div>
-<div role="tabpanel" id="customer-panel-overview" aria-labelledby="customer-tab-overview" class="admin-customer__overview">
+<div role="tabpanel" id="customer-panel-overview" aria-labelledby="customer-tab-overview" class="admin-customer__panel"><div class="admin-customer__overview">
   <section class="nd-panel admin-rows" aria-label="${h(L("adminFieldBundle"))}">${rows}</section>
   <section class="nd-panel admin-support" aria-labelledby="customerSupportTitle"><h2 class="nd-h2" id="customerSupportTitle">${h(L("adminSupportActions"))}</h2>${actions}<p class="admin-saved" role="status" aria-live="polite" data-support-message></p><p class="nd-meta">${h(L("adminSupportNote"))}</p></section>
-</div>
+</div></div>
 <div role="tabpanel" id="customer-panel-usage" aria-labelledby="customer-tab-usage" class="admin-usage" hidden data-customer-usage><p class="nd-meta">${h(L("adminLoading"))}</p></div>
+${canManage ? `<div role="tabpanel" id="customer-panel-points" aria-labelledby="customer-tab-points" class="admin-points" hidden data-customer-points><p class="nd-meta">${h(L("adminLoading"))}</p></div>` : ""}
 <div role="tabpanel" id="customer-panel-money" aria-labelledby="customer-tab-money" hidden><section class="nd-panel admin-rows" aria-label="${h(L("adminTabMoney"))}" data-customer-money><p class="nd-meta">${h(L("adminLoading"))}</p></section></div>
 <div role="tabpanel" id="customer-panel-devices" aria-labelledby="customer-tab-devices" hidden><section class="nd-panel admin-rows" aria-label="${h(L("adminTabDevices"))}" data-customer-devices><p class="nd-meta">${h(L("adminLoading"))}</p></section></div>
 <dialog class="admin-dialog" id="customerConfirm" aria-labelledby="customerConfirmTitle"><form class="admin-form" data-customer-confirm><h3 class="nd-h3" id="customerConfirmTitle"></h3><p class="nd-meta" data-confirm-body></p>
@@ -341,6 +343,26 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   // The customer's usage (#623): one request, for Overview's row and the Usage tab.
   const usage = call(`/api/admin/customers/${encodeURIComponent(c.id)}/usage`).catch((error) => ({ error }));
   void usage.then((data) => { const line = host.querySelector("[data-used-this-bundle]"), value = data.error ? "" : usedThisBundle(data); if (line && value) { line.querySelector("strong").textContent = value; line.hidden = false; } });
+  // The customer's points (#632): one request, for Overview's strip and the Points
+  // tab, for owners and operators. A correction reloads both.
+  let points = canManage ? call(`/api/admin/customers/${encodeURIComponent(c.id)}/points`).catch((error) => ({ error })) : null;
+  const showStrip = () => void points.then((data) => {
+    const overview = host.querySelector("#customer-panel-overview");
+    if (!overview || data.error) return;
+    overview.querySelector("[data-customer-points-strip]")?.remove();
+    overview.insertAdjacentHTML("beforeend", pointsStripMarkup(data));
+    const see = overview.querySelector("[data-see-points]");
+    if (see) see.onclick = () => open(tabs.find((tab) => tab.dataset.customerTab === "points"), true);
+  });
+  const showPoints = (saved) => points.then((data) => {
+    const panel = host.querySelector("[data-customer-points]");
+    if (!panel) return;
+    panel.innerHTML = data.error ? `<p class="nd-callout nd-callout--warning" role="status">${h(data.error.message || L("adminCustomerFailed"))}</p>` : pointsTabMarkup(data, { owner: role === "owner" });
+    wireCorrection(panel, { call, customerId: c.id, refresh: (label) => { points = call(`/api/admin/customers/${encodeURIComponent(c.id)}/points`).catch((error) => ({ error })); showStrip(); return showPoints(label); } });
+    // "Saved · +50 points", on the button as drawn, after the history and balance reloaded.
+    if (saved) { const button = panel.querySelector("[data-correct-points] button"); if (button) { button.textContent = saved; button.focus(); } }
+  });
+  if (points) showStrip();
   // Tabs: click or arrow keys; each tab's content loads the first time it opens.
   const tabs = [...host.querySelectorAll("[data-customer-tab]")], loaded = {};
   const open = (tab, focus) => {
@@ -356,6 +378,7 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
       loaded[name] = true;
       if (name === "usage") void usage.then((data) => { const panel = host.querySelector("[data-customer-usage]"); if (!panel) return;
         panel.innerHTML = data.error ? `<p class="nd-callout nd-callout--warning" role="status">${h(data.error.message || L("adminCustomerFailed"))}</p>` : customerUsageMarkup(data, { since: c.createdAt }); paintUsage(panel); });
+      if (name === "points") void showPoints();
       if (name === "money") void loadMoney(host.querySelector("[data-customer-money]"), { call, c, storeRole });
       if (name === "devices") void loadDevices(host.querySelector("[data-customer-devices]"), { call, c, canManage });
     }
