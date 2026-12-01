@@ -700,11 +700,11 @@
    "items": [
     {
      "issue": 119,
-     "title": "feat(network): dual-WAN uplink failover monitoring and latency status"
+     "title": "Redesign: AdminConnections — dual-WAN: the internet link in use, switches on Home, and \"Slower than usual\" for customers"
     },
     {
      "issue": 627,
-     "title": "Redesign: Admin shows the router's configuration backups — list, download and back up now (follow-up to #120)"
+     "title": "Redesign: AdminRouterBackups — the router's configuration backups: list, download, back up now (follow-up to #120)"
     },
     {
      "issue": 631,

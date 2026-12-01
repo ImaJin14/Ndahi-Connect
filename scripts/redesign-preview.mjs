@@ -148,7 +148,7 @@ export const SCREENS = [
     ...[["", "noAccount", "670008899", "a number with no account"], ["-account", "hasAccount", "670008821", "a customer with no bundle running"], ["-active", "activeBundle", "670008822", "a customer whose bundle runs for 3 more days"]]
       .map(([suffix, recipient, number, state]) => [`buy-for-other${suffix}`, `Buy for someone else: ${state}`, "PhoneBuyForOther", null, "/gift.html", "Redesigned",
         { design: `recipient=${recipient}`, state, open: [{ fill: "#giftPhone", value: number }, { fill: "#giftName", value: "Mama Ngum" }], expect: [".gift__card--on"] }]),
-    ["outage", "Outage notice", "PhoneOutage", null, "/dashboard#home", "Redesigned (#259)", { tab: "home", design: "state=down",
+    ["outage", "Outage notice", "PhoneOutage", null, "/dashboard#home", "Redesigned (#259); the backup-link state (Slower than usual) is not built yet (#119)", { tab: "home", design: "state=down",
       blocked: "The preview runs no outage, since one would change every Home capture; test/redesign-browser/outages.test.mjs captures the down and restored states. This shows Home without an outage", expect: ["#dataBalance"] }],
     ["home-fr", "Home in French", "PhoneHomeFR", null, "/dashboard#home", "Redesigned; optional French", { tab: "home", lang: "fr", expect: ['html[lang="fr"]', '[data-remaining-data]'] }],
     ["reseller-home", "Reseller home", "ResellerHome", null, "/login", "Redesigned (#261) in the admin app", { signedOut: true,
@@ -202,13 +202,15 @@ export const SCREENS = [
   // Admin artboards are desktop (1280px) only.
   ...[
     ["admin-login", "Sign in", "AdminLogin", "/login", "Redesigned look; today's username + password or passkey stays until Phase 6 (no email + PIN two-step yet)", { signedOut: true, expect: ["#login"] }],
-    ["admin-home", "Home", "Admin", "/dashboard#home", "Redesigned (#377): every figure from the API, with router uptime recorded from each router check", { panel: "home" }],
+    ["admin-home", "Home", "Admin", "/dashboard#home", "Redesigned (#377): every figure from the API, with router uptime recorded from each router check; the internet-link line is not built yet (#119)", { panel: "home" }],
     // The admin workflow board (#635): every job starts on Home, so this captures Home.
     ["admin-flow", "Admin workflow board", "AdminFlow", "/dashboard#home", "A board of every admin job, each built on its own screen (checked in #635); this capture is Home, where every job starts", { panel: "home" }],
     // The admin app map (#643): every admin screen and how they connect; staff start on Home.
     ["admin-map", "Admin app map board", "AdminMap", "/dashboard#home", "A board of every admin screen and how they connect, each built on its own screen (checked in #643); this capture is Home, where staff start", { panel: "home" }],
     ["admin-devices", "Live devices", "AdminDevices", "/dashboard#devices", "Redesigned (#381): one row per customer and a devices pop-up; access point and signal show \"—\" (the access points run standalone)", { panel: "devices", menu: "devices", expect: ["#liveDevices"] }],
-    ["admin-connections", "Connections", "AdminConnections", "/dashboard#connections", "Redesigned (#380: checked every minute; uplink as ping and traffic in use, no speed test; standalone access points)", { panel: "connections", menu: "connections" }],
+    ["admin-connections", "Connections", "AdminConnections", "/dashboard#connections", "Redesigned (#380: checked every minute; uplink as ping and traffic in use, no speed test; standalone access points); the Internet panel (#119) and the Router backups card (#627) are not built yet", { panel: "connections", menu: "connections" }],
+    // Router backups (#627) open from Connections; until they're built, Connections.
+    ["admin-router-backups", "Router backups", "AdminRouterBackups", "/dashboard#connections", NOT_BUILT(627), { panel: "connections", menu: "connections" }],
     ["admin-homerouters", "Home WISP routers", "AdminHomeRouters", "/home-routers.html", "Redesigned (#340): routers, sharing, Reconcile now; the pilot tools stay in the old admin",
       { menu: "homerouters", open: ["#checkHomeReadiness"], expect: ["#homeReadiness > h2", "#homeAdminList"], blocked: "NDAHI Home is off in the preview, so no household connections are listed; the page and readiness checks are real" }],
     ["admin-setup", "Network setup", "AdminNetworkSetup", "/dashboard#network-setup", "Redesigned (#384: drawn fields first, the rest closed; one change set reviewed at a time; standalone notes)", { panel: "network-setup", menu: "setup" }],

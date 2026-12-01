@@ -369,3 +369,24 @@ Owner, 1 Dec: "Do the same for admin screens" (after the phone app map). Design:
 - Who can do what and the rules are the same as `AdminFlow`'s. Resellers sign in on the same site and see only their own vouchers; on a phone they get the Market kiosk.
 - A screen drawn in one column shows elsewhere as a grey pill saying where it is drawn. Back links aren't drawn.
 - Like `MobileFlow`, the board restates each screen's own class rules under its thumbnail (`.am-<Board> .go{…}`): 14 class names (`.go`, `.panel`, `.row`, `.pill` and others) are defined differently by different admin screens.
+
+## Router backups and the two internet links (owner, 1 Dec)
+
+Owner, 1 Dec: draw #627 (router backups in Admin) and #119 (dual-WAN status), which had no boards. Designs: `AdminRouterBackups` (new), `AdminConnections` (an **Internet** panel; a **Router backups** card), `Admin` (`uplink`), `PhoneOutage` (`state="backup"`); `AdminMap` and `MobileFlow` show them.
+
+**Router backups** (`AdminRouterBackups`, #627)
+- They live on their own page, opened from Connections: the **Router backups** card ("Newest copy … · 14 kept", **See backups**) and **← Connections** back. Not in the side menu.
+- The page lists the copies, newest first: when it was taken, size, how many values were removed, a short checksum, and **Download .rsc** for the owner. It shows the newest 7, with **Show all 14**. Each download is in the audit log.
+- **Back up now** (owner) asks for a copy; the page says it appears within a minute and the button reads **Backing up…** until then.
+- Operators see the list without **Download** or **Back up now**, with "Only the owner can download a copy or take one now."
+- No copy yet: "No copies yet. The first one is taken within the hour." No saved router: "Backups start once the router is saved", with **Open Network setup** for the owner.
+- A failed copy: an amber notice with the router's reason (for example, the API user lacks the read, write and test rights), "The copies below are still good", and that NDAHI tries again within the hour. The list API doesn't report a failed export yet; #627 adds it.
+- **Restoring a reset router** is a closed section with the four steps from `docs/operations/router-backups.md`: a restore is always done by hand, never from Admin.
+
+**The two internet links** (`AdminConnections`, `Admin`, `PhoneOutage`, #119)
+- Connections opens with an **Internet** panel. A line says which link is in use ("On Starlink, the main link."), then one box per link: Starlink (main, ether1) and MTN 4G (backup, ether2), each with its state (**In use**, **Ready**, **Down**), ping and traffic in use (no speed test, as built in #380), and when it was checked or last used. **Test both links** checks them now.
+- On the backup: "On the MTN 4G backup since 14:20. Starlink isn't answering." Both down: "No internet since 14:31…", with a link to **Outages** to post a notice and give lost time back.
+- The router switches to the backup and back by itself. Each switch is in the audit log, and Home shows it: a line under "Your operations" ("Internet on Starlink", or "on the MTN 4G backup since 14:20"), and a **Needs attention** line while Starlink is down.
+- The Starlink service card moves into the panel; its place in the grid goes to **Router backups**.
+- Customers on the backup see **Slower than usual** on Home ("Our satellite link dropped at 14:20, so you're on our 4G backup. Everything works, but pages and videos may load more slowly until it's back."), shown automatically, with nothing for them to do. The bundle's time runs as usual; whether time is given back while the backup carries traffic is for the owner to confirm.
+- Names and ports (Starlink on ether1, MTN 4G on ether2) are examples: the build reads them from the router.

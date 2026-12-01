@@ -859,6 +859,15 @@
    "x": -6080,
    "y": 0,
    "page": "admin"
+  },
+  "AdminRouterBackups.dc.html": {
+   "h": 1020,
+   "is_interactive": true,
+   "title": "Admin \u2014 router backups (from Connections)",
+   "w": 1280,
+   "x": 8160,
+   "y": 2900,
+   "page": "admin"
   }
  },
  "createdOnFiles": {
@@ -1233,7 +1242,8 @@
   "PhoneInvite.dc.html",
   "AdminRewards.dc.html",
   "MobileFlow.dc.html",
-  "AdminMap.dc.html"
+  "AdminMap.dc.html",
+  "AdminRouterBackups.dc.html"
  ],
  "pages": [
   {
