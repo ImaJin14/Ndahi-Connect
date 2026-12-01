@@ -13,6 +13,8 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
+import { bundleLength } from "./bundle-length.js";
 import { maskPhone } from "/payments.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
@@ -45,18 +47,20 @@ const START_WITHIN = [30, 60, 90], PER_NUMBER = [1, 2, 10];
 const days = (hours) => Math.round((hours || 0) / 24);
 // The Bundle select: "[PLAN 4] · Unlimited · 30 days · 1 device", or a Home WISP bundle with no device count.
 const bundleLabel = (b) => {
-  const d = days(b.validityHours), span = d === 1 ? L("adminPromoOneDay") : L("adminPromoDays", { days: d });
+  // "5 hours", "24 hours", "30 days" (#599): a 5-hour bundle read "0 days".
+  const span = bundleLength(b.validityHours);
   return b.accessType === "personal_unlimited"
     ? [name(b.name), L("adminPromoUnlimited"), span, b.deviceSlots === 1 ? L("adminPromoOneDevice") : L("adminPromoDevices", { count: b.deviceSlots })].join(" · ")
     : [name(b.name), span].join(" · ");
 };
 
 export async function showPromotions(host, context) {
-  host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
+  pageLoading(host);
   let store, plans;
   // Plans name the free bundle of promotions saved before #345.
   try { [store, plans] = await Promise.all([context.call("/api/admin/store"), context.call("/api/plans").then((r) => r.plans || []).catch(() => [])]); }
-  catch (error) { host.innerHTML = `<p class="nd-callout nd-callout--warning" role="status">${h(error.message)}</p>`; return; }
+  catch (error) { pageError(host, error.message, () => showPromotions(host, context)); return; }
+  pageLoaded(host);
   const promotions = store.promotions || [];
   const newest = [...promotions].sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
   const selected = context.selectedId === "new" ? null
