@@ -226,7 +226,9 @@ body.portal-page .portal-bundle a.portal-bundle__see-usage, body.portal-page .po
 .usage-days__bar--today { background: #b9ee2e; box-shadow: inset 0 0 0 1px #345000; }
 .usage-days__names { display: grid; grid-template-columns: repeat(var(--usage-days, 6), minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
 .usage-days__name { color: #5c6963; font-size: 11px; text-align: center; }
-.usage-days__name--today { color: #10241c; font-weight: 700; }
+/* Today is the last column. A longer word ("Aujourd’hui") is wider than the column, so it
+   runs back over the bars' gap, not past the screen edge: a right-to-left box spills leftwards. */
+.usage-days__name--today { color: #10241c; font-weight: 700; direction: rtl; white-space: nowrap; }
 /* More than a week of days: narrower gaps, so fourteen fit a phone. */
 .usage-days--crowded .usage-days__bars, .usage-days--crowded .usage-days__names { gap: 4px; }
 .usage-days--crowded .usage-days__name { font-size: 9px; overflow: hidden; }

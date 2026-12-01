@@ -129,6 +129,11 @@ test("customers see what their Unlimited bundle used: Home, Internet → Usage, 
   assert.deepEqual((await page.locator("[data-usage-phone] .usage-tile").allInnerTexts()).map((x) => x.replace(/\s+/g, " ")), ["Aujourd’hui 420 Mo", "Hier 290 Mo"]);
   assert.match(await text(page.locator("[data-usage-phone] .usage-card__figure")), /^2,9 Go utilisés depuis /);
   assert.equal(await text(page.locator("[data-usage-phone] .usage-device").first()), "Android phone 2,1 Go");
+  // With wider fonts than the design's (as on a phone without them) the page still doesn't scroll sideways,
+  // and "Aujourd’hui" stays inside the screen.
+  assert.deepEqual(await page.evaluate(() => { document.body.style.letterSpacing = "0.8px"; const today = document.querySelector("[data-usage-phone] .usage-days__name--today");
+    const range = document.createRange(); range.selectNodeContents(today); return [document.documentElement.scrollWidth, today.textContent, range.getBoundingClientRect().right <= 390]; }), [390, "Aujourd’hui", true]);
+  await page.evaluate(() => { document.body.style.letterSpacing = ""; });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(errors, []);
   await context.close();
