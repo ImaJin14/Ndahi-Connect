@@ -33,6 +33,7 @@ th{color:#5c6963;font-weight:600;font-size:13px}
       <div>
         <p style="margin: 0 0 6px; color: #4d6b00; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase">Owner · Tuesday 10 November</p>
         <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 38px">Your operations.</h1>
+        <a href="AdminConnections.dc.html" style="{{netStyle}}"><span style="{{netDot}}"></span>{{netLine}}</a>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 10px">
         <a href="AdminVouchers.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 9px; border: 1px solid #b8c7bd; font-weight: 700; font-size: 14px; text-decoration: none">Print vouchers</a>
@@ -51,6 +52,9 @@ th{color:#5c6963;font-weight:600;font-size:13px}
     <div style="display: flex; flex-wrap: wrap; gap: 20px">
       <section aria-labelledby="attTitle" style="flex: 1 1 320px; min-width: 0; background: #fffef9; border: 1px solid #dfe5dc; border-radius: 16px; padding: 22px">
         <h2 id="attTitle" style="margin: 0 0 10px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 22px">Needs attention</h2>
+        <sc-if value="{{onBackup}}" hint-placeholder-val="{{ false }}">
+          <a href="AdminConnections.dc.html" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 52px; padding: 0 14px; margin-bottom: 8px; border-radius: 10px; background: #fbe4e4; color: #8a2a2a; text-decoration: none; font-weight: 600; font-size: 14px">Starlink down since 14:20: customers are on the 4G backup<span aria-hidden="true">→</span></a>
+        </sc-if>
         <a href="AdminPayments.dc.html" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 52px; padding: 0 14px; margin-bottom: 8px; border-radius: 10px; background: #fff4e0; color: #6b3a00; text-decoration: none; font-weight: 600; font-size: 14px">2 payments waiting over 10 min<span aria-hidden="true">→</span></a>
         <a href="AdminStore.dc.html" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 52px; padding: 0 14px; margin-bottom: 8px; border-radius: 10px; background: #e3f0ff; color: #1d4f86; text-decoration: none; font-weight: 600; font-size: 14px">3 orders paid, not yet prepared<span aria-hidden="true">→</span></a>
         <a href="AdminStore.dc.html" style="display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 52px; padding: 0 14px; border-radius: 10px; background: #eef3e9; color: #10241c; text-decoration: none; font-weight: 600; font-size: 14px">Wavlink AC1200: 2 left in stock<span aria-hidden="true">→</span></a>
@@ -77,9 +81,17 @@ th{color:#5c6963;font-weight:600;font-size:13px}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"uplink":{"editor":"enum","options":["main","backup"],"default":"main"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    const backup = (this.props.uplink ?? 'main') === 'backup';
+    return {
+      onBackup: backup,
+      netLine: backup ? 'Internet on the MTN 4G backup since 14:20' : 'Internet on Starlink',
+      netStyle: 'display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 700; text-decoration: none; color: ' + (backup ? '#8a5a00' : '#345000'),
+      netDot: 'width: 9px; height: 9px; border-radius: 50%; background: ' + (backup ? '#d98a00' : '#6f9500')
+    };
+  }
 }
 </script>
 </body>
