@@ -8,7 +8,11 @@ const size = (bytes) => {
   return b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${Math.round(b / 1e6)} MB`;
 };
 
-export function wifiDeviceList({ devices = [], deviceLimit, syncedAt, approvedDevices = [], secondaryApprovalExpiryMinutes }) {
+// A Personal Unlimited bundle counts the devices holding a slot, online or not
+// (`slotsUsed`, #595), so this count matches Home, Internet and Admin; other
+// bundles count the devices online.
+export const slotsInUse = ({ devices = [], slotsUsed } = {}) => Number.isInteger(slotsUsed) ? slotsUsed : devices.length;
+export function wifiDeviceList({ devices = [], deviceLimit, syncedAt, approvedDevices = [], secondaryApprovalExpiryMinutes, slotsUsed }) {
   const stale = !syncedAt || !Number.isFinite(Date.parse(syncedAt)) || Date.now() - Date.parse(syncedAt) > 120000;
   const rows = devices.map((device) => {
     const operation = device.disconnect;
@@ -19,7 +23,7 @@ export function wifiDeviceList({ devices = [], deviceLimit, syncedAt, approvedDe
   }).join("");
   const saved = approvedDevices.filter((g) => g.routerChanged || !devices.some((d) => d.mac === g.mac)).map((g) =>
     `<div class="device portal-device" data-saved-device>${deviceIcon}<div class="portal-device__main"><strong>${h(g.name || "Unnamed device")} · ending ${h(g.mac.slice(-5))}${g.main ? " · Main device" : ""}</strong><p>${g.removal ? g.removal === "dead_letter" ? "Approval revoked. Router removal needs support review." : "Approval revoked. Router removal is pending." : g.routerChanged ? "Approval belongs to a previous router." : "Saved approval · not reported connected"}</p></div><div class="device-actions"><details class="rename-device"><summary>${g.nickname ? "Rename" : "Set name"}</summary><form data-rename-device="${h(g.mac)}"><label class="visually-hidden">Nickname</label><input name="nickname" value="${h(g.nickname || "")}" placeholder="e.g. Dad's Phone" maxlength="60" required><button type="submit">Save</button></form></details>${g.removal ? "" : `<button type="button" data-forget-device="${h(g.id)}">Forget device</button>`}</div></div>`).join("");
-  return `${rows || `<p>${stale ? "Waiting for a current device list…" : "No devices were reported at the last Wi-Fi check."}</p>`}${saved}${deviceLimit ? `<p class="portal-devices__slots">${h(devices.length)} of ${h(deviceLimit)} device slots in use${syncedAt ? ` · updated ${h(new Date(syncedAt).toLocaleTimeString())}` : ""}</p>` : ""}${stale ? '<p role="status">The device list may be out of date. Waiting for a Wi-Fi update; slots are not confirmed free.</p>' : ""}<button type="button" class="secondary-action" data-refresh-wifi>Refresh devices</button><p class="portal-devices__note">${secondaryApprovalExpiryMinutes === 30 ? "Secondary approval expires after 30 minutes of confirmed disconnection. " : ""}Main-device approval is kept. Forget device removes approval immediately; router cleanup must finish before new approval.</p>`;
+  return `${rows || `<p>${stale ? "Waiting for a current device list…" : "No devices were reported at the last Wi-Fi check."}</p>`}${saved}${deviceLimit ? `<p class="portal-devices__slots">${h(slotsInUse({ devices, slotsUsed }))} of ${h(deviceLimit)} device slots in use${syncedAt ? ` · updated ${h(new Date(syncedAt).toLocaleTimeString())}` : ""}</p>` : ""}${stale ? '<p role="status">The device list may be out of date. Waiting for a Wi-Fi update; slots are not confirmed free.</p>' : ""}<button type="button" class="secondary-action" data-refresh-wifi>Refresh devices</button><p class="portal-devices__note">${secondaryApprovalExpiryMinutes === 30 ? "Secondary approval expires after 30 minutes of confirmed disconnection. " : ""}Main-device approval is kept. Forget device removes approval immediately; router cleanup must finish before new approval.</p>`;
 }
 
-export const allSlotsInUse = ({ devices = [], deviceLimit }) => Boolean(deviceLimit) && devices.length >= deviceLimit;
+export const allSlotsInUse = ({ devices = [], deviceLimit, slotsUsed }) => Boolean(deviceLimit) && slotsInUse({ devices, slotsUsed }) >= deviceLimit;
