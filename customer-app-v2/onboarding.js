@@ -580,6 +580,7 @@ function renderCheckoutReview() {
     form.elements.acknowledge.required = false;
     $("#acknowledgement").hidden = true;
     if (!account) form.elements.email.closest("label").hidden = !form.elements.email.required;
+    showPhoneSignIn();
   }
   $("#checkoutSummary").innerHTML = phoneMode() ? phoneReviewSummary(selected) : deskMode() ? deskChoiceCard(selected) : (accountAction === "switch" && account.currentPlan?.plan ? comparison(selected) : "") + costSection();
   $("#checkoutPolicy").textContent = policy(selected) + " There is no automatic renewal. Closing this page does not cancel a submitted payment. Refund requests require support review; no automatic prorated refund applies.";
@@ -676,6 +677,18 @@ function renderDeskCost() {
 // Phone Buy a bundle (#348, canvas: PhoneBuyBundle). The checkout form, its
 // submit and the payment checks stay the ones above; this arranges them as the
 // board's steps and draws the waiting, paid and online screens.
+// Signed out: Sign in for returning customers (#588; owner, 29 Nov). Sign-in
+// comes back to this page with the bundle in view chosen, and keeps this
+// device's Wi-Fi details. Not offered once a payment has been sent.
+const phoneGuest = () => accessReady && !account && !paymentInProgress && !creatingPayment;
+const phoneSignInNext = () => "/onboarding.html" + (selected ? "?plan=" + encodeURIComponent(selected.id) : "");
+const phoneSignInHref = () => withWifiHint("/login?next=" + encodeURIComponent(phoneSignInNext()));
+function showPhoneSignIn() {
+  const link = $("#phoneHaveAccount");
+  if (!link) return;
+  link.hidden = !phoneGuest();
+  link.href = phoneSignInHref();
+}
 function setupPhone() {
   phoneReady = true;
   document.body.classList.add("buy-phone");
@@ -702,6 +715,13 @@ function setupPhone() {
     const text = [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
     if (text) text.textContent = L("deskBuyNumber");
   }
+  // The guest's number, empty to type, with "Have an account? Sign in" beside its label.
+  form.elements.phone.placeholder = "6XX XX XX XX";
+  const guestRow = form.elements.phone.closest(".form-row");
+  guestRow.classList.add("buy-phone__number");
+  guestRow.insertAdjacentHTML("afterbegin", `<a class="buy-phone__have" id="phoneHaveAccount" data-phone-sign-in href="/login" hidden>${h(L("phoneBuyHaveAccount"))}</a>`);
+  // The address already says where to come back to; this also replaces an older saved destination.
+  document.addEventListener("click", (event) => { if (event.target.closest("[data-phone-sign-in]")) saveReturnPath(phoneSignInNext()); });
   $("#purchaseFields").insertAdjacentHTML("afterbegin", phoneNetworks(chosenNetwork()));
   $("#accountPayer").insertAdjacentHTML("afterend", '<div id="phoneCostHost"></div>');
   wrapPayer();
@@ -756,7 +776,9 @@ function renderPhone() {
   $("#plans").innerHTML = phonePicker(plans, selected, {
     disabled: !accessReady || !purchaseAccess.allowed || blocked || Boolean(paymentInProgress) || creatingPayment,
     continueLabel: accessReady && !purchaseAccess.allowed ? L("phoneBuyConnectFirst") : accessReady && blocked ? L("phoneBuyUnavailable") : "",
+    signIn: phoneGuest() ? phoneSignInHref() : "",
   });
+  showPhoneSignIn();
   $("#plans").setAttribute("aria-busy", "false");
 }
 // A tab, a validity or a device count: the bundle it gives, then the same control keeps focus.
