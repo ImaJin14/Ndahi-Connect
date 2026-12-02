@@ -423,3 +423,11 @@ Owner, 2 Dec: "switch off desktop mode, leaving only the mobile screens for now"
 - The customer app shows its phone screens at every width. On a computer it is one phone-width column (480 px), centred, with its tab bar and sheets inside it. The admin app is unchanged.
 - It is a switch on the customer site (`CUSTOMER_LAYOUT` on ndahi-customer): unset or `phone` in production; `responsive` brings the computer layouts back. Outside production (tests, previews) it stays responsive, so the computer screens keep their tests for when they return.
 - How: width conditions above a phone's width are rewritten in the served stylesheets and in `matchMedia` (`lib/phone-layout.mjs`, `shared-app/phone-only.js`), and `shared-app/phone-frame.css` draws the column. The computer boards (Desktop…) stay on the canvas for later.
+
+## Customer support number, reachable offline and on WhatsApp (owner, 2 Dec)
+
+Owner, 2 Dec, with the NDAHI Connect WhatsApp Business profile: "Use this as the customer support number accessible offline and on WhatsApp".
+
+- The number lives in Render, not in the code (AGENTS.md: no hard-coded phone numbers): `SUPPORT_PHONE` on ndahi-customer, written as customers should read it. `SUPPORT_EMAIL` sits beside it. Both are declared in `render.yaml` (`sync: false`), and a malformed value stops the deploy (`lib/environment-drift.mjs`) instead of quietly hiding the links.
+- Help's "Still need help?" (Call and WhatsApp) and the error screens' WhatsApp link already read it from `config.js`.
+- **Offline:** the service worker's offline screen adds "Talk to NDAHI support" with Call (a call needs no data or Wi-Fi) and WhatsApp (the app keeps the message until the phone is back online). The customer site writes the number into `/sw.js` when it serves it, so the screen needs no cache; a changed number changes the worker's etag and browsers pick it up. Without a valid number the screen shows no support links.
