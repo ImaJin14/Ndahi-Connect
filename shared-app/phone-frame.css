@@ -1,0 +1,12 @@
+/* Phone screens only (owner, 2 Dec; lib/phone-layout.mjs). On a screen
+   wider than a phone the customer app is one phone-width column, centred, and
+   its fixed bars and sheets stay inside it. Never rewritten: its own width
+   condition is what tells a computer from a phone. */
+@media (min-width: 481px) {
+  html[data-phone-only] { min-height: 100%; background: #e7ece4; }
+  html[data-phone-only] body { box-sizing: border-box; width: 100%; max-width: 480px; min-height: 100vh; min-height: 100dvh; margin-right: auto !important; margin-left: auto !important;
+    box-shadow: 0 0 0 1px rgba(16, 36, 28, .08), 0 12px 40px rgba(16, 36, 28, .10); }
+  html[data-phone-only] :is(.nd-topnav__links, .portal-nav, .portal-shop__buy, .portal-slots__foot, .pay-failed, .rewards__scrim, .modal-card) {
+    right: max(0px, calc(50% - 240px)) !important; left: max(0px, calc(50% - 240px)) !important; }
+  html[data-phone-only] .update-notice { right: max(16px, calc(50% - 224px)) !important; left: max(16px, calc(50% - 224px)) !important; }
+}

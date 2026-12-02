@@ -11,7 +11,9 @@ export async function expectedRevisions(root = process.cwd()) {
   const apps = { customer: ['customer-app', 'customer-app-v2'], admin: ['admin-app', 'admin-app-v2'], store: ['store-app'] }, revisions = {};
   for (const [kind, folders] of Object.entries(apps)) {
     const found = new Set();
-    for (const folder of folders) for (const telemetry of [false, true]) found.add((await createAssetCatalog(join(root, folder), { telemetry })).revision);
+    // The customer app may serve its phone screens only (CUSTOMER_LAYOUT, production default).
+    for (const folder of folders) for (const telemetry of [false, true]) for (const phoneOnly of kind === 'customer' ? [true, false] : [false])
+      found.add((await createAssetCatalog(join(root, folder), { telemetry, phoneOnly })).revision);
     revisions[kind] = [...found];
   }
   return revisions;

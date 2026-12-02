@@ -90,6 +90,11 @@ services:
         value: "0"
       - key: UI_V2_OFF
         value: "false"
+      # Phone screens only at every width (owner, 2 Dec): unset or "phone" shows
+      # the phone screens on computers too, as one centred column. Set
+      # "responsive" to bring the computer layouts back.
+      - key: CUSTOMER_LAYOUT
+        sync: false
 
   - type: web
     name: ndahi-store
