@@ -88,7 +88,8 @@ test("the owner sees, downloads and takes router backups in Admin; an operator s
   ({ context, page, errors } = await open("/dashboard#connections"));
   const card = page.locator('[data-service="router-backups"]');
   await card.waitFor();
-  assert.equal(await text(card), "Router backups OK Newest copy Wed 9 Jan 03:12 · 9 kept A copy every 24 hours See backups");
+  // The card's parts run together when it is read before the stylesheet lays them out, so the spaces between them are optional.
+  assert.match(await text(card), /^Router backups ?OK Newest copy Wed 9 Jan 03:12 · 9 kept ?A copy every 24 hours See backups$/);
   await card.getByRole("link", { name: "See backups" }).click();
   await page.locator(".admin-backups__table").waitFor();
   assert.equal(await text(page.locator(".admin-backups__copies-head")), "Copies 9 kept · showing the newest 7");
