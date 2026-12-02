@@ -89,6 +89,7 @@ test("customer CSRF inventory covers every session-authorized mutation", () => {
     "/api/account/device-management/pairing/request",
     "/api/account/device-management/replace",
     "/api/account/device-management/replace/options",
+    "/api/account/device-management/voucher-save",
     "/api/account/devices/connect",
     "/api/account/devices/disconnect",
     "/api/account/gift/recipient",
