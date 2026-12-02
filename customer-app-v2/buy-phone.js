@@ -70,11 +70,13 @@ export function phonePlanDetail(plan) {
   return isHomePlan(plan) ? L("phoneBuyHomeDetail", { validity })
     : L("phoneBuyDetail", { validity, devices: L(n === 1 ? "phoneBuyRegisteredOne" : "phoneBuyRegistered", { count: n }) });
 }
-function perks(plan) {
-  const n = Number(plan.deviceSlots) || 1;
+// The selected bundle's lines. Bought for someone else (gift.html), they speak
+// of the recipient: "their devices", "when they first connect".
+function perks(plan, forOther = false) {
+  const n = Number(plan.deviceSlots) || 1, k = forOther ? "giftPerk" : "phoneBuyPerk";
   return isHomePlan(plan)
-    ? [L("phoneBuyPerkHomeData", { validity: validityLabel(plan) }), L("phoneBuyPerkHomeShare"), L("phoneBuyPerkHomeRegister"), L("phoneBuyPerkStarts")]
-    : [L("phoneBuyPerkData"), L(n === 1 ? "phoneBuyPerkSlot" : "phoneBuyPerkSlots", { count: n }), L("phoneBuyPerkSharing"), L("phoneBuyPerkStarts")];
+    ? [L("phoneBuyPerkHomeData", { validity: validityLabel(plan) }), L(k + "HomeShare"), L(k + "HomeRegister"), L(k + "Starts")]
+    : [L("phoneBuyPerkData"), L(n === 1 ? k + "Slot" : k + "Slots", { count: n }), L("phoneBuyPerkSharing"), L(k + "Starts")];
 }
 
 // Signed out (#588; owner, 29 Nov): a returning customer signs in from here and
@@ -82,9 +84,10 @@ function perks(plan) {
 const PERSON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0"></path></svg>';
 export const phoneReturning = (href) => `<section class="buy-phone__returning" aria-label="${h(L("phoneBuyReturning"))}"><span class="buy-phone__returning-icon" aria-hidden="true">${PERSON}</span>
   <p><strong>${h(L("phoneBuyReturning"))}</strong>${h(L("phoneBuyReturningHint"))}</p><a class="buy-phone__signin" data-phone-sign-in href="${h(href)}">${h(L("phoneBuySignIn"))}</a></section>`;
-// Step 1. `continueLabel` and `disabled` say when buying isn't possible now;
-// `signIn` is the sign-in address, given only for a signed-out visitor.
-export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "" } = {}) {
+// The bundle choice as drawn: Personal Unlimited / Home WISP tabs, How long?,
+// How many devices? and the selected bundle. Buy a bundle's step 1 and Buy for
+// someone else's step 2 (owner, 2 Dec: every bundle list is this picker).
+export function phoneChoices(plans, selected, { forOther = false } = {}) {
   const { durations, home } = phoneOffers(plans);
   const kind = isHomePlan(selected) ? "wisp" : "personal";
   const tabs = durations.length && home.length ? `<div class="buy-phone__tabs" role="tablist" aria-label="${h(L("phoneBuyKind"))}">${[["personal", "deskBuyPersonal"], ["wisp", "deskBuyHome"]].map(([id, key]) =>
@@ -99,11 +102,16 @@ export function phonePicker(plans, selected, { disabled = false, continueLabel, 
       aria-label="${h(L("phoneBuyDeviceChip", { devices: devicesLabel(n), price }))}"><strong>${h(devicesLabel(n))}</strong><span>${h(price)}</span></button>`;
   }).join("")}</div></fieldset>
 </div>` : "";
-  return `${signIn ? phoneReturning(signIn) : ""}${tabs}${choices}
+  return `${tabs}${choices}
 <section class="buy-phone__card" aria-label="${h(L("phoneBuySelected"))}">
   <div class="buy-phone__card-head"><strong>${h(planTitle(selected))}</strong><strong class="buy-phone__card-price">${h(xaf(selected.price))}</strong></div>
-  <ul class="buy-phone__perks">${perks(selected).map((text) => `<li>${h(text)}</li>`).join("")}</ul>
-</section>
+  <ul class="buy-phone__perks">${perks(selected, forOther).map((text) => `<li>${h(text)}</li>`).join("")}</ul>
+</section>`;
+}
+// Step 1. `continueLabel` and `disabled` say when buying isn't possible now;
+// `signIn` is the sign-in address, given only for a signed-out visitor.
+export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "" } = {}) {
+  return `${signIn ? phoneReturning(signIn) : ""}${phoneChoices(plans, selected)}
 <p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>
 <div class="buy-phone__foot"><button type="button" class="buy-phone__btn" id="phoneContinue" data-plan="${h(selected.id)}"${disabled ? " disabled" : ""}>${h(continueLabel || L("phoneBuyContinue", { price: xaf(selected.price) }))}</button></div>`;
 }
