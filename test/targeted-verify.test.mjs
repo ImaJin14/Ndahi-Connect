@@ -89,6 +89,13 @@ test("differences are reported by row and field; ids, tokens, codes and times a 
   assert.equal(firstDifference({ id: randomUUID(), at: "2031-01-01T10:00:00.000Z", code: "NC-ABCD-2345", pin: "482916" },
     { id: randomUUID(), at: "2031-01-01T10:00:00.250Z", code: "NC-WXYZ-6789", pin: "135790" }), null);
   assert.match(firstDifference({ status: "queued" }, { status: "failed" }), /returned\.status/);
+  // Two salted hashes of the same PIN differ in every run, whatever their salts look like (#680);
+  // a hash where the other run has none, or other parameters, is a difference.
+  const salted = (parameters, salt, digest) => ["", "argon2id", "v=19", parameters, salt, digest].join("$");
+  const one = salted("m=65536,t=3,p=4", "abcdefghijklmnopqrstuv", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq");
+  assert.equal(firstDifference({ pinHash: one }, { pinHash: salted("m=65536,t=3,p=4", "qrstuvwxyzabcdefghijkl", "zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJ") }), null);
+  assert.match(firstDifference({ pinHash: one }, { pinHash: "x" }), /pinHash/);
+  assert.match(firstDifference({ pinHash: one }, { pinHash: salted("m=1024,t=1,p=1", "abcdefghijklmnopqrstuv", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq") }), /pinHash/);
   // A token inside a link is made up; two ids that merely differ are not, however long.
   assert.equal(firstDifference("https://portal.test/connect.html?action=connect#qr=SeZMlyLGY5mM5We8gWWr33mG7THZyZ495OO73P-SIXY",
     "https://portal.test/connect.html?action=connect#qr=teA_JHiVcN2juqSbYV0-pqbKdUS4DKXjrI4q1T9rcfM"), null);
