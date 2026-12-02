@@ -27,7 +27,7 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
     v.wifiDevices = v.wifiDevices.slice(0, 1);
     s.wifiDeviceGrants ??= [];
     s.wifiDeviceGrants.push({ id: "g1", customerId: "c1", voucherId: "v1", mac: mainMac, name: "Galaxy A14", status: "approved", routerRevision: routerRevision(s), approvedAt: hoursAgo(24) },
-      { id: "g2", customerId: "c1", voucherId: "v1", mac: "AA:BB:CC:DD:EE:02", name: "HP laptop", status: "approved", routerRevision: routerRevision(s), approvedAt: hoursAgo(20), lastSeenAt: hoursAgo(2) });
+      { id: "g2", customerId: "c1", voucherId: "v1", mac: "A4:BB:CC:DD:EE:02", name: "HP laptop", status: "approved", routerRevision: routerRevision(s), approvedAt: hoursAgo(20), lastSeenAt: hoursAgo(2) });
     // The "main" session is the phone in slot 1; "secondary" is a browser without a slot.
     s.dashboardSessions.find((x) => x.id === "main").currentWifi = { mac: mainMac, routerRevision: routerRevision(s) };
   });
@@ -59,8 +59,18 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
   assert.equal(await text(page.locator(".portal-slots__lede")), "Personal Unlimited · 7 days · 2 devices. Each slot is tied to one device's Wi-Fi address when it signs in.");
   const slots = page.locator(".portal-slot");
   assert.equal(await slots.count(), 2);
-  assert.match(await text(slots.nth(0)), /^SLOT 1 Galaxy A14 Online now Wi-Fi address ••:••:••:DD:EE:01 Replace Remove$/);
+  assert.match(await text(slots.nth(0)), /^SLOT 1 Galaxy A14 Online now Wi-Fi address ••:••:••:DD:EE:01 ?Private address · keep it the same Replace Remove$/);
   assert.match(await text(slots.nth(1)), /^SLOT 2 HP laptop Offline · last seen 2 h ago Wi-Fi address ••:••:••:DD:EE:02 Replace Remove$/);
+  // A private (randomised) Wi-Fi address (#649): the line shows under that device only, and "keep it the same" opens the how-to with the phone steps.
+  assert.equal(await page.locator(".portal-slot__private").count(), 1);
+  const help = page.locator("#privateHelp");
+  assert.equal(await help.evaluate((el) => el.open), false);
+  await slots.nth(0).getByRole("link", { name: "keep it the same" }).click();
+  assert.equal(await help.evaluate((el) => el.open), true);
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), "SUMMARY");
+  assert.deepEqual((await help.locator(".private-steps li").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()), ["iPhone: Settings → Wi-Fi → ⓘ next to NDAHI → Private Wi-Fi Address → Fixed (or Off).",
+    "Android: Settings → Wi-Fi → NDAHI → Privacy → Use device MAC (or a randomised MAC that stays the same)."]);
+  await help.locator("summary").click();
   assert.match(await slots.nth(1).getByRole("link", { name: "Replace" }).getAttribute("href"), /^\/replace-device\.html\?slot=g2(&|$)/);
   assert.equal(await text(page.locator(".portal-slots__full")), "All slots are in use. A new device can't connect, even while one of yours is off. Replace a device to move its slot. Your bundle's end date never changes.");
   assert.match(await page.getByRole("link", { name: "Replace a device", exact: true }).getAttribute("href"), /^\/replace-device\.html/);
@@ -78,7 +88,7 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
   // On the phone holding slot 1: "This phone", no Replace, Show a pairing code.
   const here = await open("main");
   page = here.page;
-  assert.match(await text(page.locator(".portal-slot").nth(0)), /^SLOT 1 This phone Online now Wi-Fi address ••:••:••:DD:EE:01 Remove$/);
+  assert.match(await text(page.locator(".portal-slot").nth(0)), /^SLOT 1 This phone Online now Wi-Fi address ••:••:••:DD:EE:01 ?Private address · keep it the same Remove$/);
   assert.equal(await page.locator(".portal-slot").getByRole("link", { name: "Replace" }).count(), 0);
   const show = page.getByRole("button", { name: "Show a pairing code" });
   await show.click();

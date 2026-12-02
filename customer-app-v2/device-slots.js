@@ -9,6 +9,7 @@ import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { slotUsageLines } from "./usage-view.js";
 import { wifiHint } from "./wifi-pairing.js";
+import { privateSteps } from "./private-address-help.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const PHONE = "M7 2h10v20H7ZM11 18h2", LAPTOP = "M4 5h16v11H4ZM2 19h20", PLUS = "M12 5v14M5 12h14";
@@ -29,7 +30,7 @@ export function deviceSlotsContent(slots) {
     const name = row.current ? L("slotsThisPhone") : row.name || L("slotsUnnamed");
     const meta = row.removing ? L("slotsRemoving") : row.online ? L("slotsOnlineNow") : row.lastSeenAt ? L("slotsLastSeen", { ago: ago(row.lastSeenAt) }) : L("slotsOffline");
     cards.push(`<div class="portal-slot" data-slot-row="${h(row.id)}"><div class="portal-slot__top">${icon(/laptop|book|pc\b|desktop|windows|mac/i.test(row.name || "") ? LAPTOP : PHONE)}<span class="portal-slot__who"><span class="portal-slot__n">${h(L("slotsSlot", { n: i + 1 }))}</span><strong>${h(name)}</strong><span class="portal-slot__meta">${h(meta)}</span><span class="portal-slot__use" data-slot-usage="${h(String(row.mac || "").slice(-8))}" hidden></span></span><span class="portal-slot__dot${row.online ? " portal-slot__dot--on" : ""}" aria-hidden="true"></span></div>`
-      + (row.removing ? "" : `<div class="portal-slot__row"><span class="portal-slot__mac">${h(L("slotsAddress", { mac: row.mac }))}</span>${mine ? "" : `<a class="portal-slot__sm" href="${h(replaceHref(row))}">${h(L("slotsReplace"))}</a>`}<button type="button" class="portal-slot__sm portal-slot__remove" data-slot-remove="${h(row.id)}" aria-label="${h(L("slotsRemoveName", { name }))}">${h(L("slotsRemove"))}</button></div>`)
+      + (row.removing ? "" : `<div class="portal-slot__row"><span class="portal-slot__mac">${h(L("slotsAddress", { mac: row.mac }))}${row.privateAddress ? `<span class="portal-slot__private">${h(L("slotsPrivate"))} · <a href="#privateHelp" data-private-help>${h(L("slotsPrivateKeep"))}</a></span>` : ""}</span>${mine ? "" : `<a class="portal-slot__sm" href="${h(replaceHref(row))}">${h(L("slotsReplace"))}</a>`}<button type="button" class="portal-slot__sm portal-slot__remove" data-slot-remove="${h(row.id)}" aria-label="${h(L("slotsRemoveName", { name }))}">${h(L("slotsRemove"))}</button></div>`)
       + `<div class="portal-slot__ask" data-slot-ask="${h(row.id)}" role="alertdialog" aria-label="${h(L("slotsRemoveName", { name }))}" hidden><span>${h(L("slotsRemoveAsk", { name }))}</span><label class="portal-slot__pinlabel">${h(L("slotsPin"))}<input class="portal-slot__pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" maxlength="6"></label><span class="portal-slot__error" role="alert"></span><span class="portal-slot__asks"><button type="button" class="portal-slot__sm" data-slot-keep>${h(L("slotsKeep"))}</button><button type="button" class="portal-slot__sm portal-slot__sm--danger" data-slot-confirm>${h(L("slotsRemove"))}</button></span></div></div>`);
   });
   for (let i = slots.rows.length; i < slots.total; i++) cards.push(`<div class="portal-slot portal-slot--empty"><div class="portal-slot__top">${icon(PLUS)}<span class="portal-slot__who"><span class="portal-slot__n">${h(L("slotsSlot", { n: i + 1 }))}</span><strong>${h(L("slotsEmpty"))}</strong><span class="portal-slot__meta">${h(L("slotsFree"))}</span></span></div><p class="portal-slot__fill">${h(L("slotsFill"))}</p></div>`);
@@ -37,10 +38,17 @@ export function deviceSlotsContent(slots) {
     : `<button type="button" class="portal-slots__btn" data-slots-code>${h(L("slotsShowCode"))}</button>`;
   return `<div class="portal-slots" data-device-slots><p class="portal-slots__lede"><strong>${h(terms(slots))}.</strong> ${h(L("slotsLede"))}</p>${cards.join("")}`
     + (full ? `<p class="portal-slots__full"><strong>${h(L("slotsFullTitle"))}</strong> ${h(L("slotsFullBody"))}</p>` : "")
-    + `<details class="portal-slots__faq"><summary>${h(L("slotsFaq"))}</summary><p>${h(L("slotsFaqBody"))}</p></details><div class="portal-slots__foot">${foot}</div></div>`;
+    + `<details class="portal-slots__faq" id="privateHelp"><summary>${h(L("slotsFaq"))}</summary><p>${h(L("slotsFaqBody"))}</p>${privateSteps()}</details><div class="portal-slots__foot">${foot}</div></div>`;
 }
 // Remove: the drawn inline confirm, with the PIN (owner); the slot frees once the router confirms.
 export function mountDeviceSlots(root, { call, onChanged }) {
+  // "keep it the same" opens the how-to below and moves to it.
+  for (const link of root.querySelectorAll("[data-private-help]")) link.onclick = (event) => {
+    event.preventDefault();
+    const help = root.querySelector("#privateHelp") || document.getElementById("privateHelp");
+    if (!help) return;
+    help.open = true; help.scrollIntoView({ block: "nearest" }); help.querySelector("summary").focus();
+  };
   for (const button of root.querySelectorAll("[data-slot-remove]")) button.onclick = () => {
     const ask = root.querySelector(`[data-slot-ask="${CSS.escape(button.dataset.slotRemove)}"]`);
     ask.hidden = false; ask.querySelector("input").focus();

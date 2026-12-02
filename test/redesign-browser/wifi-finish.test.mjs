@@ -76,7 +76,16 @@ test("a PIN sign-in on NDAHI Wi-Fi asks before connecting, then shows You're onl
   assert.equal(new URL(page.url()).pathname, "/wifi-connected.html");
   assert.equal(await text(page.getByRole("heading", { level: 1, name: "You're online" })), "You're online");
   assert.equal(await text(page.locator(".wifi-online__text")), "This phone now uses your bundle. You can close this page — the internet works in every app.");
-  assert.equal(await text(page.locator(".wifi-online__tip")), "If you're asked to sign in again tomorrow, turn off \"Private Wi-Fi address\" for NDAHI in your Wi-Fi settings.");
+  // "Asked to sign in again tomorrow?" (#649): the phone steps behind a tap; a fixed private address is fine, so nothing says to turn it off.
+  const again = page.locator(".wifi-online__again");
+  assert.equal(await text(again.locator("summary")), "Asked to sign in again tomorrow?");
+  assert.equal(await again.evaluate((el) => el.open), false);
+  assert.ok((await again.locator("summary").boundingBox()).height >= 44);
+  await again.locator("summary").click();
+  assert.equal(await text(again.locator("p")), "Your phone may be changing its Wi-Fi address. Keep it the same for NDAHI:");
+  assert.equal(await again.locator(".private-steps li").count(), 2);
+  assert.doesNotMatch(await text(page.locator("#wifiOnline")), /turn off/i);
+  await again.locator("summary").click();
   assert.equal(await page.getByRole("link", { name: "Go to my home" }).getAttribute("href"), "/dashboard");
   assert.equal(await page.locator("#wifiFallback").isVisible(), false);
   assert.deepEqual(await lowContrastText(page), []);

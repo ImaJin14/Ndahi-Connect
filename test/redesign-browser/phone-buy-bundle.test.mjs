@@ -90,6 +90,8 @@ test("phone customers choose a bundle, pay and get online in Buy a bundle", { ti
   // Step 1, as drawn: 7 days for 2 devices first.
   let { context, page, errors } = await open(main);
   await page.locator("#phoneContinue:not([disabled])").waitFor();
+  // Opened from the Wi-Fi page with a private Wi-Fi address: no advisory above the bundles (#649; it shows on Device slots and "You're online").
+  assert.equal(await page.locator("#privateMacAdvisory, .private-mac-banner").count(), 0);
   assert.equal(await text(page.locator(".buy-bar__title")), "Buy a bundle");
   assert.equal(await step(page), "Step 1 of 3");
   assert.equal(await page.locator("a.buy-bar__back").getAttribute("href"), "/dashboard#internet");
