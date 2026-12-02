@@ -9,7 +9,8 @@ test('listening server dispatches opted-in verified email fallback even with Web
     s.notificationStates.push({ id: 'preferences:customer:c', actor: 'customer:c', emailFallback: true, expiryWarnings: true });
     s.vouchers.push({ id: 'v', customerId: 'c', status: 'active', planId: 'weekly', quotaBytes: null, expiresAt: new Date(+now + 1800000).toISOString() });
   });
-  t.mock.timers.enable({ apis: ['setInterval'] });
+  // The worker's timer starts 7.5 s after the server listens (#675), then runs every 15 s.
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
   let resolveDelivery;
   const delivery = new Promise(resolve => { resolveDelivery = resolve; });
   const server = createServer({ store, now: () => now, email: { configured: () => true, sendAccountMessage: async message => { sent.push(message); resolveDelivery(); return { messageId: 'synthetic-accepted' }; } }, env: {
@@ -21,7 +22,9 @@ test('listening server dispatches opted-in verified email fallback even with Web
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   let timeout;
   try {
-    t.mock.timers.tick(15000);
+    t.mock.timers.tick(7500); t.mock.timers.tick(15000);
+    // Real timers again for the guard below.
+    t.mock.timers.reset();
     await Promise.race([delivery, new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('Background email fallback was never scheduled without Web Push')), 1000); })]);
     assert.equal(sent.length, 1); assert.equal(sent[0].to, 'verified@example.test'); assert.equal(sent[0].path, '/dashboard#bundles');
   } finally { clearTimeout(timeout); }
