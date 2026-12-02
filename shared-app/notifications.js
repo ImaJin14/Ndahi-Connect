@@ -51,8 +51,11 @@ export function mountNotifications({ apiUrl, path, csrf, admin = false, drawn = 
     return then.toLocaleDateString(drawn.lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" });
   }
   function drawnItem(n) {
-    return '<a class="notification-item' + (n.read ? "" : " notification-unread") + '" href="' + h(n.url || drawn.homeHref || "/dashboard") + '" data-notification-review data-notification-id="' + h(n.id) + '" data-category="' + h(n.category) + '">' +
-      '<div class="notification-text"><h3>' + h(n.title) + '</h3><p>' + h(n.body) + '</p><small>' + h(when(n.updatedAt)) + '</small></div>' +
+    // A notice's French, when it has one and the customer reads in French; and a notice that
+    // needs action carries the warning icon whatever its kind (#600).
+    const words = drawn.lang === "fr" && n.fr ? n.fr : n;
+    return '<a class="notification-item' + (n.read ? "" : " notification-unread") + '" href="' + h(n.url || drawn.homeHref || "/dashboard") + '" data-notification-review data-notification-id="' + h(n.id) + '" data-category="' + h(n.category) + '"' + (n.actionRequired ? " data-attention" : "") + '>' +
+      '<div class="notification-text"><h3>' + h(words.title || n.title) + '</h3><p>' + h(words.body || n.body) + '</p><small>' + h(when(n.updatedAt)) + '</small></div>' +
       (n.read ? "" : '<span class="notification-dot" role="img" aria-label="' + h(D.unread) + '"></span>') + '</a>';
   }
   function render() {

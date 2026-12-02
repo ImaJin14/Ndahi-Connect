@@ -27,7 +27,7 @@ const OPTIONS = [
   ["I have an account", "Sign in with your phone and PIN", "/login"],
   ["I have a code", "A voucher slip or a gift — type it or scan the QR", "/voucher-entry.html"],
   ["Use a bundle from another phone", "Enter the pairing code from its owner", "/pair"],
-  ["I'm new — buy a bundle", "Pay with MTN MoMo or Orange Money", "/onboarding.html"],
+  ["I'm new — buy a bundle", "Pay with MTN MoMo or Orange Money", "/referral.html"],
 ];
 
 test("the Wi-Fi landing offers the four ways online with the network's state", { timeout: 180000 }, async (t) => {
