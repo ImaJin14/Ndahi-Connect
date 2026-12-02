@@ -7,6 +7,7 @@
 //     [--billing=off]      skip the billing pass (minutes long on the whole state)
 //     [--history=double]   then double the audit, event and security logs and time the routes again
 //     [--only=text]        time only the routes whose name contains the text
+//     [--confirm=on]       also time confirming a payment by webhook
 //
 // It works only inside its own new schema, which it drops at the end, so any
 // disposable or development database will do. Never point it at production: it
@@ -26,6 +27,7 @@ import { silentLogger } from "../lib/logger.mjs";
 import { MockRouterOSAdapter } from "../lib/routeros.mjs";
 import { createUsageSyncScheduler } from "../lib/router-reconciliation.mjs";
 import { wholeStateStore } from "../lib/store-selection.mjs";
+import { enqueuePaymentWebhook } from "../lib/payment-webhooks.mjs";
 
 const url = process.env.BENCH_DATABASE_URL;
 if (!url) { console.error("Set BENCH_DATABASE_URL to a disposable PostgreSQL database."); process.exit(2); }
@@ -123,8 +125,12 @@ try {
   const call = { on: await serve(handlers.on), off: await serve(handlers.off) };
   // Payment start needs a provider: the mock one is refused in production mode, so
   // those routes run on the same store with the test mode's settings (#677).
-  const paying = { on: await serve(createHandler({ store, router, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test", STORE_TARGETED_READS: "true" }) })),
-    off: await serve(createHandler({ store, router, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test", STORE_TARGETED_READS: "false" }) })) };
+  // Their provider confirms what it is asked about, so a webhook can settle a payment (#679).
+  const provider = { mesomb: { async createPayment(payment) { return { providerReference: `bench-${payment.id}` }; },
+    async verifyPayment(payment) { return { status: "paid", providerReference: `bench-${payment.id}`, transactionReference: payment.id, amount: payment.amount, currency: payment.currency }; } } };
+  const payHandlers = { on: createHandler({ store, router, payments: provider, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test", PAYMENT_MODE: "mesomb", STORE_TARGETED_READS: "true" }) }),
+    off: createHandler({ store, router, payments: provider, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test", PAYMENT_MODE: "mesomb", STORE_TARGETED_READS: "false" }) }) };
+  const paying = { on: await serve(payHandlers.on), off: await serve(payHandlers.off) };
   // Record shapes from the real flow: a guest purchase, mock confirmation and voucher sign-in.
   const setup = await serve(createHandler({ store, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test" }) }));
   const bought = await setup("POST", "/api/purchase", { body: { phone: "670000001", name: "Template", planId: "weekly", requestKey: "t".repeat(40) } });
@@ -206,6 +212,26 @@ try {
       // The whole state takes over a second a call at the large scales; the targeted path can afford more
       // samples (the gift check allows only so many tries, so it keeps the smaller count).
       for (const mode of modes) row.routes[route[0]][mode] = await time(mode, route, mode === "on" && !/gift/.test(route[0]) ? Math.max(n, 30) : Math.min(n, 12));
+    }
+    // Confirming a payment (#679): a new number buys, then its webhook is processed (verified with the provider, settled, bundle issued).
+    if (arg("confirm") === "on") {
+      row.confirmation = {};
+      for (const mode of modes) {
+        const times = [];
+        for (let i = 0; i < (mode === "on" ? 20 : 5); i++) {
+          const requestKey = randomUUID();
+          const bought = await paying[mode]("POST", "/api/purchase", { body: { phone: `65${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`, name: "Bench", planId: "weekly", network: "mtn", requestKey } });
+          const paymentId = (await pool.query("SELECT id FROM payments WHERE payload->>'requestKey' = $1", [requestKey])).rows[0]?.id;
+          if (bought.status !== 201 || !paymentId) throw Error("benchmark purchase failed");
+          const event = await enqueuePaymentWebhook(store, "mesomb", { paymentId, transactionId: `bench-${paymentId}`, eventId: randomUUID() }, "{}", () => new Date());
+          const at = performance.now();
+          const reply = await payHandlers[mode].webhookProcessor.process(event.id);
+          if (reply?.status !== 200) throw Error(`benchmark confirmation answered ${reply?.status}`);
+          times.push(performance.now() - at);
+        }
+        row.confirmation[mode] = stats(times);
+      }
+      progress(`payment confirmation ${JSON.stringify(row.confirmation)}`);
     }
     // 16 different signed-in customers polling Home at the same moment.
     row.concurrent = {};
