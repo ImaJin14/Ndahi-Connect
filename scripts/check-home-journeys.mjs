@@ -38,6 +38,9 @@ try{
   website.on("request",(req,res)=>assets.emit("request",req,res));adminWebsite.on("request",(req,res)=>adminAssets.emit("request",req,res));
   const context=await browser.newContext({viewport:{width,height:900}}),errors=[];
   await context.addCookies([{name:"customer_session",value:"main",domain:"localhost",path:"/api/account",httpOnly:true,sameSite:"Lax"}]);
+  // The Home WISP router pages exist in the v2 portal only (the earlier v1 linking page is retired, owner 2 Dec),
+  // so this journey opens v2 on both UI variants. The cookie is per host, so the admin follows: its check goes by the page shown.
+  await context.addCookies([{name:"ndahi_ui",value:"v2",domain:"localhost",path:"/",httpOnly:true,sameSite:"Lax"}]);
   await context.addInitScript(()=>{Object.defineProperty(window,"sessionStorage",{get(){throw new DOMException("Blocked","SecurityError");}});});
   await context.addInitScript(()=>{if(window.SubmitEvent)Object.defineProperty(SubmitEvent.prototype,"submitter",{get(){return undefined;}});});
   await context.route("**/*",async route=>{
