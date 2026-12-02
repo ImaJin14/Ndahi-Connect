@@ -33,6 +33,7 @@ function apiEnv(overrides = {}, services = bootstrapBlueprint) {
     COVERAGE_ACCESS_ENABLED: "true",
     COVERAGE_ALLOWED_IPS: "203.0.113.10",
     ROUTER_SPEED_LIMITS: "off",
+    VOUCHER_CODE_CONNECT: "off",
     ROUTER_IPV6_PERSONAL: "off",
     ...overrides,
   };
@@ -67,6 +68,17 @@ test("the bundle speed-limit switch is declared for Render and accepts only on o
   for (const value of ["true", "On", "1", "yes"]) {
     assert.deepEqual(errors(value), ['ROUTER_SPEED_LIMITS must be exactly "on" or "off" (unset is off)'], value);
   }
+});
+
+test("the voucher-code switch (#684) is declared for Render and accepts only on or off", () => {
+  for (const file of ["render.yaml", "render.staging.yaml"]) {
+    const name = file === "render.yaml" ? "ndahi-api" : "ndahi-staging-api";
+    const blueprint = blueprintServices(file === "render.yaml" ? text : staging);
+    assert.deepEqual(blueprint.get(name).env.get("VOUCHER_CODE_CONNECT"), { source: "operator", value: undefined }, `${file}: set in Render, never committed on`);
+  }
+  const errors = (value) => environmentDrift("ndahi-api", launchedBlueprint, launchedEnv({ VOUCHER_CODE_CONNECT: value })).errors;
+  for (const value of ["on", "off", "", undefined]) assert.deepEqual(errors(value), [], String(value));
+  for (const value of ["true", "On", "1"]) assert.deepEqual(errors(value), ['VOUCHER_CODE_CONNECT must be exactly "on" or "off" (unset is off)'], value);
 });
 
 test("a BOOTSTRAP_MODE change outside render.yaml is drift", () => {

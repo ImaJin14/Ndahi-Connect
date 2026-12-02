@@ -109,7 +109,10 @@ test("Home admin actions require an allowed role, CSRF and an audited reason",as
  try{
   await f.store.transaction(s=>{for(const role of ["owner","operator","auditor","reseller"]){s.adminUsers.push({id:role,username:role,role,active:true});s.adminSessions.push({id:role,userId:role,role,tokenHash:hashSecret(role,secret),csrfToken:"csrf",expiresAt:new Date(+f.now()+3600000).toISOString()});}});
   const request=(role,path,input,csrf="csrf")=>fetch(f.api+path,{method:input?"POST":"GET",headers:{origin:adminOrigin,cookie:`admin_session=${role}`,"x-csrf-token":csrf,"content-type":"application/json"},body:input?JSON.stringify(input):undefined});
-  for(const role of ["auditor","reseller"])assert.equal((await request(role,"/api/admin/home")).status,403);
+  assert.equal((await request("reseller","/api/admin/home")).status,403);
+  const audited=await request("auditor","/api/admin/home"),auditedBody=await audited.json();
+  assert.equal(audited.status,200);assert.equal(auditedBody.readOnly,true);assert.deepEqual(auditedBody.households,[]);
+  assert.equal((await request("auditor","/api/admin/home/revoke",{customerId:"c1",reason:"Customer requested household revocation"})).status,403);
   assert.equal((await request("operator","/api/admin/home")).status,200);
   const input={customerId:"c1",reason:"Customer requested household revocation"};
   assert.equal((await request("operator","/api/admin/home/revoke",input,"bad")).status,403);

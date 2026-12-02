@@ -41,6 +41,11 @@ export function customerDestination(input, fallback = '/dashboard') {
       if (/^(?:[A-F0-9]{2}:){5}[A-F0-9]{2}$/i.test(mac || '') && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(address || '')) {
         clean.searchParams.set('mac', mac.toUpperCase()); clean.searchParams.set('address', address);
       }
+    } else if (url.pathname === '/voucher-entry.html') {
+      // Save to my account (#684) comes back here signed in; the page saves the
+      // voucher this browser started. The address carries nothing but the wish.
+      if (url.searchParams.get('save') !== '1') return fallback;
+      clean.pathname = '/voucher-entry.html'; clean.searchParams.set('save', '1');
     } else if (url.pathname === '/replace-device.html') {
       // Replace a device (#350) comes back to itself after sign-in, with this
       // device's Wi-Fi details and the slot chosen; it grants nothing by itself.
@@ -66,7 +71,7 @@ export function customerEntry({ next, evidence, accountOnly, hasCandidate, hotsp
   const target = customerDestination(next);
   const fresh = evidence && evidence.version === 1 && Number.isFinite(Date.parse(evidence.expiresAt)) && Date.parse(evidence.expiresAt) > now;
   if (!fresh || !evidence.account || !evidence.network || !evidence.subscription || !evidence.router || !evidence.hotspot || evidence.account.state !== 'authenticated') return target;
-  if (target.startsWith('/voucher-ready.html') || target.startsWith('/pair-review.html') || target.startsWith('/replace-device.html')) return target; // retain the voucher (or the replacement) before connection handoff
+  if (target.startsWith('/voucher-ready.html') || target.startsWith('/pair-review.html') || target.startsWith('/replace-device.html') || target.startsWith('/voucher-entry.html')) return target; // retain the voucher (or the replacement) before connection handoff
   const inside = evidence.network.state === 'confirmed';
   if (!accountOnly && ['expired','exhausted','none'].includes(evidence.subscription.state) && target === '/dashboard') return '/onboarding.html';
   if (!accountOnly && hotspotEnabled && hasCandidate && inside && evidence.subscription.state === 'active' && evidence.router.state === 'reachable' && evidence.hotspot.state !== 'authenticated') {

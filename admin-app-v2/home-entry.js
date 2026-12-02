@@ -1,7 +1,7 @@
 // Discover Home only after the dashboard identifies an authorized role.
 import { showHomeRouters } from "./navigation.js";
 export async function updateHomeRouterMenu(role, api) {
-  if (role !== "owner" && role !== "operator") return;
+  if (role !== "owner" && role !== "operator" && role !== "auditor") return;
   try {
     // This optional probe must not invoke the dashboard's setup/login redirect
     // when Home is temporarily unavailable.

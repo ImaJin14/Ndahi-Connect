@@ -18,3 +18,30 @@ body.voucher-entry-page { margin: 0; background: var(--nd-ivory, #fbfaf5); color
 .voucher-entry__gift, .voucher-entry__signin { color: var(--nd-forest, #003b2b); font-size: 14px; font-weight: 700; }
 .voucher-entry__signin { align-self: center; margin-top: auto; }
 .voucher-entry a:focus-visible, .voucher-entry button:focus-visible, .voucher-entry input:focus-visible { outline: 3px solid var(--nd-forest, #003b2b); outline-offset: 3px; }
+
+/* The board as redrawn for #684 (PhoneVoucher at aba09bf): its spacing and sizes, and the "You're connected" state. */
+.voucher-entry__main { gap: 18px; }
+.voucher-entry__lede { margin: 8px 0 0; }
+#voucherEntryForm { gap: 18px; }
+.voucher-entry__code { padding: 18px; border-width: 2px; border-radius: 14px; background: var(--nd-paper, #fffef9); }
+.voucher-entry__code label { font-weight: 600; }
+.voucher-entry__code input { min-height: 60px; padding: 0 14px; font: 700 26px ui-monospace, 'SFMono-Regular', Menlo, monospace; }
+#voucherEntryForm button, .voucher-entry__secondary, .voucher-entry__primary { font-size: 16px; }
+#voucherEntryForm button:disabled { opacity: .6; cursor: default; }
+.voucher-entry__note { font-size: 14px; }
+.voucher-entry__signin { font-size: 15px; }
+.voucher-entry__status { margin: 0; color: var(--nd-danger, #9f2d20); font-size: 14px; line-height: 1.5; }
+.voucher-entry__status--quiet { color: var(--nd-muted, #5c6963); }
+.voucher-entry__done { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 14px; padding: 34px 22px 22px; text-align: center; }
+.voucher-entry__done[hidden], .voucher-entry__main[hidden] { display: none; }
+.voucher-entry__tick { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #eaf6d5; }
+.voucher-entry__done h1 { margin: 0; font: 600 30px/1.15 var(--nd-font-display, serif); }
+.voucher-entry__active { margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55; }
+.voucher-entry__keep { align-self: stretch; margin-top: 8px; padding: 16px; border-radius: 14px; background: #eef3e9; text-align: left; }
+.voucher-entry__keep strong { display: block; font-size: 15px; }
+.voucher-entry__keep p { margin: 4px 0 12px; color: #3d4a44; font-size: 14px; line-height: 1.5; }
+.voucher-entry__keep .voucher-entry__status { margin: 12px 0 0; color: var(--nd-danger, #9f2d20); }
+.voucher-entry__primary { box-sizing: border-box; display: flex; justify-content: center; align-items: center; width: 100%; min-height: 50px; margin-top: auto; padding: 0 16px; border-radius: 10px; background: var(--nd-lime, #b9ee2e); color: var(--nd-lime-ink, #15210c); font-weight: 700; font-family: var(--nd-font-body, sans-serif); text-decoration: none; }
+.voucher-entry__bar { font-size: inherit; }
+.voucher-entry__bar strong { font-size: 15px; }
+.voucher-entry__signin { align-self: stretch; text-align: center; }
