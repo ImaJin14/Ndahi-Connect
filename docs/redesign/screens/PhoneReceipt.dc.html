@@ -21,7 +21,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 .copy{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #b8c7bd;background:#fffef9;color:#003b2b;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
   <div style="display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #dfe5dc">
     <a class="back" href="PhoneActivity.dc.html" aria-label="{{t.back}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
     <span style="font-weight: 700; font-size: 15px">{{t.title}}</span>
@@ -50,16 +50,37 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div class="dr" style="border-bottom: 0"><dt>{{refLabel}}</dt><dd style="display: flex; align-items: center; gap: 8px"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">{{ref}}</span><button type="button" class="copy" onClick="{{copy}}">{{copyLabel}}</button></dd></div>
     </dl>
     <p style="margin: 0; color: #5c6963; font-size: 12px; line-height: 1.45">{{t.support}} <a href="PhoneHelp.dc.html" style="font-weight: 700">{{t.contact}}</a>.</p>
+    <sc-if value="{{canAsk}}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{openRefund}}" style="align-self: flex-start; min-height: 44px; margin-top: -8px; padding: 0; border: 0; background: transparent; color: #003b2b; font: 700 14px 'DM Sans', sans-serif; text-decoration: underline; cursor: pointer">{{t.askRefund}}</button>
+    </sc-if>
+    <sc-if value="{{requested}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong style="display: block; font-size: 14px">{{t.reqTitle}}</strong>{{t.reqBody}}</div>
+    </sc-if>
   </main>
   <div style="padding: 12px 16px 18px; background: #fffef9; border-top: 1px solid #dfe5dc; display: flex; gap: 10px">
     <button type="button" class="btn2" onClick="{{share}}">{{shareLabel}}</button>
     <button type="button" class="btn" onClick="{{download}}">{{pdfLabel}}</button>
   </div>
+  <sc-if value="{{formOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: rgba(16,36,28,.45)">
+      <div role="dialog" aria-modal="true" aria-labelledby="rfTitle" style="width: 100%; box-sizing: border-box; padding: 20px 18px 22px; border-radius: 20px 20px 0 0; background: #fffef9; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="rfTitle" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 22px">{{t.askRefund}}</h2>
+        <p style="margin: 0; color: #3d4a44; font-size: 14px; line-height: 1.5">{{t.rfIntro}}</p>
+        <label for="rfWhy" style="font-weight: 700; font-size: 14px">{{t.rfLabel}}</label>
+        <textarea id="rfWhy" rows="3" placeholder="{{t.rfExample}}" style="box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid #b8c7bd; border-radius: 10px; background: #ffffff; font: 15px 'DM Sans', sans-serif; color: #10241c; resize: none"></textarea>
+        <p style="margin: 0; color: #5c6963; font-size: 12px">{{t.rfNote}}</p>
+        <div style="display: flex; gap: 10px">
+          <button type="button" class="btn2" onClick="{{closeRefund}}">{{t.cancel}}</button>
+          <button type="button" class="btn" onClick="{{sendRefund}}">{{t.send}}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"activation":{"editor":"enum","options":["active","activating"],"default":"active"},"ref":{"editor":"enum","options":["provider","ndahi"],"default":"provider"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"activation":{"editor":"enum","options":["active","activating"],"default":"active"},"ref":{"editor":"enum","options":["provider","ndahi"],"default":"provider"},"refund":{"editor":"enum","options":["none","form","requested"],"default":"none"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { shared: false, saved: false, copied: false }; }
+  constructor(props) { super(props); this.state = { shared: false, saved: false, copied: false, refund: props.refund ?? 'none' }; }
   renderVals() {
     const s = this.state;
     const fr = (this.props.lang ?? 'en') === 'fr';
@@ -69,11 +90,17 @@ class Component extends DCLogic {
     const T = fr ? { back: "Retour à l'activité", title: 'Reçu de paiement', kicker: 'REÇU', payment: 'Paiement', paidAt: 'Confirmé · 24 nov., 14:32', wifi: 'Wi-Fi',
         receiptNo: 'Reçu NC-2411-0457', debited: 'Total débité (confirmé par MTN)', bundle: 'Forfait', bundlePrice: 'Prix du forfait', fee: 'Frais de paiement mobile', total: 'Total débité',
         validity: 'Validité', validityVal: '7 jours, dès la première connexion', paidWith: 'Payé avec', support: 'Une question sur ce paiement ? Gardez cette référence et', contact: 'contactez le support',
-        copy: 'Copier', copied: 'Copié', share: 'Partager', shared: 'Lien copié', pdf: 'Télécharger', saved: 'Enregistré' }
+        copy: 'Copier', copied: 'Copié', share: 'Partager', shared: 'Lien copié', pdf: 'Télécharger', saved: 'Enregistré',
+        askRefund: 'Demander un remboursement', rfIntro: 'Pour le reçu NC-2411-0457 · 4 080 XAF. NDAHI examine chaque demande ; l’argent revient au numéro qui a payé, une fois que MTN le confirme.',
+        rfLabel: 'Que s’est-il passé ?', rfExample: 'Le forfait n’a jamais démarré sur mon téléphone.', rfNote: 'La réponse s’affiche sur ce reçu et dans Activité.', cancel: 'Annuler', send: 'Envoyer la demande',
+        reqTitle: 'Remboursement demandé · 25 nov.', reqBody: 'NDAHI l’examine. La réponse s’affiche ici et dans Activité ; l’argent revient au numéro qui a payé, une fois que MTN le confirme.' }
       : { back: 'Back to activity', title: 'Payment receipt', kicker: 'RECEIPT', payment: 'Payment', paidAt: 'Confirmed · 24 Nov, 14:32', wifi: 'Wi-Fi',
         receiptNo: 'Receipt NC-2411-0457', debited: 'Total debited (confirmed by MTN)', bundle: 'Bundle', bundlePrice: 'Bundle Price', fee: 'Mobile Payment Fee', total: 'Total debited',
         validity: 'Validity', validityVal: '7 days, from first connection', paidWith: 'Paid with', support: 'Questions about this payment? Keep this reference and', contact: 'contact support',
-        copy: 'Copy', copied: 'Copied', share: 'Share', shared: 'Link copied', pdf: 'Download PDF', saved: 'Saved to Downloads' };
+        copy: 'Copy', copied: 'Copied', share: 'Share', shared: 'Link copied', pdf: 'Download PDF', saved: 'Saved to Downloads',
+        askRefund: 'Request a refund', rfIntro: 'For receipt NC-2411-0457 · 4,080 XAF. NDAHI reviews every request; the money goes back to the number that paid once MTN confirms it.',
+        rfLabel: 'What went wrong?', rfExample: 'The bundle never started on my phone.', rfNote: "You'll see the answer on this receipt and in Activity.", cancel: 'Cancel', send: 'Send request',
+        reqTitle: 'Refund requested · 25 Nov', reqBody: 'NDAHI is reviewing it. The answer shows here and in Activity; the money goes back to the number that paid once MTN confirms it.' };
     return {
       t: T,
       bundle: fr ? 'Personal Unlimited · 7 jours · 2 appareils' : 'Personal Unlimited · 7 days · 2 devices',
@@ -85,7 +112,9 @@ class Component extends DCLogic {
       ref: provider ? 'MP241124.1432.A7731' : 'NC-PAY-2411-0457',
       copyLabel: s.copied ? T.copied : T.copy, copy: () => this.setState({ copied: true }),
       shareLabel: s.shared ? T.shared : T.share, share: () => this.setState({ shared: true }),
-      pdfLabel: s.saved ? T.saved : T.pdf, download: () => this.setState({ saved: true })
+      pdfLabel: s.saved ? T.saved : T.pdf, download: () => this.setState({ saved: true }),
+      canAsk: s.refund === 'none', formOpen: s.refund === 'form', requested: s.refund === 'requested',
+      openRefund: () => this.setState({ refund: 'form' }), closeRefund: () => this.setState({ refund: 'none' }), sendRefund: () => this.setState({ refund: 'requested' })
     };
   }
 }
