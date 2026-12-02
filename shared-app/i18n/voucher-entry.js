@@ -19,7 +19,7 @@ export const en = {
   voucherEntryLocked: "Too many wrong codes. Wait 15 minutes, then try again.",
   voucherEntrySlow: "This is taking longer than expected. Stay on NDAHI Wi-Fi and try again.",
   voucherEntryFailed: "We couldn’t connect this device. Stay on NDAHI Wi-Fi and try again.",
-  voucherDoneTitle: "You’re connected",
+  voucherDoneTitle: "You're connected",
   voucherDoneBefore: "Voucher ",
   voucherDoneAfter: " is active: {data} for {length} on {devices}.",
   voucherDoneUnlimited: "unlimited data",

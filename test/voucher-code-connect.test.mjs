@@ -61,6 +61,12 @@ test("a valid code starts the bundle for this device with no account, then the d
   // The device reads its request with its own key.
   const status = await f.call("/api/wifi/pairing/status", { id: p.id, key: keyA }, { session: "", controller: "" });
   assert.equal(status.body.request.status, "connected");
+  // Entering the code again while online starts nothing new; once the device has dropped off, it is connected again.
+  assert.equal((await f.send()).body.request.id, p.id);
+  await f.store.transaction((state) => { const slip = state.vouchers.find((x) => x.id === "slip"); slip.wifiDevices = []; slip.wifiDevicesAt = f.now().toISOString(); });
+  const again = await f.send();
+  assert.equal(again.status, 202); assert.notEqual(again.body.request.id, p.id); assert.equal(again.body.request.status, "connecting");
+  assert.equal((await f.store.snapshot()).customers.filter((c) => c.voucherHolder).length, 1);
 });
 
 test("each code works once: another device, another key or a later try with the same code gets the same refusal as a wrong code", async (t) => {

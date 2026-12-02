@@ -42,3 +42,6 @@ body.voucher-entry-page { margin: 0; background: var(--nd-ivory, #fbfaf5); color
 .voucher-entry__keep p { margin: 4px 0 12px; color: #3d4a44; font-size: 14px; line-height: 1.5; }
 .voucher-entry__keep .voucher-entry__status { margin: 12px 0 0; color: var(--nd-danger, #9f2d20); }
 .voucher-entry__primary { box-sizing: border-box; display: flex; justify-content: center; align-items: center; width: 100%; min-height: 50px; margin-top: auto; padding: 0 16px; border-radius: 10px; background: var(--nd-lime, #b9ee2e); color: var(--nd-lime-ink, #15210c); font-weight: 700; font-family: var(--nd-font-body, sans-serif); text-decoration: none; }
+.voucher-entry__bar { font-size: inherit; }
+.voucher-entry__bar strong { font-size: 15px; }
+.voucher-entry__signin { align-self: stretch; text-align: center; }

@@ -67,7 +67,7 @@ test("on NDAHI Wi-Fi a voucher code alone connects the device; Save to my accoun
   // The slip's code, typed loosely.
   await page.locator("#voucherCode").fill("k7pm 42xq");
   await page.getByRole("button", { name: "Activate and connect" }).click();
-  await page.getByRole("heading", { name: "You’re connected", level: 1 }).waitFor({ timeout: 60000 });
+  await page.getByRole("heading", { name: "You're connected", level: 1 }).waitFor({ timeout: 60000 });
   assert.equal(await text(page.locator("#voucherDoneLine")), "Voucher K7PM-42XQ is active: unlimited data for 7 days on 1 device.");
   assert.equal(await text(page.locator(".voucher-entry__keep strong")), "Keep track of your data");
   assert.equal(await page.getByRole("link", { name: "Start browsing" }).getAttribute("href"), "/");
