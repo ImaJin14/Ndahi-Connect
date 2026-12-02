@@ -1448,6 +1448,43 @@ body[data-admin-view="router-backups"] main.nd-admin-shell__main { gap: var(--nd
 .admin-insights__top strong { display: block; font-size: 14px; }
 .admin-insights__top span span { color: #5c6963; font-size: 12px; }
 
+/* A customer's points for staff (#632; canvas AdminCustomerDetail): the Points
+   strip on Overview and the Points tab. */
+.admin-points:not([hidden]) { display: flex; flex-direction: column; gap: var(--nd-space-20); }
+.admin-customer__panel:not([hidden]) { display: flex; flex-direction: column; gap: var(--nd-space-20); }
+.admin-points__strip { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 18px 22px; line-height: normal; }
+.admin-points__eyebrow { margin: 0; color: #4d6b00; font: 700 12px var(--nd-font-body); letter-spacing: 0.14em; text-transform: uppercase; }
+.admin-points__balance { margin: 2px 0 0; font: 600 30px/1.1 var(--nd-font-display); }
+.admin-points__off { margin: 2px 0 0; color: #5c6963; font-size: 14px; }
+.admin-points__facts { display: grid; flex: 1 1 420px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 24px; font-size: 14px; }
+.admin-points__label { display: block; color: #5c6963; font-size: 12px; }
+.admin-points__code { font-family: var(--nd-font-mono); }
+.admin-points__see { min-height: 44px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
+.admin-points__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--nd-space-20); align-items: start; }
+.admin-points__side { display: flex; flex-direction: column; gap: var(--nd-space-20); }
+.admin-points__list, .admin-points__correct { padding: 22px; line-height: normal; }
+.admin-points__head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.admin-points__ledger { color: #003b2b; font-size: 13px; font-weight: 700; }
+.admin-points__friends-h { margin-bottom: 4px; }
+.admin-points__list .admin-row { font-size: 14px; line-height: normal; }
+.admin-points__list .admin-row:last-child { border-bottom: 1px solid var(--nd-line); }
+.admin-points__what { display: block; }
+.admin-points__when { color: #5c6963; font-size: 13px; }
+.admin-points__pts { color: #345000; font-size: 15px; white-space: nowrap; }
+.admin-points__pts--minus { color: #8a2a2a; }
+.admin-points__friend { color: #345000; font-size: 14px; white-space: nowrap; }
+.admin-points__friend--pending { color: #6b3a00; }
+.admin-points__note { margin: 10px 0 0; color: #5c6963; font-size: 13px; }
+.admin-points__correct { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.admin-points__correct-head { display: flex; align-items: center; gap: 10px; }
+.admin-points__owners { padding: 3px 9px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700; }
+.admin-points__correct label { font-size: 13px; font-weight: 700; }
+.admin-points__correct input { box-sizing: content-box; min-height: 44px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 9px; background: #ffffff; color: #10241c; font: 500 14px var(--nd-font-body); }
+.admin-points__correct input#correctPoints { font-weight: 600; font-size: 15px; }
+.admin-points__correct input[aria-invalid] { border-color: #a73535; }
+.admin-points__correct .nd-btn { align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
+.admin-points__correct .admin-points__note, .admin-points__correct .admin-saved { margin: 0; }
+
 /* ---------- A page while its data loads (#599): the kit's spinner and "Loading…" ---------- */
 .admin-page-state { display: flex; align-items: center; gap: var(--nd-space-10); min-height: 96px; margin: 0; color: var(--nd-muted); font-size: var(--nd-fs-small); }
 .admin-page-state .nd-spinner { color: var(--nd-forest); }

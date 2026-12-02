@@ -75,12 +75,12 @@ test("the admin sees a customer's usage and the network's, and Top users open th
   const rows = await page.locator("#customer-panel-overview .admin-rows .admin-row:not([hidden]) .admin-row__label").allInnerTexts();
   assert.equal(rows[rows.indexOf("Time left") + 1], "Used this bundle");
   const tabs = page.locator(".admin-subtabs [role=tab]");
-  assert.deepEqual(await tabs.allInnerTexts(), ["Overview", "Usage", "Payments & orders", "Devices"]);
+  assert.deepEqual(await tabs.allInnerTexts(), ["Overview", "Usage", "Points", "Payments & orders", "Devices"]);
   // A real tab: arrow keys move, the chosen one is selected, 44 px high.
   await tabs.first().focus(); await page.keyboard.press("ArrowRight");
   const usage = page.locator("#customer-panel-usage");
   await usage.locator(".admin-usage__figures").waitFor();
-  assert.deepEqual(await tabs.evaluateAll((els) => els.map((el) => [el.getAttribute("aria-selected"), Math.round(el.getBoundingClientRect().height) >= 44])), [["false", true], ["true", true], ["false", true], ["false", true]]);
+  assert.deepEqual(await tabs.evaluateAll((els) => els.map((el) => [el.getAttribute("aria-selected"), Math.round(el.getBoundingClientRect().height) >= 44])), [["false", true], ["true", true], ["false", true], ["false", true], ["false", true]]);
   const figures = (await usage.locator(".admin-usage__figure").allInnerTexts()).map((x) => x.replace(/\s+/g, " "));
   assert.match(figures[0], /^2\.9 GB This bundle · since (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2,3} \d{2}:\d{2}$/);
   assert.deepEqual([figures[1], figures[2]], ["420 MB Today", "10.3 GB Last 30 days"]);
