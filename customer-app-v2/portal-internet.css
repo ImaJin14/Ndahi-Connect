@@ -24,10 +24,6 @@
 .portal-internet__table table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .portal-internet__table th { padding: var(--nd-space-8) var(--nd-space-6); border-bottom: 1px solid var(--nd-line); color: var(--nd-muted); font-size: 12px; font-weight: 700; text-align: left; }
 .portal-internet__table td { padding: var(--nd-space-10) var(--nd-space-6); border-bottom: 1px solid var(--nd-line); color: var(--nd-ink); }
-.portal-catalogue { padding: 0; border: 0; background: none; }
-/* "See bundles and prices" opens the catalogue (canvas); it has no header row of its own. */
-.portal-catalogue > summary { display: none; }
-.portal-catalogue > .surface { margin-top: var(--nd-space-10); }
 
 /* ---------- Vouchers ---------- */
 #voucherHistory { display: flex; flex-direction: column; gap: var(--nd-space-14); padding: 0; border: 0; background: none; box-shadow: none; }
@@ -97,7 +93,6 @@ body:not([data-portal-sub="redeem"]) #activateDevice { display: none; }
 @media (min-width: 768px) {
   body[data-current-tab="internet"] #managePlan { grid-column: 1; grid-row: 1; }
   body[data-current-tab="internet"] #voucherHistory { grid-column: 2; grid-row: 1; align-self: start; }
-  body[data-current-tab="internet"] #bundlesCatalogue { grid-column: 1 / -1; }
   .portal-bundle { padding: var(--nd-space-20) var(--nd-space-24) var(--nd-space-24); }
   .portal-bundle__amount { font-size: 40px; }
   .portal-internet__table { padding: var(--nd-space-18); border: 1px solid var(--nd-line); border-radius: var(--nd-radius-card); background: var(--nd-paper); }

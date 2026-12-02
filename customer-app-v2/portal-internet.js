@@ -56,7 +56,7 @@ export function internetBundle({ result, active, current, canPurchase }) {
   </div>
   ${note ? `<p class="portal-internet__note nd-narrow-only" role="status">${note}<a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>` : ""}
   ${actions}
-  <a class="nd-btn nd-btn--block portal-internet__see" href="/dashboard#bundles" data-open-catalogue>${h(L("portalSeeBundles"))}</a>
+  <a class="nd-btn nd-btn--block portal-internet__see" href="/onboarding.html">${h(L("portalSeeBundles"))}</a>
   <a class="portal-internet__gift" href="/gift.html">${h(L("giftLink"))}<span aria-hidden="true">›</span></a>
   ${earlierBundles(result.vouchers || [], active)}
 </section>`;
