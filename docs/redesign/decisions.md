@@ -390,3 +390,18 @@ Owner, 1 Dec: draw #627 (router backups in Admin) and #119 (dual-WAN status), wh
 - The Starlink service card moves into the panel; its place in the grid goes to **Router backups**.
 - Customers on the backup see **Slower than usual** on Home ("Our satellite link dropped at 14:20, so you're on our 4G backup. Everything works, but pages and videos may load more slowly until it's back."), shown automatically, with nothing for them to do. The bundle's time runs as usual; whether time is given back while the backup carries traffic is for the owner to confirm.
 - Names and ports (Starlink on ether1, MTN 4G on ether2) are examples: the build reads them from the router.
+
+## The checks' open questions, decided (owner, 2 Dec)
+
+Owner, 2 Dec, on Claude Code's recommendations for the issues without a batch: "Okay, let's implement your recommendations so we can continue implementation of the batches". Each decision is also on its issue.
+
+- **Payment rules (#653):** "Unlimited bundles start when you first connect; other bundles start when your payment is confirmed." (`PhoneBillingTerms`). Only Unlimited bundles start at first connection; the bundles on sale until the Unlimited catalogue is switched on (#450) start at payment. It shortens to its first half once only Unlimited is sold.
+- **Buy for someone else (#668):** linked from the Internet tab, under **See bundles and prices** (`PhoneInternet`).
+- **Private Wi-Fi address (#649):** not on Buy a bundle. On **Device slots**, a line under a device whose address is private ("Private address · keep it the same"), and the how-to (iPhone: Private Wi-Fi Address → Fixed or Off; Android: Use device MAC) in the "Private Wi-Fi address on my phone?" section; on **You're online**, "Asked to sign in again tomorrow?" with the same how-to behind a tap (`PhoneDevices`, `PhoneWifiConnected`). The old advice to turn the private address off is replaced: a fixed private address is fine.
+- **Receipt (#652):** Receipt in Activity opens the receipt. **Request a refund** stays in the app, as a link at the foot of the receipt with its form ("What went wrong?") and a "Refund requested" note afterwards (`PhoneReceipt`, `refund` = none, form, requested). **Email receipt** goes: Share and Download PDF cover it.
+- **Get connected (#637):**
+  - A voucher code alone connects the device, then **You're connected** offers **Save to my account**, as `PhoneVoucher` draws it. It needs a server path with its own review, in its own issue.
+  - Claim a gift, step 3: **Start now and connect** hands over to the Wi-Fi sign-in step (`PhoneWifiConnected`), which says when the phone is online. The gift's own "You're online" step goes. Step 3 shows "Join NDAHI Wi-Fi first" (with **Open Wi-Fi sign-in**) or "Your current bundle is still active" when they apply (`PhoneClaimGift`, `step`, `start`).
+  - Home WISP, paid: **Payment received**, "… is saved in your account. Open Home router to finish or check its connection.", **Saved bundle**, **Manage my home router** (`PhoneBuyBundle`, `step="done"`, `kind="wisp"`): the bundle starts when the router first connects.
+- **Admin roles (#665):** auditors read everything except customers' contacts and payments, the audit log and cash included; resellers see their own vouchers and ledger only (no Live devices or Connections); operators manage the bundle catalogue (#338) and open Resellers, Cash & settlements and the audit log. "Who can do what" on `AdminFlow` and `AdminMap` says so.
+- **Deploys and API speed (#584, #617):** the smoke check reports a commit Render didn't deploy instead of failing it; each Render service builds only when its own files change (`buildFilter`); #617 is split into one issue per group (#675–#683), production sampled first.

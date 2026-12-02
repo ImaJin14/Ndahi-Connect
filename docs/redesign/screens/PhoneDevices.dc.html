@@ -39,7 +39,7 @@ a{color:#003b2b}a:hover{color:#062a20}
         </div>
         <sc-if value="{{d.filled}}" hint-placeholder-val="{{ true }}">
           <div style="display: flex; align-items: center; gap: 8px">
-            <span class="mono" style="flex: 1; color: #5c6963">Wi-Fi address {{d.mac}}</span>
+            <span class="mono" style="flex: 1; color: #5c6963">Wi-Fi address {{d.mac}}<span style="{{d.privStyle}}">Private address · <a href="#privateHelp" style="font-weight: 700">keep it the same</a></span></span>
             <a class="sm" href="PhoneReplaceDevice.dc.html" style="color: #003b2b">Replace</a>
             <button type="button" class="sm" style="color: #a73535" onClick="{{d.ask}}" aria-label="{{d.removeLabel}}">Remove</button>
           </div>
@@ -59,9 +59,10 @@ a{color:#003b2b}a:hover{color:#062a20}
     <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
       <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>All slots are in use.</strong> A new device can't connect, even while one of yours is off. Replace a device to move its slot. Your bundle's end date never changes.</p>
     </sc-if>
-    <details style="border-top: 1px solid #dfe5dc">
+    <details id="privateHelp" style="border-top: 1px solid #dfe5dc">
       <summary style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 14px; cursor: pointer">Private Wi-Fi address on my phone?</summary>
       <p style="margin: 0 0 8px; font-size: 13px; color: #3d4a44; line-height: 1.5">That's fine as long as it stays the same for NDAHI Wi-Fi. Turn off any option that changes it each time you connect (often called "rotating" or "randomise every time"), or your phone will look like a new device.</p>
+      <ul style="margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #3d4a44; line-height: 1.55"><li><strong>iPhone:</strong> Settings → Wi-Fi → ⓘ next to NDAHI → Private Wi-Fi Address → <strong>Fixed</strong> (or Off).</li><li><strong>Android:</strong> Settings → Wi-Fi → NDAHI → Privacy → <strong>Use device MAC</strong> (or a randomised MAC that stays the same).</li></ul>
     </details>
   </main>
   <div style="padding: 12px 16px 18px; background: #fffef9; border-top: 1px solid #dfe5dc">
@@ -76,7 +77,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state;
     const devs = [
-      { id: 'a', slot: 'Slot 1', name: 'This phone', meta: 'Online now', use: '2.1 GB on this bundle', mac: '••:••:••:4F:A2:10', online: true, icon: 'M7 2h10v20H7ZM11 18h2' },
+      { id: 'a', slot: 'Slot 1', name: 'This phone', meta: 'Online now', use: '2.1 GB on this bundle', mac: '••:••:••:4F:A2:10', online: true, priv: true, icon: 'M7 2h10v20H7ZM11 18h2' },
       { id: 'b', slot: 'Slot 2', name: 'HP laptop', meta: 'Offline · last seen 2 h ago', use: '800 MB on this bundle', mac: '••:••:••:19:C7:5E', online: false, icon: 'M4 5h16v11H4ZM2 19h20' }
     ];
     const slots = devs.map((d) => {
@@ -84,6 +85,7 @@ class Component extends DCLogic {
       if (gone) return { slot: d.slot, name: 'Empty slot', meta: 'Free for a new device', use: '', filled: false, empty: true, asking: false, icon: 'M12 5v14M5 12h14',
         cardStyle: 'border: 1px dashed #b8c7bd; background: transparent;', dot: 'display: none', mac: '', removeLabel: '' };
       return { ...d, filled: true, empty: false, asking: s.asking === d.id, removeLabel: 'Remove ' + d.name,
+        privStyle: d.priv ? 'display: block; margin-top: 2px; font-family: "DM Sans", sans-serif; font-size: 12px; color: #6b3a00' : 'display: none',
         cardStyle: '', dot: 'width: 10px; height: 10px; border-radius: 50%; background: ' + (d.online ? '#6f9500' : '#b8c7bd'),
         ask: () => this.setState({ asking: d.id }), cancel: () => this.setState({ asking: null }),
         remove: () => this.setState({ removed: [...s.removed, d.id], asking: null }) };
