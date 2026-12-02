@@ -6,6 +6,7 @@
 //     [--workers=off|text] skip the worker passes, or keep those whose name contains the text
 //     [--billing=off]      skip the billing pass (minutes long on the whole state)
 //     [--history=double]   then double the audit, event and security logs and time the routes again
+//     [--only=text]        time only the routes whose name contains the text
 //
 // It works only inside its own new schema, which it drops at the end, so any
 // disposable or development database will do. Never point it at production: it
@@ -120,6 +121,10 @@ try {
   const live = { MIKROTIK_MODE: "live", MIKROTIK_API_URL: "http://router.bench" };
   const usageRead = { on: createUsageSyncScheduler({ store, env: live }), off: createUsageSyncScheduler({ store: wholeStateStore(store), env: live }) };
   const call = { on: await serve(handlers.on), off: await serve(handlers.off) };
+  // Payment start needs a provider: the mock one is refused in production mode, so
+  // those routes run on the same store with the test mode's settings (#677).
+  const paying = { on: await serve(createHandler({ store, router, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test", STORE_TARGETED_READS: "true" }) })),
+    off: await serve(createHandler({ store, router, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test", STORE_TARGETED_READS: "false" }) })) };
   // Record shapes from the real flow: a guest purchase, mock confirmation and voucher sign-in.
   const setup = await serve(createHandler({ store, validateConfig: false, logger: silentLogger, env: env({ NODE_ENV: "test" }) }));
   const bought = await setup("POST", "/api/purchase", { body: { phone: "670000001", name: "Template", planId: "weekly", requestKey: "t".repeat(40) } });
@@ -165,13 +170,18 @@ try {
         // sign-in includes the PIN hash check, which is fixed work by design.
         ["POST /api/account/login/pin (PIN sign-in)", "POST", "/api/account/login/pin", () => ({ body: { phone: fixture.next("idle"), pin: PIN } })],
         ["POST /api/vouchers/redeem (voucher code)", "POST", "/api/vouchers/redeem", () => ({ body: { phone: fixture.next("idle"), code: fixture.next("code"), deviceId: `bench-${randomUUID()}` } })],
+        // Payment start (#677): a new number each call, and a signed-in renewal (after the first, "a payment is waiting").
+        ["POST /api/purchase (payment start, new number)", "POST", "/api/purchase", () => ({ body: { phone: `66${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`, name: "Bench", planId: "weekly", network: "mtn", requestKey: randomUUID() } })],
+        ["POST /api/account/plan/purchase (payment start, signed in)", "POST", "/api/account/plan/purchase", () => ({ cookie, headers: { "x-csrf-token": signedIn.csrf }, body: { action: "renew", planId: "weekly", network: "mtn", requestKey: randomUUID() } })],
       ] : []),
     ];
+    const callAll = call;
     const n = size.payments > 20000 ? 6 : size.payments > 5000 ? 10 : 20;
     const row = { customers, perCustomer, payments: size.payments, vouchers: size.vouchers, events: size.events, databaseMB: round(Number(size.bytes) / 1e6), routes: {} };
     // One route in one mode: a warm-up call, then `count` timed calls.
-    async function time(mode, [, method, path, options], count) {
+    async function time(mode, [name, method, path, options], count) {
       const each = () => (typeof options === "function" ? options() : options);
+      const call = /payment start/.test(name) ? paying : callAll;
       await call[mode](method, path, each());
       const times = [], store = [];
       let status;
@@ -179,6 +189,7 @@ try {
       return { status, ...stats(times), ...(store.length ? { storeP95: stats(store).p95 } : {}) };
     }
     for (const route of routes) {
+      if (arg("only") && !route[0].includes(arg("only"))) continue;
       progress(route[0]);
       row.routes[route[0]] = {};
       // The whole state takes over a second a call at the large scales; the targeted path can afford more
