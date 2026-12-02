@@ -25,6 +25,29 @@ a{color:#003b2b}a:hover{color:#062a20}
       <p style="margin: 6px 0 0; color: #5c6963; font-size: 15px">Everything NDAHI Connect depends on, checked every minute.</p>
     </div>
 
+    <section aria-labelledby="upTitle" style="background: #fffef9; border: 1px solid #dfe5dc; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+        <div>
+          <h2 id="upTitle" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 22px">Internet</h2>
+          <p role="status" style="{{upLineStyle}}"><span style="{{upDot}}"></span>{{upLine}}</p>
+        </div>
+        <button type="button" onClick="{{testUp}}" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b; font: 700 13px 'DM Sans', sans-serif; cursor: pointer">Test both links</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+        <sc-for list="{{links}}" as="l" hint-placeholder-count="2">
+          <div style="{{l.box}}">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+              <span><strong style="font-size: 16px">{{l.name}}</strong><span style="font-size: 13px; color: #5c6963"> · {{l.role}} · {{l.port}}</span></span>
+              <span style="{{l.pill}}">{{l.state}}</span>
+            </div>
+            <p style="margin: 0; font-size: 14px; color: #3d4a44">{{l.detail}}</p>
+            <p style="margin: 0; font-size: 13px; color: #5c6963">{{l.meta}}</p>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5c6963">{{upNote}} <a href="{{upHref}}" style="font-weight: 700">{{upLink}}</a></p>
+    </section>
+
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px">
       <sc-for list="{{svcs}}" as="c" hint-placeholder-count="6">
         <article style="padding: 18px; border-radius: 16px; background: #fffef9; border: 1px solid #dfe5dc; display: flex; flex-direction: column; gap: 8px">
@@ -34,7 +57,8 @@ a{color:#003b2b}a:hover{color:#062a20}
           </div>
           <p style="margin: 0; color: #3d4a44; font-size: 14px">{{c.detail}}</p>
           <p style="margin: 0; color: #5c6963; font-size: 13px">{{c.checked}}</p>
-          <button type="button" onClick="{{c.test}}" style="margin-top: 4px; min-height: 40px; border-radius: 8px; border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b; font: 700 13px 'DM Sans', sans-serif; cursor: pointer">Test connection</button>
+          <button type="button" onClick="{{c.test}}" style="{{c.testStyle}}">Test connection</button>
+          <a href="AdminRouterBackups.dc.html" style="{{c.linkStyle}}">See backups</a>
         </article>
       </sc-for>
     </div>
@@ -49,16 +73,18 @@ a{color:#003b2b}a:hover{color:#062a20}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"uplink":{"editor":"enum","options":["main","backup","down"],"default":"main"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { tested: [] }; }
+  constructor(props) { super(props); this.state = { tested: [], upTested: false }; }
   renderVals() {
     const s = this.state;
+    const up = this.props.uplink ?? 'main';
     const tone = { OK: 'background: #eaf6d5; color: #345000;', Slow: 'background: #fff4e0; color: #6b3a00;', Down: 'background: #fbe4e4; color: #8a2a2a;' };
+    const btn = "margin-top: 4px; min-height: 40px; border-radius: 8px; border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b; font: 700 13px 'DM Sans', sans-serif; cursor: pointer";
     const svcs = [
-      { id: 'sl', name: 'Starlink uplink', detail: '182 Mbps down · 24 ms', state: 'OK', checked: 'Checked 40 s ago' },
       { id: 'mt', name: 'MikroTik gateway', detail: 'RouterOS hotspot · 48 sessions', state: 'OK', checked: 'Checked 40 s ago' },
       { id: 'om', name: 'Omada controller', detail: '3 access points online', state: 'OK', checked: 'Checked 1 min ago' },
+      { id: 'rb', name: 'Router backups', detail: 'Newest copy Mon 23 Nov 03:12 · 14 kept', state: 'OK', checked: 'A copy every 24 hours', link: true },
       { id: 'mm', name: 'MTN MoMo', detail: 'Confirmations taking ~90 s', state: 'Slow', checked: 'Checked 1 min ago' },
       { id: 'or', name: 'Orange Money', detail: 'Payments confirming normally', state: 'OK', checked: 'Checked 1 min ago' },
       { id: 'sm', name: 'Email', detail: 'Receipts and PIN-reset links delivering', state: 'OK', checked: 'Checked 2 min ago' }
@@ -66,9 +92,47 @@ class Component extends DCLogic {
       ...c,
       checked: s.tested.includes(c.id) ? 'Tested just now — responded' : c.checked,
       pill: 'padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; ' + tone[c.state],
+      testStyle: c.link ? 'display: none' : btn,
+      linkStyle: c.link ? btn + '; display: flex; align-items: center; justify-content: center; text-decoration: none' : 'display: none',
       test: () => this.setState({ tested: [...s.tested, c.id] })
     }));
-    return { svcs };
+    // The two internet links: Starlink is the main link, MTN 4G the backup.
+    const pills = { use: 'background: #eaf6d5; color: #345000;', useBackup: 'background: #fff4e0; color: #6b3a00;', ready: 'background: #eef0ee; color: #3d4a44;', down: 'background: #fbe4e4; color: #8a2a2a;' };
+    const V = {
+      main: {
+        line: 'On Starlink, the main link.', color: '#345000', dot: '#6f9500',
+        links: [['In use', 'use', '24 ms · 41 Mbps in use', 'Checked 40 s ago'], ['Ready', 'ready', '61 ms · standing by', 'Last used Fri 20 Nov, 02:10–02:44']],
+        note: 'If Starlink stops answering, the router moves to the backup by itself, and back when Starlink returns. Each switch shows on Home and in the', link: 'audit log →', href: 'AdminAudit.dc.html'
+      },
+      backup: {
+        line: "On the MTN 4G backup since 14:20. Starlink isn't answering.", color: '#6b3a00', dot: '#d98a00',
+        links: [['Down', 'down', 'No answer since 14:20 · 5 checks missed', 'Checked 40 s ago'], ['In use', 'useBackup', '61 ms · 9 Mbps in use', 'Since 14:20']],
+        note: 'Customers see "Slower than usual" on Home until Starlink is back. The switch is in the', link: 'audit log →', href: 'AdminAudit.dc.html'
+      },
+      down: {
+        line: 'No internet since 14:31. Starlink and the backup are both down.', color: '#8a2a2a', dot: '#c43d3d',
+        links: [['Down', 'down', 'No answer since 14:20', 'Checked 40 s ago'], ['Down', 'down', 'No 4G signal since 14:31', 'Checked 40 s ago']],
+        note: "Customers can't browse. Post an outage notice so they know, and give back the time they lose:", link: 'Outages →', href: 'AdminOutage.dc.html'
+      }
+    }[up];
+    const names = [['Starlink', 'Main link', 'ether1'], ['MTN 4G', 'Backup', 'ether2']];
+    const links = names.map(([name, role, port], i) => {
+      const [state, pk, detail, meta] = V.links[i];
+      return {
+        name, role, port, state, detail,
+        meta: s.upTested ? 'Tested just now' : meta,
+        pill: 'padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; ' + pills[pk],
+        box: 'padding: 14px 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 6px; ' + (pk === 'down' ? 'background: #fdf3f3; border: 1px solid #f0caca;' : pk === 'useBackup' ? 'background: #fffaf0; border: 1px solid #f3d7a8;' : 'background: #f8faf5; border: 1px solid #dfe5dc;')
+      };
+    });
+    return {
+      svcs, links,
+      upLine: V.line,
+      upLineStyle: 'margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: ' + V.color,
+      upDot: 'flex: none; width: 10px; height: 10px; border-radius: 50%; background: ' + V.dot,
+      upNote: V.note, upLink: V.link, upHref: V.href,
+      testUp: () => this.setState({ upTested: true })
+    };
   }
 }
 </script>

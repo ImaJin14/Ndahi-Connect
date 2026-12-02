@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invited by a friend? (new customers)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#003b2b}a:hover{color:#062a20}
+.rfBtn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 16px;border:0;border-radius:10px;background:#b9ee2e;color:#15210c;font:700 16px 'DM Sans',sans-serif;text-decoration:none;cursor:pointer}
+.rfBtn2{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:0 16px;border:1px solid #b8c7bd;border-radius:10px;background:#fffef9;color:#003b2b;font:700 15px 'DM Sans',sans-serif;text-decoration:none;cursor:pointer}
+.rfCheck{flex:0 0 auto;min-height:48px;padding:0 16px;border:1px solid #003b2b;border-radius:10px;background:#fffef9;color:#003b2b;font:700 15px 'DM Sans',sans-serif;cursor:pointer}
+.rfN{flex:0 0 26px;height:26px;border-radius:50%;background:#003b2b;color:#b9ee2e;display:grid;place-items:center;font-size:13px;font-weight:700}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 12px; border-bottom: 1px solid #dfe5dc">
+    <a href="PhoneHotspot.dc.html" aria-label="{{t.back}}" style="width: 44px; height: 44px; display: grid; place-items: center; text-decoration: none; font-size: 26px">‹</a>
+    <strong style="flex: 1; font-size: 17px">{{t.top}}</strong>
+  </div>
+  <main style="flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div>
+      <p style="margin: 0 0 6px; color: #4d6b00; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">{{t.eyebrow}}</p>
+      <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 28px; line-height: 1.15">{{t.title}}</h1>
+      <p style="margin: 8px 0 0; color: #3d4a44; font-size: 15px; line-height: 1.5">{{t.lead}}</p>
+    </div>
+    <div>
+      <label for="rfCode" style="display: block; margin: 0 0 6px; font-size: 13px; font-weight: 700">{{t.codeLabel}}</label>
+      <div style="display: flex; gap: 8px">
+        <input id="rfCode" value="{{code}}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-invalid="{{invalidAria}}" aria-describedby="rfHelp" style="{{inputStyle}}">
+        <button type="button" class="rfCheck" onClick="{{check}}">{{t.check}}</button>
+      </div>
+      <p id="rfHelp" style="margin: 6px 0 0; color: #5c6963; font-size: 12px">{{t.help}}</p>
+    </div>
+    <sc-if value="{{valid}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #f3f9e8; border: 2px solid #003b2b">
+        <span aria-hidden="true" style="flex: 0 0 26px; height: 26px; border-radius: 50%; background: #003b2b; color: #b9ee2e; display: grid; place-items: center; font-weight: 700">✓</span>
+        <span style="flex: 1; font-size: 14px; line-height: 1.45"><strong>{{t.validTitle}}</strong> {{t.validLine}}</span>
+        <button type="button" onClick="{{remove}}" style="min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: #003b2b; font: 700 13px 'DM Sans', sans-serif; text-decoration: underline; cursor: pointer">{{t.remove}}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{invalid}}" hint-placeholder-val="{{ false }}">
+      <p role="alert" style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #fbe4e4; color: #8a2a2a; font-size: 14px; line-height: 1.5"><strong>{{t.invalidTitle}}</strong> {{t.invalidLine}}</p>
+    </sc-if>
+    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45">
+      <li style="display: flex; gap: 12px"><span class="rfN">1</span><span>{{t.s1}}</span></li>
+      <li style="display: flex; gap: 12px"><span class="rfN">2</span><span>{{t.s2}}</span></li>
+      <li style="display: flex; gap: 12px"><span class="rfN">3</span><span>{{t.s3}}</span></li>
+    </ol>
+    <p style="margin: 0; color: #5c6963; font-size: 12px; line-height: 1.45">{{t.fine}}</p>
+  </main>
+  <div style="padding: 12px 16px 18px; background: #fffef9; border-top: 1px solid #dfe5dc; display: flex; flex-direction: column; gap: 10px">
+    <a class="rfBtn" href="PhoneBuyBundle.dc.html">{{primary}}</a>
+    <a class="rfBtn2" href="PhoneLogin.dc.html">{{t.haveAccount}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["enter","valid","invalid"],"default":"enter"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { st: props.state ?? 'enter' }; }
+  renderVals() {
+    // New customers from the Hotspot page ("I'm new — buy a bundle") pass here before
+    // Buy a bundle. A friend's link (/r/<code>, PhoneInvite) has the code already and skips it.
+    const st = this.state.st, fr = (this.props.lang ?? 'en') === 'fr';
+    const T = fr ? {
+      back: 'Retour', top: 'Nouveau sur NDAHI', eyebrow: 'Avant de choisir un forfait', title: 'Un ami vous a invité ?',
+      lead: 'Entrez son code : 100 points bonus pour vous après votre premier forfait (un forfait de 24 heures gratuit), 200 pour votre ami.',
+      codeLabel: 'Code de parrainage de votre ami', check: 'Vérifier', help: 'Comme votre ami l’a envoyé, par exemple AMINA-7K2.',
+      validTitle: 'Amina vous a invité.', validLine: 'Vos 100 points bonus arrivent dans Récompenses dès que votre premier paiement est confirmé.', remove: 'Retirer',
+      invalidTitle: 'Nous n’avons pas trouvé ce code.', invalidLine: 'Vérifiez-le avec votre ami, ou continuez sans code.',
+      s1: 'Choisissez un forfait et payez depuis votre propre numéro. Nous créons votre compte avec ce numéro.',
+      s2: 'Quand le paiement est confirmé, vos 100 points arrivent dans Récompenses.',
+      s3: 'Échangez vos points contre des forfaits quand vous voulez, dans Récompenses.',
+      fine: 'Seulement pour un numéro nouveau chez NDAHI, une fois par numéro. Les points ne s’échangent pas contre de l’argent.',
+      enter: 'Choisir un forfait', validBtn: 'Choisir mon premier forfait', invalidBtn: 'Continuer sans code', haveAccount: 'J’ai déjà un compte'
+    } : {
+      back: 'Back', top: 'New to NDAHI', eyebrow: 'Before you choose a bundle', title: 'Did a friend invite you?',
+      lead: 'Enter their code: 100 bonus points for you after your first bundle (a free 24-hour bundle), and 200 for your friend.',
+      codeLabel: "Your friend's referral code", check: 'Check', help: 'As your friend sent it, for example AMINA-7K2.',
+      validTitle: 'Amina invited you.', validLine: 'Your 100 bonus points land in Rewards as soon as your first payment is confirmed.', remove: 'Remove',
+      invalidTitle: "We couldn't find this code.", invalidLine: 'Check it with your friend, or continue without it.',
+      s1: 'Choose a bundle and pay from your own number. We set up your account with it.',
+      s2: 'When the payment is confirmed, your 100 points land in Rewards.',
+      s3: 'Swap points for bundles any time in Rewards.',
+      fine: 'Only for a number new to NDAHI, once per number. Points can’t be exchanged for cash.',
+      enter: 'Choose a bundle', validBtn: 'Choose my first bundle', invalidBtn: 'Continue without a code', haveAccount: 'I already have an account'
+    };
+    const base = 'flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 0 14px; border-radius: 10px; background: #ffffff; color: #10241c; font: 700 17px ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; ';
+    return {
+      t: T, valid: st === 'valid', invalid: st === 'invalid', invalidAria: st === 'invalid' ? 'true' : 'false',
+      code: st === 'valid' ? 'AMINA-7K2' : st === 'invalid' ? 'AMINA-7KZ' : '',
+      inputStyle: base + (st === 'invalid' ? 'border: 2px solid #a73535;' : st === 'valid' ? 'border: 2px solid #003b2b;' : 'border: 1px solid #b8c7bd;'),
+      primary: st === 'valid' ? T.validBtn : st === 'invalid' ? T.invalidBtn : T.enter,
+      check: () => this.setState({ st: 'valid' }), remove: () => this.setState({ st: 'enter' })
+    };
+  }
+}
+</script>
+</body>
+</html>
