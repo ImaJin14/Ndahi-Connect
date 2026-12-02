@@ -41,8 +41,66 @@ export function serviceCard(card) {
 ${testable ? `<button type="button" class="admin-service__test" data-test-service="${h(card.id)}">${h(L("adminTestConnection"))}</button>` : ""}</article>`;
 }
 
+// With the Internet panel on show, the uplink's card is the panel (canvas: AdminConnections, #119).
 export function serviceCards(x) {
-  return (x.serviceHealth || []).map(serviceCard).join("");
+  return (x.serviceHealth || []).filter((card) => !(card.id === "uplink" && x.internet?.links?.length)).map(serviceCard).join("");
+}
+
+// ---------- Internet (#119): the link in use, and each link ----------
+const ZONE = "Africa/Douala", locale = () => (currentLanguage() === "fr" ? "fr-FR" : "en-GB");
+const clock = (at) => new Date(at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ZONE });
+const dayKey = (at) => new Date(at).toLocaleDateString("en-CA", { timeZone: ZONE });
+const day = (at) => new Date(at).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", timeZone: ZONE }).replace(",", "").replace(/\bSept\b/, "Sep");
+// "14:20" today, "Fri 20 Nov, 14:20" on another day.
+export const linkTime = (at, now = Date.now()) => (dayKey(at) === dayKey(now) ? clock(at) : `${day(at)}, ${clock(at)}`);
+const mainOf = (internet) => internet.links.find((l) => l.role === "main") || internet.links[0];
+const usedOf = (internet) => internet.links.find((l) => l.state === "in_use") || null;
+// "Internet on Starlink", "Internet on the MTN 4G backup since 14:20", "No internet since 14:31" (Home and the panel's line).
+export function internetSummary(internet, now = Date.now()) {
+  if (!internet?.links?.length) return null;
+  const main = mainOf(internet), used = usedOf(internet), since = linkTime(internet.since, now);
+  if (internet.mode === "down" || !used) return { tone: "down", home: L("adminNetHomeDown", { time: since }), line: L(internet.links.length > 1 ? "adminNetLineDownBoth" : "adminNetLineDownOne", { time: since, main: main.name }),
+    attention: L("adminNetAttentionDown", { time: since }) };
+  if (internet.mode === "backup") return { tone: "backup", home: L("adminNetHomeBackup", { name: used.name, time: since }), line: L("adminNetLineBackup", { name: used.name, time: since, main: main.name }),
+    attention: L("adminNetAttentionBackup", { main: main.name, time: linkTime(main.downSince || internet.since, now), name: used.name }) };
+  return { tone: "main", home: L("adminNetHome", { name: used.name }), line: L(internet.links.length > 1 ? "adminNetLineMain" : "adminNetLineOnly", { name: used.name }), attention: "" };
+}
+function linkBox(link, internet, tested, now) {
+  const used = link.state === "in_use", n = numbers({ ms: link.pingMs, mbps: link.mbps });
+  const tone = link.state === "down" ? "down" : used ? (link.role === "main" ? "use" : "use-backup") : "ready";
+  const detail = link.state === "down" ? [L("adminNetNoAnswer", { time: linkTime(link.downSince || internet.since, now) }), link.missed > 1 && internet.mode !== "down" ? L("adminNetMissed", { count: link.missed }) : ""].filter(Boolean).join(" · ")
+    : used ? (link.mbps == null ? L("adminNetPing", n) : L("adminNetInUse", n)) : link.pingMs == null ? L("adminNetStanding") : L("adminNetReady", n);
+  const meta = tested ? L("adminHealthCheckedJustNow") : used && link.role !== "main" ? L("adminNetSince", { time: linkTime(internet.since, now) })
+    : link.state === "ready" && link.lastUsed ? L("adminNetLastUsed", { day: day(link.lastUsed.from), from: clock(link.lastUsed.from), to: clock(link.lastUsed.to) }) : checkedLine({ id: "uplink", checkedAt: link.checkedAt }, now);
+  return `<div class="admin-net__link admin-net__link--${tone}" data-link="${h(link.port)}"><div class="admin-net__head"><span><strong>${h(link.name)}</strong><span class="admin-net__role"> · ${h(L(link.role === "main" ? "adminNetMain" : "adminNetBackup"))} · ${h(link.port)}</span></span><span class="admin-service__pill admin-net__pill--${tone}">${h(L(link.state === "down" ? "adminNetStateDown" : used ? "adminNetStateInUse" : "adminNetStateReady"))}</span></div>
+<p class="admin-net__detail">${h(detail)}</p><p class="admin-net__meta">${h(meta)}</p></div>`;
+}
+export function internetPanel(internet, { tested = false, now = Date.now() } = {}) {
+  const summary = internetSummary(internet, now);
+  if (!summary) return "";
+  const many = internet.links.length > 1, main = mainOf(internet);
+  const [note, link, href] = summary.tone === "down" ? [L("adminNetNoteDown"), L("adminNetOutages"), "/dashboard#outages"]
+    : summary.tone === "backup" ? [L("adminNetNoteBackup", { main: main.name }), L("adminNetAudit"), "/dashboard#audit"] : [L(many ? "adminNetNoteMain" : "adminNetNoteOnly", { main: main.name }), L("adminNetAudit"), "/dashboard#audit"];
+  return `<section class="nd-panel admin-net" aria-labelledby="internetTitle"><div class="admin-net__top"><div><h2 class="admin-net__h" id="internetTitle">${h(L("adminNetTitle"))}</h2>
+<p class="admin-net__line admin-net__line--${summary.tone}" role="status"><span class="admin-net__dot" aria-hidden="true"></span>${h(summary.line)}</p></div>
+<button type="button" class="admin-net__test" data-test-links>${h(L(many ? "adminNetTestBoth" : "adminNetTestOne"))}</button></div>
+<div class="admin-net__links">${internet.links.map((each) => linkBox(each, internet, tested, now)).join("")}</div>
+<p class="admin-net__note">${h(note)} <a href="${href}">${h(link)} <span aria-hidden="true">→</span></a></p></section>`;
+}
+// "Test both links": the uplink check again, now; the panel shows what it found.
+export function mountInternetPanel(host, call, internet) {
+  if (!host) return;
+  const paint = (value, tested) => { host.innerHTML = internetPanel(value, { tested }); const button = host.querySelector("[data-test-links]"); if (button) button.onclick = () => void test(button, value); };
+  async function test(button, value) {
+    const label = button.textContent;
+    button.disabled = true; button.textContent = L("adminTestingConnection");
+    try {
+      const answer = await call("/api/admin/service-health/test", { method: "POST", body: JSON.stringify({ service: "uplink" }) });
+      paint(answer.internet || value, true);
+      host.querySelector("[data-test-links]")?.focus();
+    } catch (error) { button.disabled = false; button.textContent = label; const note = host.querySelector(".admin-net__note"); if (note) note.textContent = error.message; }
+  }
+  paint(internet, false);
 }
 
 // "Test connection": the one service again, now; its card shows the result.

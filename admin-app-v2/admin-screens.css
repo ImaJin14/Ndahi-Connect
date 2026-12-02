@@ -1489,3 +1489,38 @@ body[data-admin-view="router-backups"] main.nd-admin-shell__main { gap: var(--nd
 .admin-page-state { display: flex; align-items: center; gap: var(--nd-space-10); min-height: 96px; margin: 0; color: var(--nd-muted); font-size: var(--nd-fs-small); }
 .admin-page-state .nd-spinner { color: var(--nd-forest); }
 [data-page-error] .nd-state { align-items: flex-start; text-align: left; }
+
+/* ---------- Internet links (#119; canvas AdminConnections uplink, Admin uplink) ---------- */
+#internetPanel:empty { display: none; }
+.admin-net { display: flex; flex-direction: column; gap: 12px; padding: 18px 22px; line-height: normal; }
+.admin-net__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.admin-net__h { margin: 0; color: #10241c; font: 600 22px var(--nd-font-display); }
+.admin-net__line { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; font-weight: 700; }
+.admin-net__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.admin-net__line--main { color: #345000; } .admin-net__line--main .admin-net__dot { background: #6f9500; }
+.admin-net__line--backup { color: #6b3a00; } .admin-net__line--backup .admin-net__dot { background: #d98a00; }
+.admin-net__line--down { color: #8a2a2a; } .admin-net__line--down .admin-net__dot { background: #c43d3d; }
+.admin-dashboard .admin-net__test { min-height: 40px; padding: 0 14px; border: 1px solid #b8c7bd; border-radius: 8px; background: #fffef9; color: #003b2b; font: 700 13px var(--nd-font-body); cursor: pointer; }
+.admin-dashboard .admin-net__test:disabled { opacity: .6; cursor: wait; }
+.admin-net__links { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.admin-net__link { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid #dfe5dc; border-radius: 12px; background: #f8faf5; }
+.admin-net__link--down { border-color: #f0caca; background: #fdf3f3; }
+.admin-net__link--use-backup { border-color: #f3d7a8; background: #fffaf0; }
+.admin-net__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.admin-net__head strong { font-size: 16px; }
+.admin-net__role { color: #5c6963; font-size: 13px; }
+.admin-net__pill--use { background: #eaf6d5; color: #345000; }
+.admin-net__pill--use-backup { background: #fff4e0; color: #6b3a00; }
+.admin-net__pill--ready { background: #eef0ee; color: #3d4a44; }
+.admin-net__pill--down { background: #fbe4e4; color: #8a2a2a; }
+.admin-net__detail { margin: 0; color: #3d4a44; font-size: 14px; }
+.admin-net__meta { margin: 0; color: #5c6963; font-size: 13px; }
+.admin-net__note { margin: 0; color: #5c6963; font-size: 13px; line-height: 1.5; }
+.admin-net__note a { color: #003b2b; font-weight: 700; }
+.admin-netline { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.admin-netline[hidden] { display: none; }
+.admin-netline__dot { width: 9px; height: 9px; border-radius: 50%; }
+.admin-netline--main { color: #345000; } .admin-netline--main .admin-netline__dot { background: #6f9500; }
+.admin-netline--backup { color: #8a5a00; } .admin-netline--backup .admin-netline__dot { background: #d98a00; }
+.admin-netline--down { color: #8a2a2a; } .admin-netline--down .admin-netline__dot { background: #c43d3d; }
+body:not([data-admin-view="home"]) #homeNetLine { display: none; }

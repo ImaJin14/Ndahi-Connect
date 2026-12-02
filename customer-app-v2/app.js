@@ -309,7 +309,7 @@ async function load() {
   const lang = currentLanguage();
   // Redesign: network notices sit in the page head (the Home hero on phones).
   // During an outage (#259) the hero's network line names it instead.
-  $("#portalNotices").innerHTML = `${result.outage?.state === "down" ? outageLine(result.outage) : netBannerMarkup}${purchaseNotice}`;
+  $("#portalNotices").innerHTML = `${["down", "backup"].includes(result.outage?.state) ? outageLine(result.outage) : netBannerMarkup}${purchaseNotice}`;
   setOutage(result.outage);
   // The running Unlimited card sizes its section on desktop (#354; no :has(), the kit floor).
   const bundleCard = activeBundleContent(result.bundleStatus);

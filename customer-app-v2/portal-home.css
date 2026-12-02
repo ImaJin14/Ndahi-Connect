@@ -197,6 +197,8 @@ body[data-renew-moment] #bundlePurchaseActions { display: none; }
 .home-outage { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 18px; box-shadow: 0 16px 40px rgba(4, 42, 31, .12); }
 .home-outage--down { border: 1px solid #efc2c2; background: #fbe4e4; color: #6e1f1f; }
 .home-outage--restored { border: 1px solid #cfe6a8; background: #eaf6d5; color: #2b4200; }
+.home-outage--backup { border: 1px solid #f3d7a8; background: #fff4e0; color: #5c3a00; }
+.home-outage--backup .home-outage__icon { color: #8a5a00; }
 .home-outage__icon { display: grid; flex: 0 0 36px; place-items: center; height: 36px; border-radius: 50%; background: #ffffff; }
 .home-outage--down .home-outage__icon { color: #a73535; }
 .home-outage--restored .home-outage__icon { color: #345000; }
@@ -206,6 +208,7 @@ body[data-renew-moment] #bundlePurchaseActions { display: none; }
 .home-outage__text .home-outage__meta { margin-top: 8px; font-size: 12px; line-height: normal; opacity: .8; }
 .home-outage-line { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--nd-muted); font-size: 13px; }
 .home-outage-line__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff8a7a; }
+.home-outage-line--backup .home-outage-line__dot { background: #ffc46b; }
 @media (max-width: 767.98px) {
   body[data-current-tab="home"]:not([data-portal-sub]) .home-outage-line { color: var(--nd-on-forest-soft); }
 }

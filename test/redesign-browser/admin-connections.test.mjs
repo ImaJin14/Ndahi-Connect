@@ -76,9 +76,13 @@ test("Connections shows each service's check, tests it, and keeps router checks 
     // The Router backups card (#627) arrives with its own answer, after the Omada controller.
     await card("router-backups").waitFor();
     const cards = await page.locator(".admin-service").evaluateAll((els) => els.map((el) => [el.querySelector("strong").textContent, el.querySelector(".admin-service__pill").textContent, el.querySelector(".admin-service__detail").textContent, Boolean(el.querySelector("button"))]));
+    // The uplink's reading is the Internet panel (#119): this site's one link, named by its port.
+    await page.locator(".admin-net").waitFor();
+    assert.equal(await page.locator('.admin-service[data-service="uplink"]').count(), 0);
     if (lang === "en") {
+      assert.equal((await page.locator(".admin-net__line").innerText()).trim(), "On ether1.");
+      assert.match((await page.locator(".admin-net__link").innerText()).replace(/\s+/g, " "), /^ether1 · Main link · ether1 In use 24 ms · 18\.2 Mbps in use Checked /);
       assert.deepEqual(cards, [
-        ["Starlink uplink", "OK", "24 ms · 18.2 Mbps in use", true],
         ["MikroTik gateway", "OK", "RouterOS hotspot · 48 sessions", true],
         ["Omada controller", "Standalone", "Access points run standalone — no controller to check", false],
         ["Router backups", "No data", "Starts once the router is saved", false],
@@ -106,7 +110,7 @@ test("Connections shows each service's check, tests it, and keeps router checks 
       await page.getByRole("row").filter({ hasText: "short-id" }).waitFor();
       assert.equal(new URL(page.url()).hash, "#connections", "the view stays");
     } else {
-      assert.deepEqual(cards.map((c) => c.slice(0, 2)), [["Liaison Starlink", "OK"], ["Passerelle MikroTik", "OK"], ["Contrôleur Omada", "Autonome"], ["Sauvegardes du routeur", "Aucune donnée"], ["MTN MoMo", "Lent"], ["Orange Money", "OK"], ["E-mail", "OK"]]);
+      assert.deepEqual(cards.map((c) => c.slice(0, 2)), [["Passerelle MikroTik", "OK"], ["Contrôleur Omada", "Autonome"], ["Sauvegardes du routeur", "Aucune donnée"], ["MTN MoMo", "Lent"], ["Orange Money", "OK"], ["E-mail", "OK"]]);
       await page.screenshot({ path: `${screenshots}/connections-fr.png`, fullPage: true });
     }
     assert.deepEqual(await lowContrastText(page), [], `contrast ${width} ${lang}`);
