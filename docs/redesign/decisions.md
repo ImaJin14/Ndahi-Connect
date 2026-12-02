@@ -415,3 +415,11 @@ Owner, 2 Dec: "restricting all bundles not Home wisp would be great so only the 
 - **When Home WISP ends**, the router stays registered and its access stops (the expiry cut-off). The customer renews from home, away from NDAHI Wi-Fi if needed; away from it, the registered router lets them buy Home WISP only. Replacing the router after the end needs a renewal first.
 - **Screens:** PhoneHomeRouter gains "none" (what Home WISP is, its price from the catalogue, and Buy) and "ended" (registered router, Sharing stopped, Renew). The older NDAHI Home linking page is no longer offered.
 - **Buy a bundle** hides the Home WISP tab while Home router linking is off (`NDAHI_HOME_ENABLED`), since the server refuses it then.
+
+## Phone screens only, for now (owner, 2 Dec)
+
+Owner, 2 Dec: "switch off desktop mode, leaving only the mobile screens for now".
+
+- The customer app shows its phone screens at every width. On a computer it is one phone-width column (480 px), centred, with its tab bar and sheets inside it. The admin app is unchanged.
+- It is a switch on the customer site (`CUSTOMER_LAYOUT` on ndahi-customer): unset or `phone` in production; `responsive` brings the computer layouts back. Outside production (tests, previews) it stays responsive, so the computer screens keep their tests for when they return.
+- How: width conditions above a phone's width are rewritten in the served stylesheets and in `matchMedia` (`lib/phone-layout.mjs`, `shared-app/phone-only.js`), and `shared-app/phone-frame.css` draws the column. The computer boards (Desktop…) stay on the canvas for later.

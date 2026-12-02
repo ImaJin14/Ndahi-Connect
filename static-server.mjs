@@ -37,10 +37,14 @@ export function createStaticServer(
     // The same Secure rule the API applies to its session cookies.
     secureCookie = env.SESSION_COOKIE_SECURE ? env.SESSION_COOKIE_SECURE !== "false" : production,
     folder = folders[kind] || folders.customer,
+    // Phone screens only at every width (owner, 2 Dec; lib/phone-layout.mjs): the
+    // production default for the customer app. CUSTOMER_LAYOUT=responsive brings
+    // the computer layouts back.
+    phoneOnly = kind === "customer" && (env.CUSTOMER_LAYOUT || (production ? "phone" : "responsive")) === "phone",
     catalogs = new Map();
   const getAssets = (variant = "v1") => {
     const root = join(process.cwd(), variant === "v2" ? `${folder}-v2` : folder);
-    if (!catalogs.has(root)) catalogs.set(root, createAssetCatalog(root, { telemetry }).catch((error) => { catalogs.delete(root); throw error; }));
+    if (!catalogs.has(root)) catalogs.set(root, createAssetCatalog(root, { telemetry, phoneOnly }).catch((error) => { catalogs.delete(root); throw error; }));
     return catalogs.get(root);
   };
   const reportUrl = `${apiUrl.replace(/\/$/, "")}/api/csp-report`,
