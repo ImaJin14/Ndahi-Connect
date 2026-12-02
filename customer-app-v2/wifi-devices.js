@@ -1,12 +1,10 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
+import { dataAmount } from "./data-amount.js";
 
 // Row icon (canvas: PhoneDevices). Sized by attribute so pages without the kit styles stay tidy.
 export const deviceIcon = '<span class="portal-device__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M7 2h10v20H7ZM11 18h2"></path></svg></span>';
 
-const size = (bytes) => {
-  const b = Number(bytes) || 0;
-  return b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${Math.round(b / 1e6)} MB`;
-};
+const size = (bytes) => dataAmount(Number(bytes) || 0);
 
 // A Personal Unlimited bundle counts the devices holding a slot, online or not
 // (`slotsUsed`, #595), so this count matches Home, Internet and Admin; other

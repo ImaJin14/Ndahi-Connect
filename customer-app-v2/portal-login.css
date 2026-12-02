@@ -57,6 +57,8 @@ body[data-login-mode="voucher"] .pin-only { display: none !important; }
    "Reset your PIN" and "PIN changed". */
 .forgot-page .login-main { padding: 10px 22px 22px; }
 .forgot-page .recovery-panel { display: flex; flex-direction: column; }
+/* On a computer the column starts at the top, like the other signed-out pages (#598). */
+@media (min-width: 768px) { .forgot-page .recovery-panel { margin-top: 0; margin-bottom: auto; } }
 .forgot-page .portal-login__back { margin: 0 0 16px -12px; color: var(--nd-ink); }
 .forgot-page .forgot-step { display: flex; flex-direction: column; gap: 18px; }
 .forgot-page .forgot-step[hidden] { display: none; }

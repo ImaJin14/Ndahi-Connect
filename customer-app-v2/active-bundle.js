@@ -6,6 +6,8 @@
 // wording match v1, which the browser journeys check.
 import { escapeHtml as h } from '/shared/safe-html.js';
 import { formatDataBalance, formatExpiryCountdown, fuelStatusClass, dataWarning } from '/shared/data-usage.js';
+import { usageStrip, usageAmount } from './usage-view.js';
+import { dataAmount } from './data-amount.js';
 import { format } from '/shared/i18n.js';
 import { currentLanguage } from '/shared/ui/dom.js';
 
@@ -13,16 +15,12 @@ const L = (key, values) => format(key, values || {}, currentLanguage());
 // Preserve the established English hooks while formatting French values without
 // changing the underlying API evidence or byte units (decimal, like v1).
 // "1.8 GB", as the boards write small totals (#354, #355): trailing zeros dropped.
-export const compactBytes = (bytes) => fmt(bytes).replace(/([.,]\d*?)0+(?= )/, '$1').replace(/[.,](?= )/, '');
+export const compactBytes = (bytes) => fmt(bytes);
+// Home writes data the way every page does (data-amount.js, #597).
 export function fmt(bytes) {
-  if (currentLanguage() !== 'fr') return formatDataBalance(bytes);
-  if (bytes === null) return L('homeDataUnlimited');
-  if (!Number.isFinite(bytes)) return L('homeValueUnavailable');
-  const value = Math.max(0, bytes);
-  if (value > 0 && value < 1000) return L('homeDataTiny');
-  const gb = value >= 1e9;
-  const amount = (value / (gb ? 1e9 : 1e6)).toLocaleString('fr', { maximumFractionDigits: gb ? 2 : 3 });
-  return L(gb ? 'homeDataGb' : 'homeDataMb', { amount });
+  if (bytes === null) return currentLanguage() === 'fr' ? L('homeDataUnlimited') : formatDataBalance(null);
+  if (!Number.isFinite(bytes)) return currentLanguage() === 'fr' ? L('homeValueUnavailable') : formatDataBalance(bytes);
+  return dataAmount(bytes);
 }
 export function homeExpiryCountdown(expiresAt, now = Date.now()) {
   if (currentLanguage() !== 'fr') return formatExpiryCountdown(expiresAt, now);
@@ -186,13 +184,15 @@ function unlimitedRunning(snapshot, { now, unavailable, paused, down, restored =
   // From 768px (Main, #354): "Active bundle" over the plan's name, the end date
   // beside the time left, and three tiles: slots used, used this week (recorded
   // daily, owner 27 Nov) and the day validity ends.
-  const week = Number.isFinite(v.usedThisWeek) ? compactBytes(v.usedThisWeek) : L('homeValueUnavailable');
+  // The same formatter as the usage screens (#622).
+  const week = Number.isFinite(v.usedThisWeek) ? usageAmount(v.usedThisWeek) : L('homeValueUnavailable');
   const tiles = [v.slots ? [L('homeUnlSlotsShort', { used: v.slots.used, total: v.slots.total }), L('homeUnlSlotsUsed')] : null, [week, L('homeUnlWeek')],
     [Number.isFinite(ends) ? dateOf(ends) : L('homeValueUnavailable'), L('homeUnlValidityEnds')]].filter(Boolean);
   return `<div class="home-unl"><div class="home-card__top home-unl__top"><div class="home-unl__name"><p class="home-unl__kicker nd-narrow-only">${h([v.plan?.name || '', down || restored ? '' : length].filter(Boolean).join(' · '))}</p><p class="home-unl__eyebrow nd-wide-only">${h(L('activeBundle'))}</p><h2 class="home-unl__plan nd-wide-only">${h(v.plan?.name || '')}</h2></div><p class="nd-pill${tone ? ' nd-pill--' + tone : ''} home-unl__pill${down ? ' home-unl__pill--off' : ''}" data-bundle-status role="status">${h(pill)}</p></div>
     <div class="home-unl__row"><p class="home-unl__figure"><span data-time-left>${h(left)}</span> <span class="home-unl__unit">${h(L('homeUnlLeft'))}</span></p><p class="home-unl__ends nd-wide-only">${h(endsLine)}</p></div>
     <progress class="home-unl__meter" max="100" value="${gone.toFixed(1)}" aria-hidden="true"></progress>
     <div class="home-unl__legend nd-narrow-only"><span>${h(down ? L('homeUnlEndsInLost', { left: coarseLeft(ends - now) }) : restored ? L('homeUnlEndsIn', { left: unlimitedLeft(ends - now) }) : endsLine)}</span>${v.slots ? `<span data-device-slots-used>${h(L('homeUnlSlots', { used: v.slots.used, total: v.slots.total }))}</span>` : ''}</div>
+    ${down ? '' : usageStrip(v)}
     <div class="home-unl__tiles nd-wide-only">${tiles.map(([value, label]) => `<div class="home-unl__tile"><p>${h(value)}</p><p>${h(label)}</p></div>`).join('')}</div>
     <p id="dataBalanceMessage" class="nd-meta home-card__message" role="status">${h(fresh ? L(fresh) : '')}</p>${provisioning}</div>`;
 }

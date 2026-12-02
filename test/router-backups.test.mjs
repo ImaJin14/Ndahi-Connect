@@ -187,6 +187,22 @@ test("owners and operators list backups; only the owner downloads one or asks fo
   const now = await call("owner", "POST", "/api/admin/router-backups");
   assert.equal(now.status, 202);
   assert.equal((await store.snapshot()).routerCommands.find((c) => c.id === "router:export_config:global").status, "queued");
+
+  // What the Admin page needs beside the copies (#627): the saved router, a
+  // backup asked for, how many are kept, and the last export that failed.
+  const waiting = JSON.parse((await call("operator", "GET", "/api/admin/router-backups")).text);
+  assert.equal(waiting.router, true);
+  assert.equal(waiting.kept, BACKUPS_KEPT);
+  assert.ok(Date.parse(waiting.pending.at) > 0);
+  assert.equal(waiting.lastFailure, null);
+  await store.transaction((s) => { Object.assign(s.routerCommands.find((c) => c.id === "router:export_config:global"), { status: "retry", attempts: 1, lastAttemptAt: "2030-01-06T03:04:00.000Z", lastError: "The router could not export all of its configuration. Check the router and retry." }); });
+  const failed = JSON.parse((await call("owner", "GET", "/api/admin/router-backups")).text);
+  assert.equal(failed.pending, null);
+  assert.deepEqual(failed.lastFailure, { at: "2030-01-06T03:04:00.000Z", reason: "The router could not export all of its configuration. Check the router and retry.", retrying: true });
+  assert.equal(failed.backups.length, 1, "the earlier copy is still listed");
+  // A copy taken after the failure ends it.
+  await saveRouterBackup({ store, env, text: exportText, now: () => new Date("2030-01-06T04:00:00Z") });
+  assert.equal(JSON.parse((await call("owner", "GET", "/api/admin/router-backups")).text).lastFailure, null);
 });
 
 const url = process.env.TEST_DATABASE_URL;

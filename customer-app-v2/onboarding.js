@@ -21,7 +21,7 @@ import { didntGoThroughButton, hidePaymentFailed, maskedNumber, paymentFailedOpe
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { unlimitedCatalogue, deskCatalogue, deskChoiceCard, deskNetworks, deskCost, deskNotice, deskHeader, setDeskNetwork, xaf } from "./buy-desktop.js";
-import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
+import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneFriendCode, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
   phoneReviewSummary, phoneStepLabel, phoneWait, planForDevices, planForDuration } from "./buy-phone.js";
 
 mountThemeToggle();
@@ -45,6 +45,7 @@ const api = window.NDAHI_CONFIG.apiUrl,
   pageParams = new URLSearchParams(location.search),
   accountAction = pageParams.get("action"),
   upgradePurchase = pageParams.get("upgrade") === "1";
+let friendInvite = null;
 let selected, checkoutTrigger, csrfToken = "", account, plans = [], cataloguePlans = [],
   paymentProvider, renewal, paymentInProgress, activeRequestKey, polling = false, creatingPayment = false,
   purchaseAccess = { allowed: false }, accessReady = false, checkingAccess = null, coverageError = false;
@@ -327,6 +328,19 @@ async function initialize() {
     $("#emailLabel").textContent = "Payment contact email";
     $("#emailHint").textContent = "Flutterwave requires an email for this payment. Confirm an address in Account to enable email notifications.";
   }
+  // A friend's code saved on this device (their link, or the referral step, #633):
+  // its row on Review and pay. A code that is no longer valid is dropped quietly.
+  void (async () => {
+    let code = "";
+    try { code = localStorage.getItem("ndahi-referral") || ""; } catch {}
+    if (!code) return;
+    try {
+      const { response, body } = await requestJson(`${api}/api/referrals/${encodeURIComponent(code)}`, { cache: "no-store" });
+      if (!response.ok) return;
+      if (body?.valid) { friendInvite = body; if ($("#phoneCostHost")) renderPhoneCost(); }
+      else try { localStorage.removeItem("ndahi-referral"); } catch {}
+    } catch { /* The code still goes with the checkout; the server decides. */ }
+  })();
   try {
     account = await call("/api/account/dashboard");
     subscriptionAccess = account.subscriptionPurchaseAccess || { allowed: !account.activeBundle && account.customer.status !== "suspended" && !account.customer.suspended };
@@ -584,7 +598,10 @@ function renderCheckoutReview() {
   }
   $("#checkoutSummary").innerHTML = phoneMode() ? phoneReviewSummary(selected) : deskMode() ? deskChoiceCard(selected) : (accountAction === "switch" && account.currentPlan?.plan ? comparison(selected) : "") + costSection();
   $("#checkoutPolicy").textContent = policy(selected) + " There is no automatic renewal. Closing this page does not cancel a submitted payment. Refund requests require support review; no automatic prorated refund applies.";
-  $("#acknowledgementText").textContent = "I understand that the new package starts when payment is confirmed, provided no other bundle is active.";
+  // An Unlimited bundle starts at its first connection, not at payment (#597).
+  $("#acknowledgementText").textContent = ["personal_unlimited", "home_wisp_unlimited"].includes(selected.accessType)
+    ? "I understand that the new bundle starts when I first connect, provided no other bundle is active."
+    : "I understand that the new package starts when payment is confirmed, provided no other bundle is active.";
   $("#purchase").elements.acknowledge.checked = false;
   $("#requestPayment").textContent = purchaseAccess.allowed ? payLabel() : "Connect to NDAHI Wi-Fi";
   $("#requestPayment").disabled = !purchaseAccess.allowed || !subscriptionAccess.allowed;
@@ -604,7 +621,7 @@ function renderDesk() {
   if (!$("#deskBack")) $("#packagesTitle").insertAdjacentHTML("beforebegin", `<a id="deskBack" class="buy-desk__back" href="/dashboard#internet">${h(L("deskBuyBack"))}</a>`);
   $("#packagesTitle").textContent = L("deskBuyTitle");
   $("#packagesDescription").textContent = L("deskBuySub");
-  if (!selected || !plans.some((plan) => plan.id === selected.id)) selected = plans.find((plan) => plan.id === pageParams.get("plan")) || plans[0];
+  if (!selected || !plans.some((plan) => plan.id === selected.id)) selected = plans.find((plan) => plan.id === pageParams.get("plan")) || defaultPhonePlan(plans);
   const disabled = !accessReady || !purchaseAccess.allowed || !subscriptionAccess.allowed || Boolean(paymentInProgress) || creatingPayment;
   $("#plans").innerHTML = deskCatalogue(plans, selected?.id, disabled);
   $("#plans").setAttribute("aria-busy", "false");
@@ -796,7 +813,7 @@ function renderPhoneCost() {
   maskDeskPayer();
   const network = chosenNetwork(), quote = quoteFor(selected, network);
   document.querySelectorAll("#phoneNetworks [data-phone-network]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.phoneNetwork === network)));
-  $("#phoneCostHost").innerHTML = phoneCost(selected, quote);
+  $("#phoneCostHost").innerHTML = phoneFriendCode(account ? null : friendInvite) + phoneCost(selected, quote);
   const note = $("#balanceNote");
   note.querySelector("span").innerHTML = phoneNotice(selected, network, quote);
   note.hidden = false;
@@ -823,6 +840,9 @@ async function phonePaid(paid) {
   phonePaidId = payment.id;
   const plan = cataloguePlans.find((item) => item.id === payment.planId) || payment.plan || selected;
   mountPhoneStage("activating", phoneActivating(payment));
+  // The friend's code has had its one use; what became of it is told on "You're online" (#633).
+  try { localStorage.removeItem("ndahi-referral"); } catch {}
+  if (paid.referral && paid.referral.status !== "none") sessionStore.set("ndahi-referral-outcome", JSON.stringify(paid.referral));
   if (!account) {
     const saved = savedCheckout(), requestKey = payment.requestKey || saved?.requestKey;
     let setup;
@@ -834,7 +854,7 @@ async function phonePaid(paid) {
     return;
   }
   clearRequestKey();
-  if (isHomePlan(plan)) return mountPhoneStage("done", phoneDone(plan));
+  if (isHomePlan(plan)) return mountPhoneStage("done", phoneDone(plan, { referral: paid.referral }));
   const hint = wifiHint();
   const returningToScan = fromScan && savedVoucherScan();
   if (!hint || returningToScan) {
@@ -844,7 +864,7 @@ async function phonePaid(paid) {
   }
   try {
     const connected = await phoneConnect(hint);
-    if (connected) mountPhoneStage("done", phoneDone(plan, connected));
+    if (connected) mountPhoneStage("done", phoneDone(plan, { ...connected, referral: paid.referral }));
   } catch (error) {
     showError($("#message"), error, { actions: [{ label: L("phoneBuyOpenVoucher"), run: () => location.assign(withWifiHint(afterPaid(payment.id))) }] });
   }

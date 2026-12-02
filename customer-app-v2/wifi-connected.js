@@ -1,3 +1,4 @@
+import { referralOutcomeLine } from "./buy-phone.js";
 import { routerLoginUrl } from "./wifi-completion.js";
 import { customerDestination } from "./customer-destination.js";
 import { fetchConnectivity } from "./connectivity.js";
@@ -31,6 +32,13 @@ if (next) void (async () => {
         document.getElementById("onlineTip").textContent = L("onlineTip");
         const home = document.getElementById("onlineHome");
         home.textContent = L("onlineHome"); home.href = next;
+        // What became of a friend's code on the payment just made (#633), shown once.
+        try {
+          const referral = JSON.parse(sessionStorage.getItem("ndahi-referral-outcome") || "null");
+          sessionStorage.removeItem("ndahi-referral-outcome");
+          const line = referralOutcomeLine(referral);
+          if (line && !document.querySelector(".buy-phone__referral")) document.getElementById("onlineTip").insertAdjacentHTML("beforebegin", line);
+        } catch (_) { /* The points still show in Rewards. */ }
         document.getElementById("wifiFallback").hidden = true;
         document.getElementById("wifiOnline").hidden = false;
         document.body.setAttribute("data-wifi-online", "");

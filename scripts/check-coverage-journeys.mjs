@@ -99,10 +99,10 @@ try {
       const landing = page.locator("#hotspotLanding");
       await landing.waitFor();
       assert.deepEqual(await landing.locator("[data-hotspot-link]").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-        ["/login", "/voucher-entry.html", "/pair", "/onboarding.html"], "I have an account, I have a code, another phone's bundle, I'm new");
+        ["/login", "/voucher-entry.html", "/pair", "/referral.html"], "I have an account, I have a code, another phone's bundle, I'm new");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.screenshot({ path: `${screenshots}/start-page-returning-guest.png`, fullPage: true });
-      await landing.locator('[data-hotspot-link="/onboarding.html"]').click();
+      await landing.locator('[data-hotspot-link="/referral.html"]').click();
     }
     await page.waitForURL(portal + "/onboarding.html");
     await page.locator('[data-plan="weekly"]').waitFor();
