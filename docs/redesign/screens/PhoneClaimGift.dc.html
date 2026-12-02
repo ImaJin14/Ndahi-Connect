@@ -81,41 +81,42 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div style="width: 84px; height: 84px; border-radius: 50%; background: #eaf6d5; display: grid; place-items: center"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#345000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2ZM12 22V7M12 7S10.5 2 7.5 3.5 9 7 12 7ZM12 7s1.5-5 4.5-3.5S15 7 12 7Z"></path></svg></div>
       <h1 class="h1">It's yours, Mama Ngum</h1>
       <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">[PLAN 2] is saved in your account. Start it now on this phone, or keep it for later — it waits until 13 Feb 2027.</p>
+      <sc-if value="{{notOnWifi}}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="align-self: stretch; padding: 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left"><strong style="display: block">Join NDAHI Wi-Fi first.</strong>Open Wi-Fi settings and join NDAHI, then start it. <a href="PhoneHotspot.dc.html" style="display: inline-block; margin-top: 6px; font-weight: 700; color: #6b3a00">Open Wi-Fi sign-in ›</a></div>
+      </sc-if>
+      <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="align-self: stretch; padding: 14px; border-radius: 12px; background: #eef3e9; color: #10241c; font-size: 14px; line-height: 1.45; text-align: left"><strong style="display: block">Your current bundle is still active.</strong>This gift is saved; start it after the current bundle ends.</div>
+      </sc-if>
     </main>
     <div class="foot">
-      <button type="button" class="btn" onClick="{{toOnline}}">Start now and connect</button>
-      <a class="btn2" href="PhoneHome.dc.html">Keep it for later</a>
+      <sc-if value="{{canStart}}" hint-placeholder-val="{{ true }}"><a class="btn" href="PhoneWifiConnected.dc.html">Start now and connect</a></sc-if>
+      <a class="btn2" href="PhoneHome.dc.html">{{laterLabel}}</a>
     </div>
   </sc-if>
 
-  <sc-if value="{{isOnline}}" hint-placeholder-val="{{ false }}">
-    <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
-      <div style="width: 84px; height: 84px; border-radius: 50%; background: #eaf6d5; display: grid; place-items: center"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#345000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></div>
-      <h1 class="h1">You're online</h1>
-      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">[PLAN 2] started on this phone. It ends 20 Nov.</p>
-      <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #eef3e9; color: #3d4a44; font-size: 14px; text-align: left; align-self: stretch">Next time, just sign in with your number and PIN. You can add a passkey in Account to sign in with your fingerprint.</p>
-    </main>
-    <div class="foot"><a class="btn" href="PhoneHome.dc.html">Go to my home</a></div>
-  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"from":{"editor":"enum","options":["ndahi","friend"],"default":"friend"},"code":{"editor":"enum","options":["matches","wrongNumber"],"default":"matches"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"from":{"editor":"enum","options":["ndahi","friend"],"default":"friend"},"code":{"editor":"enum","options":["matches","wrongNumber"],"default":"matches"},"step":{"editor":"enum","options":["code","setup","start"],"default":"code"},"start":{"editor":"enum","options":["ok","notOnWifi","bundleRunning"],"default":"ok"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { step: 'code', tried: false }; }
+  constructor(props) { super(props); this.state = { step: props.step ?? 'code', tried: false }; }
   renderVals() {
     const s = this.state;
     const ok = (this.props.code ?? 'matches') === 'matches';
     const friend = (this.props.from ?? 'friend') === 'friend';
+    const st = this.props.start ?? 'ok';
     const go = (step) => () => this.setState({ step });
     return {
-      isCode: s.step === 'code', isSetup: s.step === 'setup', isStart: s.step === 'start', isOnline: s.step === 'online',
-      stepLabel: { code: 'Step 1 of 3', setup: 'Step 2 of 3', start: 'Step 3 of 3', online: 'Done' }[s.step],
+      isCode: s.step === 'code', isSetup: s.step === 'setup', isStart: s.step === 'start',
+      stepLabel: { code: 'Step 1 of 3', setup: 'Step 2 of 3', start: 'Step 3 of 3' }[s.step],
+      // Start now hands over to the Wi-Fi sign-in step (PhoneWifiConnected), which says when the phone is online.
+      notOnWifi: st === 'notOnWifi', running: st === 'bundleRunning', canStart: st !== 'bundleRunning',
+      laterLabel: st === 'bundleRunning' ? 'Go to my home' : 'Keep it for later',
       codeValue: friend ? 'T6QA-8PLM' : 'M3VX-7KQD',
       showMismatch: s.tried && !ok,
       check: () => ok ? this.setState({ step: 'setup' }) : this.setState({ tried: true }),
       fromLine: friend ? 'A gift from Amina N.' : 'A gift from NDAHI',
       hasNote: friend,
-      toStart: go('start'), toOnline: go('online')
+      toStart: go('start')
     };
   }
 }

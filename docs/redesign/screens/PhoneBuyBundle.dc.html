@@ -150,10 +150,10 @@ a{color:#003b2b}a:hover{color:#062a20}
   <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
       <div style="width: 84px; height: 84px; border-radius: 50%; background: #eaf6d5; display: grid; place-items: center"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#345000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></div>
-      <h1 class="h1">{{t.online}}</h1>
-      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55"><strong>{{planName}}</strong> {{t.onlineLine}}</p>
+      <h1 class="h1">{{doneTitle}}</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55"><strong>{{planName}}</strong> {{doneLine}}</p>
       <div style="align-self: stretch; padding: 14px; border-radius: 12px; background: #003b2b; color: #ffffff; text-align: left">
-        <p style="margin: 0; color: #b9ee2e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">{{t.activeBundle}}</p>
+        <p style="margin: 0; color: #b9ee2e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">{{doneBadge}}</p>
         <p style="margin: 6px 0 0; font-size: 17px; font-weight: 700">{{planDetail}}</p>
       </div>
       <sc-if value="{{refPaid}}" hint-placeholder-val="{{ false }}">
@@ -189,7 +189,8 @@ class Component extends DCLogic {
       payNow: 'Payer maintenant', approve: 'Validez sur votre téléphone', w1: "Ouvrez la demande de paiement sur votre téléphone", w3: "Revenez ici — inutile d'actualiser",
       check: "Vérifier l'état", problem: 'Le paiement n’a pas abouti ?', paidTitle: 'Paiement reçu', progress: 'Progression', payConfirmed: 'Paiement confirmé',
       activating: 'Activation de votre Wi-Fi…', activatingLine: 'Cela prend souvent quelques secondes. Ne payez pas à nouveau.', refLabel: 'Référence :', keepOpen: 'Voir le reçu du paiement',
-      online: 'Vous êtes en ligne', onlineLine: 'est actif sur cet appareil. Votre reçu est dans Activité.', activeBundle: 'Forfait actif', goHome: "Aller à l'accueil", viewReceipt: 'Voir le reçu', register: 'Enregistrer mon routeur',
+      online: 'Vous êtes en ligne', onlineLine: 'est actif sur cet appareil. Votre reçu est dans Activité.', activeBundle: 'Forfait actif', goHome: "Aller à l'accueil", viewReceipt: 'Voir le reçu', register: 'Gérer mon routeur de la maison',
+      paidTitle: 'Paiement reçu', savedLine: 'est enregistré dans votre compte. Ouvrez Routeur de la maison pour terminer ou vérifier sa connexion. Votre reçu est dans Activité.', savedBundle: 'Forfait enregistré',
       returning: 'Déjà client ?', returningHint: 'Connectez-vous avec votre numéro enregistré.', signIn: 'Se connecter', haveAccount: 'Déjà client ? Se connecter',
       friendCode: 'Code de votre ami', friendPts: '+100 points après le paiement',
       friendPaid: 'Vos 100 points bonus sont dans Récompenses, grâce à l’invitation d’Amina. Amina reçoit 200 points.',
@@ -203,7 +204,8 @@ class Component extends DCLogic {
       payNow: 'Pay Now', approve: 'Approve on your phone', w1: 'Open the payment prompt on your phone', w3: 'Come back here — no need to refresh',
       check: 'Check status', problem: "Payment didn't go through?", paidTitle: 'Payment received', progress: 'Progress', payConfirmed: 'Payment confirmed',
       activating: 'Activating your Wi-Fi…', activatingLine: 'This usually takes a few seconds. Please don’t pay again.', refLabel: 'Reference:', keepOpen: 'View payment receipt',
-      online: "You're online", onlineLine: 'is active on this device. Your receipt is in Activity.', activeBundle: 'Active bundle', goHome: 'Go to my home', viewReceipt: 'View receipt', register: 'Register my home router',
+      online: "You're online", onlineLine: 'is active on this device. Your receipt is in Activity.', activeBundle: 'Active bundle', goHome: 'Go to my home', viewReceipt: 'View receipt', register: 'Manage my home router',
+      paidTitle: 'Payment received', savedLine: 'is saved in your account. Open Home router to finish or check its connection. Your receipt is in Activity.', savedBundle: 'Saved bundle',
       returning: 'Already a customer?', returningHint: 'Sign in to use your saved number.', signIn: 'Sign in', haveAccount: 'Have an account? Sign in',
       friendCode: "Friend's code", friendPts: '+100 points after you pay',
       friendPaid: 'Your 100 bonus points are in Rewards, thanks to Amina’s invite. Amina gets 200.',
@@ -257,6 +259,8 @@ class Component extends DCLogic {
       refOn: (this.props.referral ?? 'none') !== 'none', refPaid: (this.props.referral ?? 'none') === 'applied', refRefused: (this.props.referral ?? 'none') === 'refused', numberValue: signedOut ? '' : '6•• •• 12 45',
       isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
       stepLabel: labels[s.step], kinds, durations, devices, perks, methods, isPersonal: s.kind === 'personal', isWispPlan: wisp,
+      // Home WISP starts when its router first connects, so paying doesn't put this phone online.
+      doneTitle: wisp ? T.paidTitle : T.online, doneLine: wisp ? T.savedLine : T.onlineLine, doneBadge: wisp ? T.savedBundle : T.activeBundle,
       planName: plan.name, planDetail: plan.detail, planPrice: priceText,
       feeKnown, feeUnknown: !feeKnown, feeText, totalText,
       notice1: notice[0], noticeAmount: notice[1], notice2: notice[2],
