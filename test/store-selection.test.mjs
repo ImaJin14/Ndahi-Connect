@@ -130,6 +130,33 @@ const fixtures = {
     { id: "vou-alert-empty", usageAlerts: {}, customerId: "c" },
     { id: "vou-issue", networkReconciliation: { checkedAt: "2030-01-01T00:00:00Z", issue: "missing_on_router" }, customerId: "c" },
     { id: "vou-issue-resolved", networkReconciliation: { checkedAt: "2030-01-01T00:00:00Z", issue: null }, customerId: "c" },
+    // Bundles housekeeping could change at 2030-06-01 (#682), and beside each one that it could not.
+    { id: "due-paused", status: "paused", pausedFor: { voucherId: "x", remainingMs: 1 } },
+    { id: "due-ended", status: "active", expiresAt: "2030-05-31T23:59:59.000Z", quotaBytes: null },
+    { id: "due-ends-now", status: "active", expiresAt: "2030-06-01T00:00:00.000Z", quotaBytes: null },
+    { id: "run-ends-later", status: "active", expiresAt: "2030-06-01T00:00:00.001Z", quotaBytes: null },
+    { id: "run-ends-next-year", status: "active", expiresAt: "2031-01-01T00:00:00.000Z", quotaBytes: null, usedBytes: 9e12 },
+    { id: "due-no-end", status: "active", quotaBytes: null },
+    { id: "due-end-null", status: "active", expiresAt: null, quotaBytes: null },
+    { id: "due-end-odd", status: "active", expiresAt: "1 June 2031", quotaBytes: null },
+    { id: "due-end-number", status: "active", expiresAt: 1906502400000, quotaBytes: null },
+    { id: "due-quota", status: "active", expiresAt: "2031-01-01T00:00:00.000Z", quotaBytes: 5e9, usedBytes: 5e9 },
+    { id: "run-quota-left", status: "active", expiresAt: "2031-01-01T00:00:00.000Z", quotaBytes: 5e9, usedBytes: 4999999999 },
+    { id: "due-quota-odd", status: "active", expiresAt: "2031-01-01T00:00:00.000Z", quotaBytes: 5e9, usedBytes: "6000000000" },
+    { id: "run-quota-missing", status: "active", expiresAt: "2031-01-01T00:00:00.000Z", usedBytes: 9e12 },
+    { id: "due-bonus", status: "available", promotion: { rule: "customer_start", startBy: "2030-01-01T00:00:00.000Z" } },
+    { id: "run-bonus", status: "available", promotion: { rule: "customer_start", startBy: "2030-12-01T00:00:00.000Z" } },
+    { id: "due-bonus-no-date", status: "available", promotion: { rule: "customer_start" } },
+    { id: "run-other-promotion", status: "available", promotion: { rule: "at_collection", startBy: "2030-01-01T00:00:00.000Z" } },
+    { id: "due-use-by", status: "available", useBy: "2030-05-01T00:00:00.000Z" },
+    { id: "run-use-by", status: "available", useBy: "2030-07-01T00:00:00.000Z" },
+    { id: "run-no-use-by", status: "available" },
+    { id: "run-use-by-blank", status: "available", useBy: "" },
+    { id: "due-reward", status: "available", reward: { startBy: "2030-05-01T00:00:00.000Z" } },
+    { id: "run-reward", status: "available", reward: { startBy: "2030-07-01T00:00:00.000Z" } },
+    { id: "due-reward-no-date", status: "available", reward: {} },
+    { id: "run-expired", status: "expired", expiresAt: "2030-01-01T00:00:00.000Z", quotaBytes: 1, usedBytes: 2 },
+    { id: "run-exhausted", status: "exhausted", expiresAt: "2030-01-01T00:00:00.000Z" },
   ],
   // Values a refund or a replay count could hold: only JavaScript's truthy ones count.
   routerCommands: [{ id: "cmd-dead", status: "dead_letter" }, { id: "cmd-resolved", status: "resolved" }, { id: "cmd-replayed", status: "queued", replays: 2 },
@@ -139,15 +166,19 @@ const fixtures = {
     { id: "sec-none" }, { id: "sec-sending", status: "sending" }],
 };
 const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers",
-  reconciliationIssue: "vouchers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands",
+  reconciliationIssue: "vouchers", bundleDue: "vouchers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands",
   customerEmailConfirmed: "customers" };
+
+// The time a filter that takes one is asked about.
+const filterAt = { bundleDue: "2030-06-01T00:00:00.000Z" };
+const named = (name) => ({ $match: name, ...(filterAt[name] ? { at: filterAt[name] } : {}) });
 
 test("every named filter has fixtures and the in-memory store follows its test", async () => {
   assert.deepEqual(Object.keys(filterCollections).sort(), Object.keys(predicates).sort());
   const store = await memory(structuredClone(fixtures));
   for (const [name, key] of Object.entries(filterCollections)) {
-    const s = await store.read([{ rows: { [key]: { $match: name } } }]);
-    const expected = fixtures[key].filter((row) => predicates[name].test(row, fixtures)).map((row) => row.id);
+    const s = await store.read([{ rows: { [key]: named(name) } }]);
+    const expected = fixtures[key].filter((row) => predicates[name].test(row, fixtures, filterAt[name])).map((row) => row.id);
     assert.deepEqual(s[key].map((row) => row.id), expected, name);
     assert.ok(expected.length > 0 && expected.length < fixtures[key].length, `${name} needs rows on both sides`);
   }
@@ -176,10 +207,10 @@ test("on PostgreSQL every named filter selects exactly what its test accepts", {
       s.securityAlerts = structuredClone(fixtures.securityAlerts);
     });
     for (const [name, key] of Object.entries(filterCollections)) {
-      const s = await store.read([{ rows: { [key]: { $match: name } } }]);
+      const s = await store.read([{ rows: { [key]: named(name) } }]);
       const whole = await store.snapshot(), all = whole[key];
-      assert.deepEqual(s[key].map((row) => row.id).sort(), all.filter((row) => predicates[name].test(row, whole)).map((row) => row.id).sort(), name);
-      assert.deepEqual(s[key].map((row) => row.id).sort(), fixtures[key].filter((row) => predicates[name].test(row, fixtures)).map((row) => row.id).sort(), `${name}, as in memory`);
+      assert.deepEqual(s[key].map((row) => row.id).sort(), all.filter((row) => predicates[name].test(row, whole, filterAt[name])).map((row) => row.id).sort(), name);
+      assert.deepEqual(s[key].map((row) => row.id).sort(), fixtures[key].filter((row) => predicates[name].test(row, fixtures, filterAt[name])).map((row) => row.id).sort(), `${name}, as in memory`);
     }
     // Unloaded collections read as blank on PostgreSQL (the in-memory store throws instead).
     const partial = await store.read([{ rows: { securityAlerts: { $match: "securityAlertOpen" } } }]);
