@@ -6,6 +6,8 @@ import { createStaticServer } from "../static-server.mjs";
 import { MockPaymentAdapter } from "../lib/payments.mjs";
 // v1 lists payments in a table; v2 Activity rows are details elements (canvas rows).
 const paymentRows = uiV2 ? "#billing [data-payment-row]" : "#billing tbody tr";
+// The new design opens a payment's receipt from its row (#652); the earlier design keeps the row's View receipt button.
+const viewReceipt = (scope) => (uiV2 ? scope.locator("[data-view-receipt]") : scope.getByRole("button", { name: "View receipt" }));
 
 // Isolated local fixtures: no .env, live payment, mail, router, or database access.
 const apiPort = Number(process.env.BILLING_API_PORT || 8198), portalPort = Number(process.env.BILLING_PORT || 8197),
@@ -151,7 +153,7 @@ try {
   }
   await scenario("download and email a paid receipt", async (page) => {
     await page.goto(`${portal}/dashboard#payments`);
-    const receiptButton = page.getByRole("button", { name: "View receipt", exact: true });
+    const receiptButton = viewReceipt(page);
     await receiptButton.click();
     const dialog = page.getByRole("dialog", { name: "Payment receipt" });
     await dialog.waitFor();
@@ -170,16 +172,28 @@ try {
     await dialog.waitFor({ state: "hidden" });
     assert.equal(await receiptButton.evaluate((button) => button === document.activeElement), true,
       "closing the receipt returns keyboard focus to its opener");
-    await page.getByRole("button", { name: "Email receipt" }).click();
-    await page.getByText("Receipt sent to your account email.").waitFor();
+    // The new design has Share and Download PDF on the receipt and no Email receipt (#652).
+    if (uiV2) assert.equal(await page.getByText("Email receipt").count(), 0);
+    else { await page.getByRole("button", { name: "Email receipt" }).click(); await page.getByText("Receipt sent to your account email.").waitFor(); }
     await page.locator("#billing").screenshot({ path: `${screenshots}/billing-desktop.png` });
   });
   await scenario("refund request and provider pending/completed states match customer and admin", async (page, context) => {
     await page.goto(`${portal}/dashboard#payments`);
-    await page.getByText("Request a refund", { exact: true }).click();
-    await page.getByLabel("Reason", { exact: true }).fill("Connection unavailable");
-    await page.getByRole("button", { name: "Send refund request" }).click();
-    await page.getByText("Refund: requested", { exact: true }).waitFor();
+    // The new design asks from the receipt (#652) and says "Refund requested" there; its later states show on the receipt too.
+    const receiptSays = async (pattern) => { await viewReceipt(page).first().click(); await page.locator("#receiptPreview").getByText(pattern).first().waitFor(); await page.locator("#receiptClose").click(); };
+    if (uiV2) {
+      await viewReceipt(page).first().click();
+      await page.getByRole("button", { name: "Request a refund", exact: true }).click();
+      await page.getByLabel("What went wrong?", { exact: true }).fill("Connection unavailable");
+      await page.getByRole("button", { name: "Send request", exact: true }).click();
+      await page.locator(".portal-receipt__requested").getByText(/^Refund requested/).waitFor();
+      await page.locator("#receiptClose").click();
+    } else {
+      await page.getByText("Request a refund", { exact: true }).click();
+      await page.getByLabel("Reason", { exact: true }).fill("Connection unavailable");
+      await page.getByRole("button", { name: "Send refund request" }).click();
+      await page.getByText("Refund: requested", { exact: true }).waitFor();
+    }
     await context.addCookies([{ name: "admin_session", value: adminCookie.split("=")[1], domain: "127.0.0.1", path: "/api/admin", httpOnly: true, sameSite: "Strict" }]);
     const adminPage = await context.newPage();
     await adminPage.goto(`${admin}/dashboard`);
@@ -187,13 +201,15 @@ try {
     adminPage.on("dialog", (dialog) => dialog.accept());
     await adminPage.getByRole("button", { name: "Approve full refund" }).click();
     await adminPage.getByRole("button", { name: "Check refund status" }).waitFor();
-    await page.reload(); await page.getByText("Refund: pending", { exact: true }).waitFor();
+    await page.reload();
+    if (uiV2) await receiptSays("Refund pending provider confirmation."); else await page.getByText("Refund: pending", { exact: true }).waitFor();
     refundStatus = "completed"; now = new Date(+now + 31000);
     await adminPage.getByRole("button", { name: "Check refund status" }).click();
     await adminPage.getByText(/Refund: completed/).waitFor();
-    await page.reload(); await page.getByText("Refund: completed", { exact: true }).waitFor();
+    await page.reload();
+    if (uiV2) await receiptSays("This payment has been refunded."); else await page.getByText("Refund: completed", { exact: true }).waitFor();
     assert.equal(refundCalls, 1);
-    assert.equal(await page.getByRole("button", { name: "View receipt" }).count(), 1);
+    assert.equal(await viewReceipt(page).count(), 1);
   });
   await scenario("unconfirmed terminal payments have no receipt, refund or recheck actions", async (page) => {
     await store.transaction((s) => {
@@ -215,7 +231,7 @@ try {
       assert.equal(await row.locator("button:not([data-copy-payment])").count(), 0, `${status} payments have no customer money actions`);
       assert.equal(await row.getByText("Request a refund", { exact: true }).count(), 0);
     }
-    assert.equal(await page.getByRole("button", { name: "View receipt" }).count(), 2, "confirmed receipts stay available");
+    assert.equal(await viewReceipt(page).count(), 2, "confirmed receipts stay available");
     const historical = page.locator(paymentRows).filter({ hasText: "Historical expired package" });
     assert.equal(await historical.getByRole("button", { name: /Check .* status/ }).count(), 0);
     assert.equal(await historical.getByText("Request a refund", { exact: true }).count(), 0);
@@ -232,7 +248,7 @@ try {
       contentType: "text/html", body: "<html><body>old receipt</body></html>",
     }));
     await page.goto(`${portal}/dashboard#payments`);
-    await page.getByRole("button", { name: "View receipt", exact: true }).click();
+    await viewReceipt(page).click();
     const dialog = page.getByRole("dialog", { name: "Payment receipt" });
     await dialog.getByRole("button", { name: "Download PDF" }).waitFor();
     assert.equal(await dialog.locator("img").count(), 0);
@@ -261,7 +277,7 @@ try {
     assert.match(await mtnRow.textContent(), process.env.NDAHI_UI_VARIANT === "v2" ? /MTN MoMo/ : /MTN Mobile Money/);
     assert.match(await orangeRow.textContent(), /Orange Money/);
     assert.doesNotMatch(await page.locator("#billing").textContent(), /mesomb/i);
-    await mtnRow.getByRole("button", { name: "View receipt" }).click();
+    await viewReceipt(mtnRow).click();
     const dialog = page.getByRole("dialog", { name: "Payment receipt" });
     // v2's drawn receipt (#369): "Paid with MTN MoMo · 6•• •• 12 45" and a back chevron.
     const v2 = process.env.NDAHI_UI_VARIANT === "v2";
@@ -269,15 +285,21 @@ try {
     else await dialog.getByText("MTN Mobile Money", { exact: true }).waitFor();
     assert.doesNotMatch(await dialog.textContent(), /mesomb/i);
     await dialog.getByRole("button", { name: v2 ? "Back to activity" : "Close" }).click();
-    await orangeRow.getByRole("button", { name: "View receipt" }).click();
+    await viewReceipt(orangeRow).click();
     if (v2) await dialog.getByText(/^Orange Money( · .+)?$/).first().waitFor();
     else await dialog.getByText("Orange Money", { exact: true }).waitFor();
   });
   await scenario("refund failure is visible without claiming completed payout", async (page) => {
     await store.transaction((s) => { s.payments[0].refund = { id: "rf", status: "failed", message: "Your provider reports that the refund failed. Contact support for review." }; });
     await page.goto(`${portal}/dashboard#payments`);
-    await page.getByText("Refund: failed", { exact: true }).waitFor();
-    assert.equal(await page.getByText("Refund: completed", { exact: true }).count(), 0);
+    if (uiV2) {
+      await viewReceipt(page).first().click();
+      await page.locator("#receiptPreview").getByText("The refund could not be completed. Contact support.").waitFor();
+      assert.equal(await page.locator("#receiptPreview").getByText("This payment has been refunded.").count(), 0);
+    } else {
+      await page.getByText("Refund: failed", { exact: true }).waitFor();
+      assert.equal(await page.getByText("Refund: completed", { exact: true }).count(), 0);
+    }
   });
   await scenario("lost response survives closed tab and resumes one guest payment", async (page, context) => {
     await page.goto(`${portal}/onboarding.html`);
@@ -510,11 +532,11 @@ try {
   });
   for (const width of [390, 320]) await scenario(`billing actions at ${width}px`, async (page) => {
     await page.goto(`${portal}/dashboard#payments`);
-    await page.getByRole("button", { name: "View receipt" }).waitFor();
+    await viewReceipt(page).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
       JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => el.getBoundingClientRect().right > innerWidth).slice(0, 8).map((el) => ({ tag: el.tagName, class: el.className, width: el.getBoundingClientRect().width })))));
     await page.locator("#billing").screenshot({ path: `${screenshots}/billing-${width}.png` });
-    await page.getByRole("button", { name: "View receipt" }).click();
+    await viewReceipt(page).click();
     const dialog = page.getByRole("dialog", { name: "Payment receipt" });
     await dialog.getByRole("button", { name: "Download PDF" }).waitFor();
     assert.equal(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth), true, "receipt fits narrow mobile screens");

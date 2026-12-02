@@ -63,7 +63,7 @@ function paymentActions(payment, emailLinked) {
     receiptAvailable = confirmed && payment.receiptAvailable,
     recheckLabel = ["paid", "refund-pending"].includes(payment.status) && payment.refund?.status === "pending" ? "Check refund status"
       : ["pending", "processing"].includes(payment.status) ? "Check payment status" : "";
-  return `${recheckLabel ? `<button type="button" data-recheck-payment="${h(payment.id)}">${recheckLabel}</button>` : ""}${receiptAvailable ? `<button type="button" class="secondary-action" data-view-receipt="${h(payment.id)}">View receipt</button>${emailLinked ? `<button type="button" data-email-receipt="${h(payment.id)}">Email receipt</button><small>Receipt email: ${h(payment.receiptEmail?.status || "awaiting delivery")}</small>` : '<a href="#account">Link an email to receive receipts</a>'}` : ""}<button type="button" class="secondary-action" data-copy-payment="${h(payment.providerReference || payment.id)}">Copy reference</button><a class="payment-help" href="/help#payment">Payment help</a>${confirmed && payment.status === "paid" && !payment.refund ? `<details><summary>Request a refund</summary><form data-refund-payment="${h(payment.id)}"><label>Reason<textarea name="reason" maxlength="500" required></textarea></label><p>Support will review your request. This does not confirm a refund.</p><button>Send refund request</button></form></details>` : ""}`;
+  return `${recheckLabel ? `<button type="button" data-recheck-payment="${h(payment.id)}">${recheckLabel}</button>` : ""}<button type="button" class="secondary-action" data-copy-payment="${h(payment.providerReference || payment.id)}">Copy reference</button><a class="payment-help" href="/help#payment">Payment help</a>${confirmed && payment.status === "paid" && !payment.refund ? `<details><summary>Request a refund</summary><form data-refund-payment="${h(payment.id)}"><label>Reason<textarea name="reason" maxlength="500" required></textarea></label><p>Support will review your request. This does not confirm a refund.</p><button>Send refund request</button></form></details>` : ""}`;
 }
 
 
@@ -72,9 +72,13 @@ function paymentActions(payment, emailLinked) {
 // amount). Expanded, v1's amount, reference, messages and actions. Rows keep
 // their open state across redraws.
 const openPayments = new Set();
+const hasReceipt = (payment) => Boolean(payment.receiptAvailable) && (Boolean(payment.confirmedAt) || ["paid", "refunded", "refund-pending"].includes(payment.status));
+const receiptRow = (payment, title) => `<div class="portal-activity__item portal-activity__item--receipt" data-payment-row="${h(payment.id)}" data-activity-kind="internet" data-activity-at="${h(payment.createdAt || "")}"><button type="button" class="portal-activity__summary portal-activity__receipt" data-view-receipt="${h(payment.id)}">${activityIcon("wifi")}<span class="portal-activity__date nd-wide-only">${h(activityDay(payment.createdAt))}</span><span class="portal-activity__main"><strong>${h(title)}</strong><span class="nd-meta nd-narrow-only">${h(paymentMeta(payment))}</span></span><span class="portal-activity__method nd-wide-only">${h(payment.provider === "mock" ? payment.methodLabel : activityMethod(payment.network))}</span><span class="portal-activity__amount nd-wide-only">${h(payment.amount.toLocaleString())} FCFA</span><span class="portal-activity__status">${paymentPill(payment.status)}</span>${activityOpen("portalActivityReceipt")}</button></div>`;
 function paymentRow(payment, customer) {
   const lang = currentLanguage();
   const title = t("adminForBundle", lang).replace("{plan}", payment.plan?.name || payment.planId);
+  // A payment with a receipt opens it, at every width (#652; canvas PhoneActivity, DesktopActivity): no expanding row.
+  if (hasReceipt(payment)) return receiptRow(payment, title);
   return `<details class="portal-activity__item" data-payment-row="${h(payment.id)}" data-activity-kind="internet" data-activity-at="${h(payment.createdAt || "")}"${["pending", "processing"].includes(payment.status) ? " data-waiting" : ""}${openPayments.has(payment.id) ? " open" : ""}><summary class="portal-activity__summary">${activityIcon("wifi")}<span class="portal-activity__date nd-wide-only">${h(activityDay(payment.createdAt))}</span><span class="portal-activity__main"><strong>${h(title)}</strong><span class="nd-meta nd-narrow-only">${h(paymentMeta(payment))}</span></span><span class="portal-activity__method nd-wide-only">${h(payment.provider === "mock" ? payment.methodLabel : activityMethod(payment.network))}</span><span class="portal-activity__amount nd-wide-only">${h(payment.amount.toLocaleString())} FCFA</span><span class="portal-activity__status">${paymentPill(payment.status)}</span>${activityOpen(["pending", "processing"].includes(payment.status) ? "portalActivityCheck" : payment.receiptAvailable ? "portalActivityReceipt" : "portalActivityView")}</summary><div class="portal-activity__body"><span class="nd-meta">${h(payment.amount.toLocaleString())} ${h(payment.currency)} · ${h(payment.providerReference || "Awaiting provider reference")}</span><small>Payment number: ${h(payment.payerPhone || "Not recorded")}</small>${paymentClock(payment)}${payment.attention ? `<p role="status">${payment.attention === "refund_overdue" ? "Refund delayed—support review needed." : "Payment received—activation needs support review."}</p>` : ""}${payment.fulfillmentStatus === "needs_review" ? '<p>Payment received. Activation needs support review; do not pay again.</p>' : ""}${payment.recoveryMessage ? `<p>${h(payment.recoveryMessage)}</p>` : ""}${payment.refund ? `<p><strong>Refund: ${h(payment.refund.status)}</strong><br>${h(payment.refund.message || "")}</p>` : ""}<div class="portal-activity__actions">${paymentActions(payment, customer.emailLinked)}</div></div></details>`;
 }
 
@@ -114,14 +118,17 @@ function receiptPreview(receipt) {
     ...(fee ? [["portalReceiptFee", h(receiptXaf(a.fee, lang))], [confirmed ? "portalReceiptDebited" : "portalReceiptTotal", h(total)]] : []),
     ["portalReceiptValidity", h(validity)],
     ["portalReceiptPaidWith", h([wallet, receipt.payerPhoneMasked].filter(Boolean).join(" · "))],
-    ...(receipt.refundStatus ? [["portalReceiptRefund", h(receipt.refundStatus)]] : []),
+    // While a refund is asked for, the box under the receipt says so (#652); once it is on its way, done or failed, its row and line do.
+    ...(receipt.refundStatus && receipt.refundStatus !== "requested" ? [["portalReceiptRefund", h(receipt.refundStatus)]] : []),
   ];
   return `<div class="portal-receipt__brand nd-on-forest"><span class="nd-brand__mark" aria-hidden="true">NC</span><span><strong>NDAHI Connect</strong><small>${h(L("portalReceiptWord"))}</small></span></div>
 <div class="portal-receipt__tiles"><p class="portal-receipt__tile portal-receipt__tile--done" data-receipt-payment><span aria-hidden="true">✓</span><span><strong>${h(L("portalReceiptPayment"))}</strong>${h(L("portalReceiptConfirmed").replace("{when}", receipt.paidAt ? receiptWhen(receipt.paidAt, lang) : L("portalNotRecorded")))}</span></p><p class="portal-receipt__tile portal-receipt__tile--${actTone}" data-receipt-wifi data-state="${h(act.state || "activating")}"><span aria-hidden="true">${actIcon}</span><span><strong>${h(L("portalReceiptWifi"))}</strong>${h(actLine)}</span></p></div>
 <div class="portal-receipt__head"><p class="portal-receipt__meta">${h(L("portalReceiptNo").replace("{number}", receipt.number))}</p><p class="portal-receipt__debited">${h(confirmed ? L("portalReceiptDebitedBy").replace("{network}", NETWORKS[receipt.network]) : L("portalReceiptTotal"))}</p><p class="portal-receipt__amount">${h(total)}</p></div>
 <dl class="portal-receipt__details">${rows.map(([key, value]) => `<div><dt>${h(L(key))}</dt><dd>${value}</dd></div>`).join("")}<div class="portal-receipt__ref"><dt>${h(L(provider ? "portalReceiptReference" : "portalReceiptNdahiId"))}</dt><dd><span data-receipt-ref>${h(ref)}</span><button type="button" class="portal-receipt__copy" data-copy-receipt-ref="${h(ref)}">${h(L("portalReceiptCopy"))}</button></dd></div></dl>
-${receipt.refundMessage ? `<p class="portal-receipt__help">${h(receipt.refundMessage)}</p>` : ""}
-<p class="portal-receipt__help">${h(L("portalReceiptHelp"))} <a href="/help.html">${h(L("portalReceiptContact"))}</a>.</p>`;
+<p class="portal-receipt__help">${h(L("portalReceiptHelp"))} <a href="/help.html">${h(L("portalReceiptContact"))}</a>.</p>
+${receipt.canRequestRefund ? `<button type="button" class="portal-receipt__ask" data-ask-refund>${h(L("portalRefundAsk"))}</button>`
+    : receipt.refund?.status === "requested" ? `<div class="portal-receipt__requested" role="status"><strong>${h(receipt.refund.requestedAt ? L("portalRefundRequestedOn").replace("{date}", receiptDay(receipt.refund.requestedAt, lang)) : L("portalRefundRequested"))}</strong>${h(L("portalRefundRequestedBody").replace("{network}", NETWORKS[receipt.network] || L("portalRefundProvider")))}</div>`
+    : receipt.refundMessage ? `<p class="portal-receipt__help">${h(receipt.refundMessage)}</p>` : ""}`;
 }
 // Copy puts the exact reference on the clipboard.
 $("#receiptPreview").addEventListener("click", async (event) => {
@@ -131,6 +138,52 @@ $("#receiptPreview").addEventListener("click", async (event) => {
   try { await navigator.clipboard.writeText(button.dataset.copyReceiptRef); button.textContent = t("portalReceiptCopied", lang); }
   catch (_) { button.textContent = t("portalReceiptCopyFailed", lang); }
 });
+
+// Request a refund (#652; canvas PhoneReceipt refund="form"): a sheet over the receipt
+// asking what went wrong. It sends as the row's form did; the receipt then shows
+// "Refund requested" in place of the link. Escape or Cancel closes the sheet only.
+function closeRefundSheet(focus) {
+  const sheet = $("#receiptRefund");
+  if (!sheet) return false;
+  sheet.remove();
+  if (focus) $("#receiptPreview [data-ask-refund]")?.focus();
+  return true;
+}
+function openRefundSheet() {
+  const receipt = currentReceipt, lang = currentLanguage(), L = (key) => t(key, lang), a = receipt.amounts || {};
+  const total = receiptXaf(Number.isFinite(a.fee) && Number.isFinite(a.total) ? a.total : a.price, lang);
+  $("#receiptDialog").insertAdjacentHTML("beforeend", `<div class="portal-refund" id="receiptRefund"><form class="portal-refund__sheet" role="dialog" aria-modal="true" aria-labelledby="receiptRefundTitle" novalidate>
+<h2 id="receiptRefundTitle">${h(L("portalRefundAsk"))}</h2>
+<p class="portal-refund__intro">${h(L("portalRefundIntro").replace("{number}", receipt.number).replace("{total}", total).replace("{network}", NETWORKS[receipt.network] || L("portalRefundProvider")))}</p>
+<label for="receiptRefundWhy">${h(L("portalRefundLabel"))}</label>
+<textarea id="receiptRefundWhy" name="reason" rows="3" maxlength="500" required placeholder="${h(L("portalRefundExample"))}" aria-describedby="receiptRefundNote"></textarea>
+<p class="portal-refund__note" id="receiptRefundNote">${h(L("portalRefundNote"))}</p>
+<p class="portal-refund__error" role="alert" hidden></p>
+<div class="portal-refund__actions"><button type="button" class="portal-refund__cancel" data-refund-cancel>${h(L("portalRefundCancel"))}</button><button type="submit" class="portal-refund__send">${h(L("portalRefundSend"))}</button></div>
+</form></div>`);
+  const sheet = $("#receiptRefund"), form = sheet.querySelector("form"), why = form.elements.reason, error = sheet.querySelector(".portal-refund__error");
+  sheet.querySelector("[data-refund-cancel]").onclick = () => closeRefundSheet(true);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const reason = why.value.trim(), send = form.querySelector(".portal-refund__send");
+    if (!reason) { error.textContent = L("portalRefundNeedReason"); error.hidden = false; why.setAttribute("aria-invalid", "true"); why.focus(); return; }
+    send.disabled = true; error.hidden = true;
+    try {
+      await call("/api/account/payments/refund", { method: "POST", body: JSON.stringify({ paymentId: receipt.paymentId, reason }) });
+      const fresh = await call(`/api/account/payments/${encodeURIComponent(receipt.paymentId)}/receipt?format=json`);
+      currentReceipt = fresh.receipt;
+      closeRefundSheet(false);
+      $("#receiptPreview").innerHTML = receiptPreview(fresh.receipt);
+      const told = $("#receiptPreview .portal-receipt__requested");
+      if (told) { told.tabIndex = -1; told.focus(); }
+      void load();
+    } catch (problem) { send.disabled = false; error.textContent = problem.message; error.hidden = false; }
+  };
+  why.focus();
+}
+$("#receiptPreview").addEventListener("click", (event) => { if (event.target.closest("[data-ask-refund]") && currentReceipt) openRefundSheet(); });
+$("#receiptDialog").addEventListener("cancel", (event) => { if (closeRefundSheet(true)) event.preventDefault(); });
+$("#receiptDialog").addEventListener("close", () => { closeRefundSheet(false); });
 
 async function openReceipt(button) {
   const request = ++receiptRequest;
@@ -153,6 +206,9 @@ async function openReceipt(button) {
   $("#receiptDialog").showModal();
   document.body.classList.add("modal-open");
   try {
+    // A refund on its way is checked with the provider first, as the row's Check refund status did (#652): the receipt shows the answer.
+    const listed = (latestDashboard?.payments || []).find((payment) => payment.id === button.dataset.viewReceipt);
+    if (listed?.refund && ["requested", "pending"].includes(listed.refund.status)) await call(`/api/account/payments/${encodeURIComponent(listed.id)}/status`, { signal }).catch(() => {});
     const { receipt } = await call(`/api/account/payments/${encodeURIComponent(button.dataset.viewReceipt)}/receipt?format=json`, { signal });
     if (request !== receiptRequest || !$("#receiptDialog").open) return;
     currentReceipt = receipt;
@@ -515,18 +571,13 @@ $("#dashboard").onclick = async (event) => {
   }
   const receiptButton = event.target.closest("[data-view-receipt]");
   if (receiptButton) { await openReceipt(receiptButton); return; }
-  const billingButton = event.target.closest("[data-recheck-payment], [data-email-receipt]");
+  const billingButton = event.target.closest("[data-recheck-payment]");
   if (billingButton) {
     try {
-      await runButton(billingButton, billingButton.dataset.emailReceipt ? "Sending…" : "Checking…", async () => {
-        const id = billingButton.dataset.recheckPayment || billingButton.dataset.emailReceipt;
-        const result = billingButton.dataset.emailReceipt
-          ? await call("/api/account/payments/receipt-email", { method: "POST", body: JSON.stringify({ paymentId: id }) })
-          : await call(`/api/account/payments/${encodeURIComponent(id)}/status`);
+      await runButton(billingButton, "Checking…", async () => {
+        const result = await call(`/api/account/payments/${encodeURIComponent(billingButton.dataset.recheckPayment)}/status`);
         await load();
-        $("#billingMessage").textContent = billingButton.dataset.emailReceipt
-          ? result.payment.receiptEmail?.status === "sent" ? "Receipt sent to your account email." : "Email delivery is pending or unavailable. You can download the receipt here."
-          : result.payment.recoveryMessage || result.payment.refund?.message || `Payment status: ${result.payment.status}.`;
+        $("#billingMessage").textContent = result.payment.recoveryMessage || result.payment.refund?.message || `Payment status: ${result.payment.status}.`;
       });
     } catch (error) { showError($("#billingMessage"), error); }
     return;

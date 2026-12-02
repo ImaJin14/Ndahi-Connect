@@ -34,7 +34,10 @@ try{
   }
   await page.reload();await root.locator(uiV2&&width>=768?'.portal-saved__row':'.voucher-card').first().waitFor();assert.equal(await root.locator('a[href*="wa.me"]').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   const support=await page.evaluate(async()=>{const{whatsappSupportUrl}=await import('/errors.js');return whatsappSupportUrl({phone:'670050001',voucher:'NC-SECRET-1234',mac:'AA:BB:CC:DD:EE:FF',error:'private-key'});});assert.match(support,/^https:\/\/wa\.me\/237670123456\?text=/);assert.doesNotMatch(decodeURIComponent(support),/670050001|NC-SECRET|AA:BB|private-key/);
-  await page.goto(portal+'/dashboard#payments');await page.getByRole('button',{name:'Email receipt',exact:true}).click();await page.getByText('Receipt sent to your account email.',{exact:true}).waitFor();
+  await page.goto(portal+'/dashboard#payments');
+  // The new design opens the receipt from the payment's row and has no Email receipt (#652).
+  if(uiV2){await page.locator('[data-view-receipt]').first().click();await page.locator('#receiptDialog[open] #receiptDownload:not([hidden])').waitFor();assert.equal(await page.getByText('Email receipt').count(),0);await page.locator('#receiptClose').click();}
+  else{await page.getByRole('button',{name:'Email receipt',exact:true}).click();await page.getByText('Receipt sent to your account email.',{exact:true}).waitFor();}
   await page.goto(portal+'/help');await page.getByRole('link',uiV2?{name:'WhatsApp',exact:true}:{name:/Chat with Support on WhatsApp/}).waitFor();assert.deepEqual(errors,[]);await context.close();console.log(`PASS no WhatsApp voucher sharing after status/reload; copy, PDF, QR, verified receipt email and generic support remain at ${width}px${uiV2&&width>=768?' (saved list and voucher page)':''}`);
  }
 }finally{await browser?.close();await f.close();await new Promise(r=>{site.close(r);site.closeAllConnections();});}

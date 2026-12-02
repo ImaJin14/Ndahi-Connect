@@ -458,8 +458,9 @@ try {
     assert.equal(after.email, 'linked@example.test'); assert.ok(after.emailVerifiedAt);
     assert.equal(after.pendingEmail, undefined);
     await openPortalView(page, "payments");
-    await page.getByRole('button', { name: 'Email receipt', exact: true }).click();
-    await page.getByText('Receipt sent to your account email.', { exact: true }).waitFor();
+    // The new design opens the receipt from the payment's row and has no Email receipt (#652).
+    if (process.env.NDAHI_UI_VARIANT === 'v2') { await page.locator('[data-view-receipt]').first().click(); await page.locator('#receiptDialog[open] #receiptDownload:not([hidden])').waitFor(); assert.equal(await page.getByText('Email receipt').count(), 0); }
+    else { await page.getByRole('button', { name: 'Email receipt', exact: true }).click(); await page.getByText('Receipt sent to your account email.', { exact: true }).waitFor(); }
   }, 320);
   await scenario('a passkey can link an email and a lost confirmation response recovers the completed change', async (page, context) => {
     const cdp = await context.newCDPSession(page);
