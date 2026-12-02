@@ -165,6 +165,9 @@ try {
         ["GET /api/account/home", "GET", "/api/account/home", { cookie }],
         ["GET /api/account/store/context", "GET", "/api/account/store/context", { cookie }],
         ["GET /api/purchase/access", "GET", "/api/purchase/access", { cookie }],
+        // Device actions (#681): the owner's list of connection requests, and a device reading a request with its key.
+        ["GET /api/account/device-management/pairing (device action, #681)", "GET", "/api/account/device-management/pairing", { cookie }],
+        ["POST /api/wifi/pairing/status (device action, #681)", "POST", "/api/wifi/pairing/status", { body: { id: "00000000-0000-4000-8000-000000000000", key: "a".repeat(32) } }],
         // Account changes (#680): the name, and signing out other devices.
         ["POST /api/account/profile/name (account change, #680)", "POST", "/api/account/profile/name", { cookie, headers: { "x-csrf-token": signedIn.csrf }, body: { name: "Bench Customer" } }],
         ["POST /api/account/security/logout-everywhere (account change, #680)", "POST", "/api/account/security/logout-everywhere", { cookie, headers: { "x-csrf-token": signedIn.csrf }, body: { keepCurrent: true } }],
