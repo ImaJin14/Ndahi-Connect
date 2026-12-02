@@ -19,9 +19,9 @@ const quiet = { eventLoopDelay: () => ({ enable() {}, disable() {}, max: 0 }) };
 test("the six 30-second workers never fire in the same instant, nor do the others in a minute", () => {
   const timers = fakeTimers(), fired = [];
   const workers = createWorkerSchedule({ ...timers, ...quiet, clock: timers.now });
-  const half = ["housekeeping", "network_setup", "billing", "security_alerts", "payment_webhooks"];
+  const half = ["housekeeping", "network_setup", "billing", "security_alerts", "payment_webhooks", "emails"];
   for (const name of half) workers.every(name, () => { fired.push([timers.now(), name]); }, 30000);
-  for (const [name, ms] of [["store", 15000], ["usage_alerts", 15000], ["router_queue", 15000], ["home", 5000], ["service_monitor", 60000], ["service_health", 60000], ["device_places", 60000]])
+  for (const [name, ms] of [["store", 15000], ["usage_alerts", 15000], ["router_queue", 15000], ["home", 5000], ["service_monitor", 60000], ["service_health", 60000], ["device_places", 60000], ["payment_reconciliation", 300000], ["router_reconciliation", 300000], ["usage_sync", 60000]])
     workers.every(name, () => { fired.push([timers.now(), name]); }, ms);
   assert.equal(timers.handles().every((h) => h.unrefd), true, "a timer never keeps the process alive");
   timers.advance(180000);
@@ -31,7 +31,7 @@ test("the six 30-second workers never fire in the same instant, nor do the other
   assert.deepEqual([...at.values()].filter((names) => names.length > 1), [], "no two workers share a tick");
   // Each still runs every interval: the 30-second ones five or six times in three minutes.
   for (const name of half) assert.ok([5, 6].includes(fired.filter(([, n]) => n === name).length), name);
-  assert.deepEqual(half.map((name) => WORKER_OFFSETS_MS[name]), [0, 5000, 10000, 15000, 20000]);
+  assert.deepEqual(half.map((name) => WORKER_OFFSETS_MS[name]), [0, 5000, 10000, 15000, 20000, 25000]);
   // Its first pass comes one interval after its start, as a plain timer's would.
   assert.equal(fired.find(([, n]) => n === "billing")[0], 40000);
   workers.stop();

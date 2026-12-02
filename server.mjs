@@ -240,8 +240,13 @@ export function createHandler(opts = {}) {
 export const createServer = (opts) => {
   const handler = createHandler(opts),
     server = http.createServer(handler);
+  // Billing and its emails ran in one tick; each now has its own (#675).
   const runBilling = () =>
-    Promise.all([handler.billing.run(), handler.transactionalEmails.run()]).catch((error) => {
+    handler.billing.run().catch((error) => {
+      handler.logger.error("billing.worker_failed", databaseDiagnostic(error));
+    });
+  const runEmails = () =>
+    handler.transactionalEmails.run().catch((error) => {
       handler.logger.error("billing.worker_failed", databaseDiagnostic(error));
     });
   const runSecurityAlerts = () =>
@@ -300,7 +305,10 @@ export const createServer = (opts) => {
       void resumeNetworkSetup();
       workers.every("network_setup", resumeNetworkSetup, 30000);
     }
-    if (handler.billingEnabled) workers.every("billing", runBilling, 30000);
+    if (handler.billingEnabled) {
+      workers.every("billing", runBilling, 30000);
+      workers.every("emails", runEmails, 30000);
+    }
     if (handler.securityAlertsEnabled) workers.every("security_alerts", runSecurityAlerts, 30000);
     if (handler.webhookReplayEnabled) {
       void runWebhooks();
