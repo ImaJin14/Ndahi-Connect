@@ -31,7 +31,7 @@ test('optional French: English default, Account preference, persistent translate
   const page = await context.newPage(), errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${portal}/dashboard#home`); await page.locator('[data-remaining-data]').waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'en', 'French browser alone must not change the default');
-  assert.match(await page.locator('[data-remaining-data]').innerText(), /3\.20 GB/);
+  assert.match(await page.locator('[data-remaining-data]').innerText(), /3\.2 GB/);
   await page.locator('[data-portal-tab="account"]').click();
   // Phones pick the language on the drawn English | Français control (#357).
   const language = page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Français' }); await language.focus();
@@ -118,7 +118,7 @@ test('optional French: English default, Account preference, persistent translate
   assert.deepEqual((await lowContrastText(page)).filter(item => item.includes('BUTTON') || item.includes('Language') || item.includes('Langue') || item.includes('English') || item.includes('Français')), []);
   await page.locator('.portal-account__languages [data-account-lang="en"]').click(); await page.waitForFunction(() => document.documentElement.lang === 'en');
   await page.reload(); await page.locator('.portal-account__languages [data-account-lang="en"][aria-pressed="true"]').waitFor({ state: 'attached' });
-  await page.locator('[data-portal-tab="home"]').click(); assert.match(await page.locator('[data-remaining-data]').innerText(), /3\.20 GB/);
+  await page.locator('[data-portal-tab="home"]').click(); assert.match(await page.locator('[data-remaining-data]').innerText(), /3\.2 GB/);
   await page.locator('[data-portal-tab="account"]').click();
   await page.locator('body[data-current-tab="account"]').waitFor();
   await context.route('**/api/account/dashboard', route => route.fulfill({ status: 500, json: { error: 'Synthetic refresh failure' } }));

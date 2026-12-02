@@ -12,6 +12,8 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
+import { bundleLength } from "./bundle-length.js";
 import { maskPhone } from "/payments.js";
 import { speedText } from "../shared-app/bundle-speed.js";
 
@@ -26,17 +28,18 @@ const when = (value, withYear) => {
 };
 const dateOnly = (value, withYear) => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString(locale(), { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: ZONE }) : "—";
 const gb = (bytes) => `${(Math.max(0, Number(bytes) || 0) / 1e9).toLocaleString(locale(), { maximumFractionDigits: 1 })} GB`;
-const duration = (hours) => hours % 24 === 0 ? L(hours === 24 ? "adminOneDay" : "adminDays", { count: hours / 24 }) : L("adminHours", { count: hours });
+const duration = (hours) => bundleLength(hours);
 // Status pill tones as drawn: in use, not used, used up, revoked.
 const STATUS = { active: ["adminVoucherInUse", "success"], available: ["adminVoucherNotUsed", "info"], exhausted: ["adminVoucherUsedUp", ""],
   expired: ["adminVoucherExpired", ""], revoked: ["adminVoucherRevoked", "danger"], suspended: ["adminVoucherSuspended", "warning"],
   refunded: ["adminVoucherRefunded", ""], replaced: ["adminVoucherReplaced", ""], renewed: ["adminVoucherRenewed", ""], switched: ["adminVoucherSwitched", ""] };
 
 export async function showVoucherDetail(host, { call, id, canManage, setHead, statusHost, printPreview, notice }) {
-  host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
+  pageLoading(host);
   let data;
   try { data = await call(`/api/admin/vouchers/${encodeURIComponent(id)}/details?full=1`); }
-  catch (error) { host.innerHTML = `<p class="nd-callout nd-callout--warning" role="status">${h(error.message || L("adminVoucherMissing"))}</p>`; return false; }
+  catch (error) { pageError(host, error.message || L("adminVoucherMissing"), () => showVoucherDetail(host, { call, id, canManage, setHead, statusHost, printPreview, notice })); return false; }
+  pageLoaded(host);
   render(host, data, { call, id, canManage, setHead, statusHost, printPreview, notice });
   return true;
 }

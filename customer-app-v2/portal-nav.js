@@ -12,7 +12,7 @@ import { renderPortalTabs } from "/shared/ui/navigation.js";
 const HREFS = { home: "/dashboard#home", internet: "/dashboard#internet", shop: "/dashboard#shop", activity: "/dashboard#activity", account: "/dashboard#account" };
 const PANEL_TABS = { home: "home", bundles: "internet", vouchers: "internet", shop: "shop", payments: "activity", account: "account" };
 const aliases = {
-  internet: "bundles", activity: "payments", devices: "home", redeem: "vouchers", managePlan: "bundles", billing: "payments",
+  internet: "bundles", usage: "bundles", activity: "payments", devices: "home", redeem: "vouchers", managePlan: "bundles", billing: "payments",
   accountSecurity: "account", notificationSettings: "account", editProfile: "account", sessionActivity: "account", pin: "account", passkeys: "account",
   product: "shop", checkout: "shop", order: "shop", sessionActivity: "account", sessions: "account",
   // Kits, their installation booking and payment plans (#373, #374, #375).
@@ -118,12 +118,28 @@ function applyView(scroll = false) {
   if (sub) document.body.setAttribute("data-portal-sub", page); else document.body.removeAttribute("data-portal-sub");
   document.querySelectorAll("[data-sub-active]").forEach((node) => node.removeAttribute("data-sub-active"));
   if (sub) document.getElementById(sub.section)?.setAttribute("data-sub-active", "");
+  // Pages drawn for phones only sit in the phone column on wider screens (#598);
+  // the shop's pages have desktop layouts of their own.
+  document.body.classList.toggle("portal-phone-column", Boolean(sub) && sub.section !== "shopPanel");
   const subTitle = subHead(sub, lang);
   // Internet on phones shows Bundles or Vouchers (canvas: PhoneInternet).
-  const internetView = activePortalView() === "vouchers" ? "vouchers" : "bundles";
+  // Usage is a third view when the page has its tab (#622); without one, the address shows Bundles.
+  const internetView = activePortalView() === "vouchers" ? "vouchers" : page === "usage" && document.querySelector('[data-internet-switch="usage"]') ? "usage" : "bundles";
   document.body.setAttribute("data-internet-view", internetView);
   document.querySelectorAll("[data-internet-switch]").forEach((link) => {
     if (link.dataset.internetSwitch === internetView) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    // Tabs: the chosen one is selected and in the Tab order; the arrow keys move between them.
+    link.setAttribute("aria-selected", String(link.dataset.internetSwitch === internetView));
+    link.tabIndex = link.dataset.internetSwitch === internetView ? 0 : -1;
+    link.onkeydown = (event) => {
+      const tabs = [...document.querySelectorAll("[data-internet-switch]")], at = tabs.indexOf(link);
+      const next = event.key === "ArrowRight" ? tabs[(at + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(at - 1 + tabs.length) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1) : null;
+      if (!next) return;
+      event.preventDefault();
+      // Focus follows to the chosen tab once the page has shown its view.
+      window.addEventListener("hashchange", () => setTimeout(() => document.querySelector(`[data-internet-switch="${next.dataset.internetSwitch}"]`)?.focus(), 0), { once: true });
+      location.replace(next.href);
+    };
     // Switching within Internet replaces the address: Back leaves the tab, as for any tab.
     link.onclick = (event) => { event.preventDefault(); location.replace(link.href); };
   });

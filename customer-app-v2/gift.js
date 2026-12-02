@@ -39,13 +39,13 @@ async function call(path, data) {
 }
 
 const who = () => state.name || masked(state.phone);
-const duration = (hours) => hours % 24 === 0 ? (hours === 24 ? L("giftOneDay") : L("giftDays", { count: hours / 24 })) : L("giftHours", { count: hours });
+const duration = (hours) => hours % 24 === 0 && hours > 24 ? L("giftDays", { count: hours / 24 }) : L("giftHours", { count: hours });
 const data = (plan) => plan.quotaGb === null ? L("giftUnlimited") : `${plan.quotaGb} GB`;
 // An Unlimited bundle's card line, as drawn: "Unlimited · 24 h · 1 device",
 // "Unlimited · 7 days · 2 devices"; Home WISP: "Unlimited · 30 days · household sharing".
 function unlimitedDetail(plan) {
   const hours = Number(plan.validityHours), days = hours / 24;
-  const length = hours <= 24 ? L("giftHoursShort", { count: hours }) : Number.isInteger(days) ? (days === 1 ? L("giftOneDay") : L("giftDays", { count: days })) : L("giftHours", { count: hours });
+  const length = hours <= 24 ? L("giftHoursShort", { count: hours }) : Number.isInteger(days) && days > 1 ? L("giftDays", { count: days }) : L("giftHours", { count: hours });
   const what = plan.accessType === HOME ? L("giftHousehold") : plan.deviceSlots === 1 ? L("giftOneDevice") : L("giftDevicesCount", { count: plan.deviceSlots });
   return [L("giftUnlimitedShort"), length, what].join(" · ");
 }
