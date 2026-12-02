@@ -32,7 +32,12 @@ body[data-wifi-finish] #finishLater { box-sizing: border-box; display: flex; ali
 .wifi-online__icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #eaf6d5; }
 .wifi-online h1 { margin: 0; color: #10241c; font: 600 30px/1.15 var(--nd-font-display); }
 .wifi-online__text { margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55; }
-.wifi-online__tip { box-sizing: border-box; align-self: stretch; margin: 0; padding: 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left; }
+/* "Asked to sign in again tomorrow?" (#649): the phone steps behind a tap. */
+#onlineTip { align-self: stretch; }
+.wifi-online__again { padding: 4px 14px; border-radius: 12px; background: #eef3e9; text-align: left; }
+.wifi-online__again summary { display: flex; align-items: center; min-height: 44px; color: #10241c; font-size: 14px; font-weight: 700; cursor: pointer; }
+.wifi-online__again p { margin: 0 0 8px; color: #3d4a44; font-size: 13px; line-height: 1.5; }
+.wifi-online__again .private-steps { margin: 0 0 10px; padding-left: 18px; color: #3d4a44; font-size: 13px; line-height: 1.55; }
 .wifi-online__home { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: auto; padding: 0 16px; border-radius: 10px; background: #b9ee2e; color: #15210c; font: 700 16px var(--nd-font-body); text-decoration: none; }
 
 /* What became of a friend's code (#633), under the line on "You're online". */

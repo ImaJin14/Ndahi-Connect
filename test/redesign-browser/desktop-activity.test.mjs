@@ -101,8 +101,11 @@ test("desktop Activity is the drawn table with its links", { timeout: 120000 }, 
   // Check and Receipt open the payment in place; Track opens the order; View opens the vouchers.
   await page.locator('#billing details[data-payment-row="pay-wait"] .portal-activity__open').click();
   await page.locator('#billing details[data-payment-row="pay-wait"]').getByRole("button", { name: "Check payment status" }).waitFor();
-  await page.locator('#billing details[data-payment-row="pay-paid"] .portal-activity__open').click();
-  await page.locator('#billing details[data-payment-row="pay-paid"]').getByRole("button", { name: "View receipt" }).waitFor();
+  // Receipt opens the receipt itself (#652): the row doesn't expand.
+  await page.locator('#billing [data-payment-row="pay-paid"] .portal-activity__open').click();
+  await page.locator("#receiptDialog[open] .portal-receipt__head").waitFor();
+  assert.equal(await page.locator('#billing details[data-payment-row="pay-paid"]').count(), 0);
+  await page.locator("#receiptClose").click();
   assert.equal(await page.locator('#billing [data-order-row="o-ready"]').getAttribute("href"), "/dashboard#order/o-ready");
   assert.equal(await page.locator('#billing [data-voucher-row="v-entered"]').getAttribute("href"), "/dashboard#vouchers");
   await page.locator('#billing [data-order-row="o-ready"] .portal-activity__open').click();

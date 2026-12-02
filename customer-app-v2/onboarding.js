@@ -14,7 +14,6 @@ import { checkoutStore, configureCheckoutStore, migrateLegacyCheckout, savedChec
 import { paymentClock, mountPaymentTimers, ussdInstructions } from "./payment-timing.js";
 import { startUpdates } from "./updates.js";
 import { configurePairingLink, startWifiRequest, wifiHint } from "./wifi-pairing.js";
-import { mountPrivateMacAdvisory } from "./private-mac-advisory.js";
 import { withWifiHint } from "./hotspot-path.js";
 import { mountThemeToggle } from "./portal-nav.js";
 import { didntGoThroughButton, hidePaymentFailed, maskedNumber, paymentFailedOpen, showPaymentFailed } from "./payment-failed.js";
@@ -25,7 +24,6 @@ import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, ph
   phoneReviewSummary, phoneStepLabel, phoneWait, planForDevices, planForDuration } from "./buy-phone.js";
 
 mountThemeToggle();
-mountPrivateMacAdvisory();
 
 void configurePairingLink(document.getElementById("assistedConnectionLink"));
 

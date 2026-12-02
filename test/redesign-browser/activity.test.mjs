@@ -192,20 +192,26 @@ test("activity tab interleaves payments and orders, filters rows and never hides
   };
   // Existing payment detail nodes, hooks and actions survive the order merge/sort.
   const paymentRowsIntact = async (page, label) => {
-    const rows = await page.locator("#billing details[data-payment-row]").evaluateAll((nodes) => nodes.map((row) => ({
+    const rows = await page.locator("#billing [data-payment-row]").evaluateAll((nodes) => nodes.map((row) => ({
       id: row.dataset.paymentRow,
       kind: row.dataset.activityKind,
       at: row.dataset.activityAt,
+      // A payment with a receipt opens it (#652): the row is one button and nothing expands.
+      receipt: row.querySelector(":scope > button.portal-activity__summary[data-view-receipt]")?.dataset.viewReceipt || null,
+      expands: row.tagName === "DETAILS",
       toggleHook: typeof row.ontoggle === "function",
       summary: Boolean(row.querySelector(":scope > summary.portal-activity__summary")),
       copy: row.querySelector("[data-copy-payment]")?.dataset.copyPayment || null,
       help: Boolean(row.querySelector("a.payment-help[href='/help#payment']")),
       refund: Boolean(row.querySelector("form[data-refund-payment]")),
+      emailReceipt: Boolean(row.querySelector("[data-email-receipt]")),
     })));
     assert.ok(rows.length >= 1, `${label}: payment rows rendered`);
     for (const row of rows) {
       assert.equal(row.kind, "internet", `${label}: ${row.id} kind`);
       assert.ok(row.at, `${label}: ${row.id} keeps its date`);
+      assert.equal(row.emailReceipt, false, `${label}: ${row.id} has no Email receipt`);
+      if (row.receipt) { assert.deepEqual([row.receipt, row.expands, row.refund], [row.id, false, false], `${label}: ${row.id} opens its receipt and doesn't expand`); continue; }
       assert.equal(row.toggleHook, true, `${label}: ${row.id} keeps its toggle hook`);
       assert.equal(row.summary, true, `${label}: ${row.id} keeps its summary`);
       assert.equal(row.copy, `${row.id}-ref`, `${label}: ${row.id} keeps Copy reference`);
@@ -214,12 +220,12 @@ test("activity tab interleaves payments and orders, filters rows and never hides
     return rows;
   };
   const openAndClose = async (page, id, label) => {
-    const row = page.locator(`#billing details[data-payment-row="${id}"]`);
+    const row = page.locator(`#billing [data-payment-row="${id}"]`);
     await row.locator(":scope > summary").click();
-    await page.waitForFunction((rowId) => document.querySelector(`#billing details[data-payment-row="${rowId}"]`).open, id);
+    await page.waitForFunction((rowId) => document.querySelector(`#billing [data-payment-row="${rowId}"]`).open, id);
     assert.equal(await row.locator("[data-copy-payment]").isVisible(), true, `${label}: ${id} actions show when opened`);
     await row.locator(":scope > summary").click();
-    await page.waitForFunction((rowId) => !document.querySelector(`#billing details[data-payment-row="${rowId}"]`).open, id);
+    await page.waitForFunction((rowId) => !document.querySelector(`#billing [data-payment-row="${rowId}"]`).open, id);
   };
 
   for (const width of [390, 1280]) {
@@ -232,8 +238,8 @@ test("activity tab interleaves payments and orders, filters rows and never hides
         const stream = await page.locator("#billing .portal-activity__list > [data-activity-at]").evaluateAll((nodes) => nodes.map((node) => (node.dataset.paymentRow ? `payment:${node.dataset.paymentRow}` : `order:${node.dataset.orderRow}`)));
         assert.deepEqual(stream, EXPECTED_ORDER, `${label}: stream is newest first`);
         const rows = await paymentRowsIntact(page, label);
-        assert.deepEqual(rows.filter((row) => row.refund).map((row) => row.id).sort(), ["activity-pay-a", "activity-pay-c"], `${label}: paid rows keep the refund request form`);
-        assert.equal(await page.locator('#billing details[data-payment-row="activity-pay-a"] .portal-activity__pill').innerText().then((text) => text.toLowerCase()), "paid");
+        assert.deepEqual(rows.filter((row) => row.receipt).map((row) => row.id).sort(), ["activity-pay-a", "activity-pay-c"], `${label}: paid rows open their receipt`);
+        assert.equal(await page.locator('#billing [data-payment-row="activity-pay-a"] .portal-activity__pill').innerText().then((text) => text.toLowerCase()), "paid");
 
         const orders = await page.locator("#billing a[data-order-row]").evaluateAll((nodes) => nodes.map((node) => ({ id: node.dataset.orderRow, kind: node.dataset.activityKind, href: node.getAttribute("href"), title: node.querySelector("strong")?.innerText })));
         assert.deepEqual(orders, [
@@ -245,17 +251,17 @@ test("activity tab interleaves payments and orders, filters rows and never hides
 
         await pick(page, "all");
         assert.deepEqual(await visible(page, "#billing .portal-activity__list > [data-activity-at]"), [true, true, true, true, true], `${label}: All shows every row`);
-        await openAndClose(page, "activity-pay-a", label);
+        await openAndClose(page, "activity-pay-b", label);
         await noHorizontalOverflow(page, `${label}/all`);
 
         await pick(page, "internet");
-        assert.deepEqual(await visible(page, "#billing details[data-payment-row]"), [true, true, true], `${label}: Internet shows payments`);
+        assert.deepEqual(await visible(page, "#billing [data-payment-row]"), [true, true, true], `${label}: Internet shows payments`);
         assert.deepEqual(await visible(page, "#billing [data-order-row]"), [false, false], `${label}: Internet hides orders`);
         await openAndClose(page, "activity-pay-b", label);
         await noHorizontalOverflow(page, `${label}/internet`);
 
         await pick(page, "orders");
-        assert.deepEqual(await visible(page, "#billing details[data-payment-row]"), [false, false, false], `${label}: Orders hides payments`);
+        assert.deepEqual(await visible(page, "#billing [data-payment-row]"), [false, false, false], `${label}: Orders hides payments`);
         assert.deepEqual(await visible(page, "#billing [data-order-row]"), [true, true], `${label}: Orders shows orders`);
         await noHorizontalOverflow(page, `${label}/orders`);
 
@@ -280,18 +286,18 @@ test("activity tab interleaves payments and orders, filters rows and never hides
         assert.equal(await page.locator("#billing [data-order-row]").count(), 0, `${label}: no order rows`);
         assert.equal(await page.locator('#activityOrders [data-orders-note="empty"]').count(), 0, `${label}: failure is not reported as "no orders"`);
         await paymentRowsIntact(page, label);
-        const payments = await page.locator("#billing details[data-payment-row]").evaluateAll((nodes) => nodes.map((node) => node.dataset.paymentRow));
+        const payments = await page.locator("#billing [data-payment-row]").evaluateAll((nodes) => nodes.map((node) => node.dataset.paymentRow));
         assert.deepEqual([...payments].sort(), ["activity-pay-a", "activity-pay-b", "activity-pay-c"], `${label}: all three payments render`);
 
         await pick(page, "all");
         assert.equal(await warning.isVisible(), true, `${label}: warning visible in All`);
-        assert.deepEqual(await visible(page, "#billing details[data-payment-row]"), [true, true, true], `${label}: payments visible in All`);
-        await openAndClose(page, "activity-pay-a", label);
+        assert.deepEqual(await visible(page, "#billing [data-payment-row]"), [true, true, true], `${label}: payments visible in All`);
+        await openAndClose(page, "activity-pay-b", label);
         await noHorizontalOverflow(page, `${label}/all`);
 
         await pick(page, "internet");
         assert.equal(await warning.isVisible(), false, `${label}: warning hidden in Internet`);
-        assert.deepEqual(await visible(page, "#billing details[data-payment-row]"), [true, true, true], `${label}: payments visible in Internet`);
+        assert.deepEqual(await visible(page, "#billing [data-payment-row]"), [true, true, true], `${label}: payments visible in Internet`);
         await noHorizontalOverflow(page, `${label}/internet`);
 
         await pick(page, "orders");

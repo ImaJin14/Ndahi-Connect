@@ -27,7 +27,7 @@ test("signed in: five tabs, and each tab's screens open from it", async () => {
   // Home: Device slots → Replace a device.
   await links("device-slots.js", [["Replace a device", /\/replace-device\.html/]]);
   // Internet: Buy a bundle, Payment rules, a saved voucher's printed slip.
-  await links("portal-internet.js", [["Buy a bundle", /\/onboarding\.html/], ["Payment rules", /\/billing-terms\.html/]]);
+  await links("portal-internet.js", [["Buy a bundle", /\/onboarding\.html/], ["Payment rules", /\/billing-terms\.html/], ["Buy for someone else", /\/gift\.html/]]);
   await links("voucher-ready.js", [["Printed slip", /\/voucher-print\.html#ids=/]]);
   // Shop: Product → Checkout → Order tracking; the Home starter kit → Book the install or Pay in 3.
   await links("portal-shop.js", [["Checkout and Order tracking", /#order|order/]]);

@@ -157,7 +157,8 @@ try {
     await page.locator("#dataBalance [data-remaining-data]").waitFor();
     await page.getByText("Your balance and payment history are available here.", { exact: false }).waitFor();
     await page.locator(portalTab("payments")).click();
-    await page.getByRole("button", { name: "View receipt", exact: true }).click();
+    // The new design opens the receipt from the payment's row (#652).
+    if (process.env.NDAHI_UI_VARIANT === "v2") await page.locator("[data-view-receipt]").first().click(); else await page.getByRole("button", { name: "View receipt", exact: true }).click();
     await page.getByRole("dialog", { name: "Payment receipt" }).waitFor();
     await page.locator("#receiptClose").click();
     await page.screenshot({ path: `${screenshots}/dashboard-mobile.png`, fullPage: true });
