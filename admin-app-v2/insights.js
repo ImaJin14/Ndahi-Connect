@@ -91,7 +91,7 @@ function topUsersPanel(data, period) {
   if (!usage || !usage.top.length) return `${head}<p class="admin-insights__empty">${h(L("adminUsageNone"))}</p>`;
   const terms = (u) => u.accessType === "home_wisp_unlimited" ? [u.plan, L("adminInsightsOneRouter")].filter(Boolean).join(" · ")
     : [u.plan, u.validityHours ? bundleLengthWords(u.validityHours) : "", u.deviceSlots ? L(u.deviceSlots === 1 ? "adminInsightsOneDevice" : "adminInsightsDevices", { count: u.deviceSlots }) : ""].filter(Boolean).join(" · ");
-  return head + usage.top.map((u) => { const inner = `<span class="admin-insights__top-main"><strong>${h(u.name || L("adminUnnamedCustomer"))}</strong><span>${h(terms(u))}</span></span><span class="admin-insights__top-used"><strong>${h(usageAmount(u.bytes))}</strong><span>${h(L("adminInsightsOfAll", { share: usageShare(u.bytes, usage.totalBytes) }))}</span></span>`;
+  return head + usage.top.map((u) => { const inner = `<span class="admin-insights__top-main"><strong>${h(u.name || L(u.customerId ? "adminUnnamedCustomer" : "adminACustomer"))}</strong><span>${h(terms(u))}</span></span><span class="admin-insights__top-used"><strong>${h(usageAmount(u.bytes))}</strong><span>${h(L("adminInsightsOfAll", { share: usageShare(u.bytes, usage.totalBytes) }))}</span></span>`;
     return u.customerId ? `<a class="admin-insights__top" href="/dashboard#customer/${encodeURIComponent(u.customerId)}/usage">${inner}</a>` : `<div class="admin-insights__top">${inner}</div>`; }).join("");
 }
 // "5 hours", "7 days", "30 days", as the catalogue names a length.
