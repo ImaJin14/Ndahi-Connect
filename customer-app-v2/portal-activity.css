@@ -242,3 +242,29 @@ a.portal-activity__order:focus-visible { outline: var(--nd-focus-width) solid va
   .portal-activity__status .nd-pill { margin: -3px 0; padding: 3px 9px; font-size: 12px; font-weight: 700; line-height: normal; }
   .portal-activity__open { color: var(--nd-forest); font-weight: 700; text-decoration: underline; }
 }
+
+/* A payment with a receipt opens it (#652; canvas PhoneActivity, DesktopActivity): the whole row is the button. */
+.portal-activity__item--receipt { display: block; }
+.portal-activity .portal-activity__receipt, button.portal-activity__receipt { width: 100%; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-shadow: none; cursor: pointer; }
+button.portal-activity__receipt:hover, button.portal-activity__receipt:active { transform: none; box-shadow: none; background: none; }
+/* Request a refund on the receipt (canvas PhoneReceipt refund = none, form, requested). */
+.portal-receipt .portal-receipt__ask { align-self: flex-start; width: auto; min-height: 44px; margin: -8px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #003b2b; font: 700 14px var(--nd-font-body); text-decoration: underline; box-shadow: none; cursor: pointer; }
+.portal-receipt .portal-receipt__ask:hover { transform: none; background: transparent; }
+.portal-receipt__requested { padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45; }
+.portal-receipt__requested strong { display: block; font-size: 14px; }
+.portal-receipt__requested:focus { outline: none; }
+.portal-refund { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: rgba(16, 36, 28, .45); }
+.portal-refund__sheet { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; width: 100%; margin: 0; padding: 20px 18px 22px; border: 0; border-radius: 20px 20px 0 0; background: #fffef9; box-shadow: none; }
+.portal-refund__sheet h2 { margin: 0; color: #10241c; font: 600 22px var(--nd-font-display); }
+.portal-refund__sheet p { margin: 0; }
+.portal-refund__intro { color: #3d4a44; font-size: 14px; line-height: 1.5; }
+.portal-refund__sheet label { display: block; margin: 0; color: #10241c; font-size: 14px; font-weight: 700; }
+.portal-refund__sheet textarea { box-sizing: border-box; width: 100%; min-height: 0; margin: 0; padding: 12px 14px; border: 1px solid #b8c7bd; border-radius: 10px; background: #ffffff; color: #10241c; font: 15px var(--nd-font-body); resize: none; }
+.portal-refund__sheet textarea[aria-invalid="true"] { border-color: #a73535; }
+.portal-refund__note { color: #5c6963; font-size: 12px; }
+.portal-refund__error { color: #8a2a2a; font-size: 13px; }
+.portal-refund__actions { display: flex; gap: 10px; }
+.portal-refund__actions button { box-sizing: border-box; display: flex; flex: 1; align-items: center; justify-content: center; width: auto; min-height: 50px; margin: 0; padding: 0 16px; border-radius: 10px; font: 700 16px var(--nd-font-body); box-shadow: none; cursor: pointer; }
+.portal-refund__actions button:hover { transform: none; }
+.portal-refund__cancel { border: 1px solid #b8c7bd; background: #fffef9; color: #003b2b; }
+.portal-refund__send { border: 0; background: #b9ee2e; color: #15210c; }
