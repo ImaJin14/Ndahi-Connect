@@ -224,7 +224,9 @@ export function createHandler(opts = {}) {
   let logsTrimmedAt = 0;
   const logTrimDue = () => +clock() - logsTrimmedAt >= 600000 && Boolean(logsTrimmedAt = +clock());
   const housekeepingLoad = () => [
-    { rows: { sessions: { status: ["online"] }, vouchers: { status: ["active", "available", "paused"] },
+    // Bundles: only those that are due (#682), not every active and unused one. Five
+    // seconds ahead of the clock, so one that falls due while this runs is not left a pass.
+    { rows: { sessions: { status: ["online"] }, vouchers: { $match: "bundleDue", at: new Date(+clock() + 5000).toISOString() },
       wifiPairingRequests: { status: ["pending", "awaiting_code", "awaiting_confirmation", "connecting"] },
       dashboardSessions: true, adminSessions: true, customerMfaChallenges: true, customerAccessChallenges: true, rateLimitEvents: true,
       ...(pointsSweepDue(clock()) ? { pointsLedger: true } : {}),
