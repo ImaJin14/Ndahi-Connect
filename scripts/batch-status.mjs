@@ -134,6 +134,28 @@ async function api(route, { method = "GET", body } = {}) {
   return JSON.parse(execFileSync("gh", args, { input, encoding: "utf8", maxBuffer: 64 << 20 }));
 }
 
+// Every open issue has a batch, except the ones the plan lists as outside it
+// (its own status issue and the screen trackers). Pull requests are issues to
+// the API, so they are left out here.
+export function unplanned(plan, issues) {
+  const planned = new Set(plan.batches.flatMap((b) => b.items.map((it) => it.issue)));
+  const outside = new Set(plan.outsidePlan || []);
+  return issues
+    .filter((i) => !i.pull_request && i.state !== "closed" && !planned.has(i.number) && !outside.has(i.number))
+    .map((i) => ({ number: i.number, title: i.title }))
+    .sort((a, b) => a.number - b.number);
+}
+
+async function openIssues(repo) {
+  const out = [];
+  for (let page = 1; page <= 10; page++) {
+    const batch = await api(`repos/${repo}/issues?state=open&per_page=100&page=${page}`);
+    out.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return out;
+}
+
 async function allPulls(repo) {
   const out = [];
   for (let page = 1; page <= 20; page++) {
@@ -188,7 +210,7 @@ export async function collect(plan, repo) {
   return rows;
 }
 
-export function render(plan, rows, today = new Date()) {
+export function render(plan, rows, today = new Date(), notInPlan = []) {
   const verdicts = plan.batches.map((b) => batchVerdict(b, rows.filter((r) => r.batch === b.batch), today));
   const openBatches = rows.filter((r) => r.pr && r.status !== "merged" && r.status !== "closed");
   const s = summarise(plan, verdicts, openBatches);
@@ -204,6 +226,7 @@ export function render(plan, rows, today = new Date()) {
     lines.push(`**Next:** ${s.next < plan.batches.length ? `batch ${s.next} may be worked on now; batch ${s.next + 1} starts once batch ${s.current} is merged.` : "this is the last batch."}`);
     if (s.early.length) lines.push(`**⚠ Too early:** ${s.early.map((r) => `#${r.pr} (batch ${r.batch})`).join(", ")} — pause these until their batch comes up.`);
   }
+  if (notInPlan.length) lines.push(`**⚠ Not in the plan:** ${notInPlan.map((i) => `#${i.number} ${i.title}`).join(" · ")} — every open issue needs a batch (AGENTS.md → "Merge batches").`);
   lines.push("");
   for (const b of plan.batches) {
     const v = verdicts[b.batch];
@@ -226,7 +249,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const plan = JSON.parse(readFileSync(PLAN_FILE, "utf8"));
   const repo = repoSlug();
   const rows = await collect(plan, repo);
-  const { markdown, summary } = render(plan, rows);
+  const { markdown, summary } = render(plan, rows, new Date(), unplanned(plan, await openIssues(repo)));
   console.log(markdown);
   if (process.argv.includes("--update-issue")) {
     if (!Number.isSafeInteger(plan.trackingIssue) || plan.trackingIssue < 1) throw new Error("trackingIssue in merge-batches.json must be an issue number");
