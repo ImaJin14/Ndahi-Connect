@@ -96,7 +96,8 @@ const OPEN = ["preparing", "ready", "review"];
 const FILTERS = ["all", "waiting", "paid", "ready", "review", "collected", "refunded", "cancelled", "expired"];
 const named = (name) => (name && typeof name === "object" ? name[currentLanguage()] || name.en || "" : String(name || ""));
 // An account holder by name; a guest by their masked number, as drawn.
-const orderWho = (o) => (o.customerId ? o.contact.name : L("adminWhoGuest", { phone: maskPhone(o.contact.phone) }));
+// An auditor's orders name no customer (#665).
+const orderWho = (o) => (!o.contact?.name && !o.contact?.phone ? L("adminACustomer") : o.customerId ? o.contact.name : L("adminWhoGuest", { phone: maskPhone(o.contact.phone) }));
 const orderMethod = (o) => paymentMethod({ network: o.network, provider: o.payment?.provider });
 const HISTORY = { ready: "adminStoreDid_ready", collect: "adminStoreDid_collect", refund: "adminStoreDid_refund", cancel: "adminStoreDid_cancel", contact: "adminStoreDid_contact",
   notes: "adminStoreDid_notes", "rotate-link": "adminStoreDid_rotate", verify: "adminStoreDid_verify", "refund-reference": "adminStoreDid_reference" };

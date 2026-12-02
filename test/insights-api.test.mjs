@@ -21,7 +21,13 @@ test("insights limits financial data to permitted staff and marks availability",
     assert.equal(res.body.devices.status, "collecting");
     assert.equal(res.body.availability.accessPointLoad.status, "unavailable");
   }
-  for (const role of ["operator", "auditor", "reseller", "unknown", undefined]) {
+  {
+    // #665: an auditor reads Insights, with no customer named in it.
+    const { res } = await call(`/api/admin/insights${query}`, "auditor");
+    assert.equal(res.status, 200);
+    for (const row of res.body.usage?.top || []) { assert.equal(row.name, null); assert.equal(row.customerId, null); }
+  }
+  for (const role of ["operator", "reseller", "unknown", undefined]) {
     const { res } = await call(`/api/admin/insights${query}`, role === undefined ? null : role);
     assert.equal(res.status, 403);
     assert.equal(res.body.collections, undefined);

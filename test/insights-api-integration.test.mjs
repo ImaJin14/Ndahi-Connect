@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createServer, createStore } from "../server.mjs";
 import { hashSecret } from "../lib/security.mjs";
 
-test("the admin router serves Insights to the owner only", async (t) => {
+test("the admin router serves Insights to the owner and the auditor only", async (t) => {
   const store = createStore({ persistent: false }), secret = "insights-integration-secret";
   await store.transaction((s) => {
     for (const role of ["owner", "operator", "auditor", "reseller"]) {
@@ -42,7 +42,8 @@ test("the admin router serves Insights to the owner only", async (t) => {
   assert.deepEqual(body.funnel.variants.v2, { wifi_page: 2, signed_in: 1, payment_started: 1, paid: 2 });
   assert.equal(body.availability.funnel.status, "available");
   assert.equal(body.devices.status, "collecting");
-  for (const role of ["operator", "auditor", "reseller"]) {
+  assert.equal((await get("auditor")).status, 200, "#665: an auditor reads Insights");
+  for (const role of ["operator", "reseller"]) {
     const refused = await get(role);
     assert.equal(refused.status, 403, role);
     assert.equal((await refused.json()).collections, undefined, role);
