@@ -12,6 +12,8 @@ import { bundleLength } from "./bundle-length.js";
 import { mountRecords } from "/records.js";
 import { maskPhone, paymentFor, paymentMethod, paymentStatus, saveFile } from "/payments.js";
 import { requestAdminActionProof } from "/action-proof.js";
+import { renderVoucherCard } from "./voucher-card.js";
+import { openVoucherPrintPreview } from "../shared-app/voucher-print-preview.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const locale = () => (currentLanguage() === "fr" ? "fr" : "en-GB");
@@ -288,6 +290,13 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   // the end and the Home WISP router. Earlier bundles keep data left and devices.
   const unlimited = active && bundle.accessType, personal = unlimited && bundle.accessType === "personal_unlimited";
   const router = bundle && bundle.homeRouter;
+  // The active voucher's code, with Print voucher and Open voucher (canvas:
+  // AdminCustomerDetail, #631): owners and operators, the roles the API lets
+  // print a customer's voucher. Without an active bundle there is neither.
+  // The customers list never carries codes, so the code comes from the voucher's
+  // own answer and the row and buttons show once it arrives.
+  const printable = Boolean(active && canManage);
+  const codeRow = printable ? `<div class="admin-row admin-row--code" data-voucher-code hidden><span class="admin-row__label">${h(L("adminVoucherCodeRow"))}</span><strong class="admin-customer__code"></strong></div>` : "";
   const rows = (unlimited ? [
     row(L("adminActiveBundle"), bundle.name || "—"),
     row(L("adminTimeLeft"), detailTimeLeft(bundle.msLeft)),
@@ -296,12 +305,15 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
     personal ? row(L("adminDeviceSlotsRow"), L("adminSlotsUsedOf", { used: bundle.slotsUsed ?? 0, total: bundle.deviceSlots ?? "—" })) : "",
     bundle.expiresAt ? row(L("adminEnds"), when(bundle.expiresAt)) : "",
     row(L("adminHomeWispRouter"), router && router.registered ? [router.name, router.mac].filter(Boolean).join(" · ") : L("adminNoneRegistered")),
+    printable ? codeRow : "",
   ] : [
     row(L("adminActiveBundle"), active ? bundle.name || "—" : bundleText(c.summary)),
     active ? row(L("adminDataLeftLabel"), bundle.remainingBytes == null ? L("adminUnlimited") : L("adminDataOf", { left: gb(bundle.remainingBytes), total: gb(bundle.quotaBytes) })) : "",
     active && bundle.expiresAt ? row(L("adminEnds"), day(bundle.expiresAt)) : "",
     active ? row(L("adminColDevices"), devicesText(c.summary)) : "",
-  ]).join("");
+    printable ? codeRow : "",
+  ]).join("") + (printable ? `<div class="admin-customer__voucher" data-voucher-code hidden><button type="button" class="nd-btn" data-print-voucher>${h(L("adminPrintVoucher"))}</button><a class="nd-btn nd-btn--secondary" href="/dashboard#voucher/${encodeURIComponent(bundle.id)}">${h(L("adminOpenVoucher"))}</a></div>
+<p class="nd-meta admin-customer__voucher-note" data-voucher-code hidden>${h(L("adminPrintVoucherNote"))}</p>` : "");
   // Support actions as drawn (owner, 26 Nov, #341): Send PIN reset email,
   // Remove lost passkeys (owners; with none it says so), Give a voucher,
   // Revoke current subscription and Suspend. Each confirms and is audited.
@@ -331,6 +343,13 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   <div class="admin-form__actions"><button type="button" class="nd-btn nd-btn--secondary" data-confirm-cancel>${h(L("adminCancel"))}</button><button type="submit" class="nd-btn" data-confirm-go></button></div>
   <p class="admin-saved" role="status" aria-live="polite" data-confirm-message></p></form></dialog>`;
   wireSupport(host, { call, c, bundle, name, context: { call, id, role, canManage, storeRole, setHead, statusHost } });
+  if (printable) void call(`/api/admin/vouchers/${encodeURIComponent(bundle.id)}/details?full=1`).then((data) => {
+    const code = data?.detail?.code;
+    if (!code || !host.isConnected) return;
+    host.querySelector(".admin-customer__code").textContent = String(code).replace(/^NC-/, "");
+    host.querySelectorAll("[data-voucher-code]").forEach((each) => { each.hidden = false; });
+    host.querySelector("[data-print-voucher]").onclick = (event) => void printVoucher(event.currentTarget, { c, call, name, bundle: { ...bundle, code, qr: data.detail.qr || "" } });
+  }).catch(() => {});
 
   // The customer's usage (#623): one request, for Overview's row and the Usage tab.
   const usage = call(`/api/admin/customers/${encodeURIComponent(c.id)}/usage`).catch((error) => ({ error }));
@@ -369,9 +388,62 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   if (storeRole) call("/api/admin/home").then((home) => {
     const rowsHost = host.querySelector(".admin-customer__overview .admin-rows");
     if (!rowsHost || !home || !home.enabled) return;
-    rowsHost.insertAdjacentHTML("beforeend", row(L("adminHomeRouter"), L((home.households || []).some((x) => x.customerId === c.id) ? "adminLinked" : "adminNotLinked")));
+    (rowsHost.querySelector(".admin-row--code") || rowsHost.querySelector(".admin-row:last-of-type")).insertAdjacentHTML(rowsHost.querySelector(".admin-row--code") ? "beforebegin" : "afterend", row(L("adminHomeRouter"), L((home.households || []).some((x) => x.customerId === c.id) ? "adminLinked" : "adminNotLinked")));
   }).catch(() => {});
   return true;
+}
+
+// Print voucher (canvas: AdminCustomerDetail print="open", #631): the slip for
+// a running bundle beside the paper width, who to hand it to, Print and Cancel.
+// Print opens the thermal print page every slip uses and records the print
+// against the customer. A real modal: focus moves in, Escape closes, and focus
+// returns to Print voucher.
+function printVoucher(opener, { call, c, bundle, name }) {
+  const first = String(name).trim().split(/\s+/)[0] || L("adminPrintCustomerFallback"), code = String(bundle.code).replace(/^NC-/, "");
+  const slots = Number(bundle.deviceSlots) || 0, full = bundle.accessType === "personal_unlimited" && slots > 0 && Number(bundle.slotsUsed) >= slots;
+  const voucher = { id: bundle.id, code: bundle.code, qrCode: bundle.qr, expiresAt: bundle.expiresAt, accessType: bundle.accessType, validityHours: bundle.validityHours,
+    deviceSlots: bundle.deviceSlots, deviceLimit: bundle.deviceLimit, quotaBytes: bundle.quotaBytes, plan: { name: bundle.name } };
+  let paper = 58, sent = false;
+  const dialog = document.createElement("dialog");
+  dialog.className = "admin-print-dialog";
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-labelledby", "printVoucherTitle");
+  dialog.innerHTML = `<div class="admin-print-dialog__slip"><div class="admin-print-dialog__scale">${renderVoucherCard(voucher, voucher.plan, { active: true })}</div></div>
+<div class="admin-print-dialog__side">
+  <h2 class="admin-print-dialog__title" id="printVoucherTitle">${h(L("adminPrintVoucherTitle", { name }))}</h2>
+  <p class="admin-print-dialog__line"><strong>${h(bundle.name || "—")}</strong> · <span class="admin-print-dialog__code">${h(code)}</span>${bundle.expiresAt ? ` · ${h(L("adminPrintVoucherLine", { date: `${day(bundle.expiresAt, { weekday: "short" }).replace(",", "")} · ${clock(bundle.expiresAt)}` }))}` : ""}</p>
+  <fieldset class="admin-print-dialog__paper"><legend>${h(L("adminPrintPaper"))}</legend><div>
+    ${[58, 80].map((mm) => `<button type="button" aria-pressed="${mm === 58}" data-paper="${mm}">${h(L(mm === 80 ? "adminPrintPaper80" : "adminPrintPaper58"))}</button>`).join("")}</div></fieldset>
+  ${full ? `<p class="admin-print-dialog__slots">${h(L(slots === 2 ? "adminPrintSlotsBoth" : slots === 1 ? "adminPrintSlotsOne" : "adminPrintSlotsAll", { name: first, count: slots }))}</p>` : ""}
+  <p class="admin-print-dialog__warn" role="note"><strong>${h(L("adminPrintHandOnly", { name: first }))}</strong> ${h(L("adminPrintHandNote"))}</p>
+  <p class="admin-saved" role="alert" data-print-message hidden></p>
+  <div class="admin-print-dialog__actions"><button type="button" class="nd-btn" data-print-go>${h(L("adminPrintGo"))}</button><button type="button" class="nd-btn nd-btn--secondary" data-print-close>${h(L("adminCancel"))}</button></div>
+</div>`;
+  document.body.append(dialog);
+  const go = dialog.querySelector("[data-print-go]"), closer = dialog.querySelector("[data-print-close]"), message = dialog.querySelector("[data-print-message]");
+  dialog.querySelectorAll("[data-paper]").forEach((button) => { button.onclick = () => {
+    paper = Number(button.dataset.paper);
+    dialog.querySelectorAll("[data-paper]").forEach((each) => each.setAttribute("aria-pressed", String(each === button)));
+  }; });
+  closer.onclick = () => dialog.close();
+  dialog.addEventListener("close", () => { dialog.remove(); opener.focus(); });
+  go.onclick = async () => {
+    if (sent) return;
+    // The print page opens from this click; the request then records the print
+    // against the customer and says so when the bundle changed meanwhile.
+    message.hidden = true;
+    go.disabled = true;
+    try {
+      openVoucherPrintPreview({ voucherIds: [bundle.id], widthMm: paper, customerId: c.id });
+      await call("/api/admin/vouchers/print", { method: "POST", body: JSON.stringify({ customerId: c.id }) });
+      sent = true;
+      go.textContent = L("adminPrintSent");
+      closer.textContent = L("adminPrintDone");
+      closer.focus();
+    } catch (error) { message.textContent = error.message; message.hidden = false; go.disabled = false; }
+  };
+  dialog.showModal();
+  go.focus();
 }
 
 // Payments & orders: the customer's payments (found by customer id) and,

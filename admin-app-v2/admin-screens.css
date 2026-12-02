@@ -173,6 +173,10 @@ body[data-admin-view="voucher-print"] .nd-pagehead > div:first-child { flex: 1 1
 .voucher-card__brand strong { display: block; font-family: var(--nd-font-display); font-size: 18px; }
 .voucher-card__brand small { color: #b9ee2e; font-size: 9px; font-weight: 700; letter-spacing: 0.26em; }
 .voucher-card__price { font-size: 16px; }
+/* A running bundle's slip (kind="active", #631): the lime tag and when it ends. */
+.voucher-card__tag { padding: 4px 10px; border-radius: 999px; background: #b9ee2e; color: #15210c; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.voucher-card__active { display: flex; flex-direction: column; gap: 4px; margin: 14px 18px 0; padding: 12px 14px; border: 2px solid #003b2b; border-radius: 10px; color: #3d4a44; font-size: 13px; line-height: 1.45; }
+.voucher-card__active strong { color: #10241c; font-size: 15px; }
 .voucher-card__body { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
 .voucher-card__qr { box-sizing: content-box; flex-shrink: 0; width: 120px; height: 120px; border: 1px solid #dfe5dc; background: #ffffff; }
 .voucher-card__plan { overflow: hidden; margin: 0; white-space: nowrap; text-overflow: ellipsis; color: #4d6b00; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -253,6 +257,36 @@ body[data-admin-view="voucher-print"] .nd-pagehead > div:first-child { flex: 1 1
 .admin-row { display: flex; justify-content: space-between; align-items: center; gap: var(--nd-space-12); padding: var(--nd-space-12) 0; border-bottom: 1px solid var(--nd-line); font-size: var(--nd-fs-small); }
 .admin-row:last-child { border-bottom: 0; }
 .admin-row__label { color: var(--nd-muted); }
+/* A customer's active voucher (canvas: AdminCustomerDetail, #631): the code, Print voucher and Open voucher. */
+.admin-row--code { border-bottom: 0; }
+.admin-row--code[hidden], .admin-customer__voucher[hidden] { display: none; }
+.admin-customer__code { font-family: var(--nd-font-mono); letter-spacing: 0.06em; }
+.admin-customer__voucher { display: flex; flex-wrap: wrap; gap: var(--nd-space-10); margin-top: var(--nd-space-8); }
+.admin-customer__voucher .nd-btn { min-height: 46px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
+.admin-customer__voucher .nd-btn:first-child { padding: 0 18px; border: 0; }
+.admin-customer__voucher-note { margin: var(--nd-space-10) 0 0; }
+/* Print voucher (print="open"): the slip at 0.8 beside the paper width and who to hand it to. */
+.admin-print-dialog { box-sizing: border-box; width: 840px; max-width: calc(100% - 48px); margin: 64px auto auto; padding: 26px; border: 0; border-radius: 18px; background: var(--nd-paper); color: var(--nd-ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }
+.admin-print-dialog[open] { display: flex; flex-wrap: wrap; gap: 26px; }
+.admin-print-dialog::backdrop { background: rgba(16, 36, 28, 0.55); }
+.admin-print-dialog__slip { flex: 0 0 336px; overflow: hidden; height: 476px; border-radius: 12px; background: #eef0ee; }
+.admin-print-dialog__scale { width: 420px; height: 595px; transform: scale(0.8); transform-origin: 0 0; }
+.admin-print-dialog__side { display: flex; flex: 1 1 300px; flex-direction: column; gap: 14px; min-width: 0; }
+.admin-print-dialog__title { margin: 0; font: 600 26px var(--nd-font-display); }
+.admin-print-dialog__line { margin: -6px 0 0; color: #3d4a44; font-size: 14px; line-height: 1.5; }
+.admin-print-dialog__code { font-family: var(--nd-font-mono); }
+.admin-print-dialog__paper { margin: 0; padding: 0; border: 0; }
+.admin-print-dialog__paper legend { margin-bottom: 8px; padding: 0 2px; font-size: 13px; font-weight: 700; }
+.admin-print-dialog__paper > div { display: flex; flex-direction: column; gap: 8px; }
+.admin-print-dialog__paper button { box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #b8c7bd; border-radius: 9px; background: var(--nd-paper); color: #3d4a44; font: 700 14px var(--nd-font-body); text-align: left; cursor: pointer; }
+.admin-print-dialog__paper button[aria-pressed="true"] { border: 2px solid var(--nd-forest); background: #f3f9e8; color: var(--nd-forest); }
+.admin-print-dialog__slots, .admin-print-dialog__warn { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
+.admin-print-dialog__slots { background: #eef3e9; color: #3d4a44; }
+.admin-print-dialog__warn { background: #fff4e0; color: #6b3a00; }
+.admin-print-dialog .admin-saved { margin: 0; }
+.admin-print-dialog__actions { display: flex; gap: 10px; margin-top: auto; }
+.admin-print-dialog__actions .nd-btn { min-height: 44px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
+.admin-print-dialog__actions .nd-btn:first-child { padding: 0 18px; border: 0; }
 .admin-support { display: flex; flex-direction: column; gap: var(--nd-space-10); }
 .admin-support .nd-h2 { margin: 0 0 var(--nd-space-4); font-size: 20px; }
 .admin-support .nd-meta { margin: 0; }

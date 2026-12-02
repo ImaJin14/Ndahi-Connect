@@ -16,6 +16,8 @@ try {
 } catch {
   ids = [];
 }
+// A customer's running bundle, printed from their page in admin (#631).
+const customerId = admin && /^[A-Za-z0-9_-]{1,100}$/.test(params.get("customer") || "") ? params.get("customer") : "";
 width.value = params.get("width") === "80" ? "80" : "58";
 history.replaceState(null, "", location.pathname);
 window.opener = null;
@@ -52,6 +54,7 @@ async function render() {
       await call("/vouchers/print-preview", {
         voucherIds: ids,
         widthMm: Number(width.value),
+        ...(customerId ? { customerId } : {}),
       })
     ).json();
     if (current !== sequence) return;
@@ -88,6 +91,7 @@ download.onclick = async () => {
     const response = await call("/vouchers/print-pdf", {
       voucherIds: ids,
       widthMm: Number(width.value),
+      ...(customerId ? { customerId } : {}),
     });
     const blob = await response.blob();
     if (

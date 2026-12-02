@@ -3,6 +3,7 @@ export function openVoucherPrintPreview({
   voucherIds = [],
   widthMm = 58,
   target = window,
+  customerId = "",
 } = {}) {
   const ids = [
     ...new Set(
@@ -14,6 +15,8 @@ export function openVoucherPrintPreview({
   const fragment = new URLSearchParams({
     ids: JSON.stringify(ids),
     width: widthMm === 80 ? "80" : "58",
+    // A customer's running bundle, printed from their page in admin (#631).
+    ...(customerId ? { customer: customerId } : {}),
   });
   const url = "/voucher-print.html#" + fragment;
   const page = target.open(url, "_blank", "noopener");

@@ -81,7 +81,7 @@ export function formatDeviceLabel(deviceLimit, accessMode) {
 export function sanitizePrintableVoucher(
   voucher = {},
   fallbackPlan = {},
-  { issued = false, now = Date.now() } = {},
+  { issued = false, now = Date.now(), active = false } = {},
 ) {
   const plan =
     voucher.plan && typeof voucher.plan === "object"
@@ -134,10 +134,23 @@ export function sanitizePrintableVoucher(
           Number(voucher.usedBytes || 0) >= Number(voucher.quotaBytes)
         ? "exhausted"
         : status;
+  // A running bundle printed from the customer's page (canvas: VoucherSlip
+  // kind="active", #631): "Active bundle" where a sale slip has its price, when
+  // it ends, and the time it was printed. Still no name or number.
+  const stamp = (value, weekday) => new Intl.DateTimeFormat("en-GB", { ...(weekday ? { weekday: "short" } : {}), day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Douala" }).format(new Date(value)).replace(",", "").replace(/\bSept\b/, "Sep")
+    + " · " + new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Douala" }).format(new Date(value));
+  const running = active && status === "active";
+  const slots = Number(voucher.deviceSlots ?? deviceLimit) || 1;
   const safe = {
     code,
     planName,
-    priceLabel: formatPriceFcfa(price),
+    priceLabel: running ? "Active bundle" : formatPriceFcfa(price),
+    ...(running ? {
+      activeUntil: Number.isFinite(Date.parse(expiresAt)) ? `Active until ${stamp(expiresAt, true)}` : "",
+      activeNote: slots === 1 ? "Connects 1 device. Anyone with this code can use the device slot on this bundle when it is free, so keep it safe."
+        : `Connects up to ${slots} devices. Anyone with this code can use a free device slot on this bundle, so keep it safe.`,
+      printedNote: `Keep this slip safe · Printed ${stamp(now)}`,
+    } : {}),
     allowanceLabel: formatAllowanceLabel(quotaGb, voucher.quotaBytes),
     validityLabel: formatValidityLabel(validityHours),
     deviceLabel: formatDeviceLabel(deviceLimit, voucher.accessMode),
@@ -238,7 +251,7 @@ export function renderVoucherSlip(
     .map((line) => `<li>${h(line)}</li>`)
     .join(
       "",
-    )}</ol><p style="margin:6px 0 0;font-size:9px;">${h(item.notice)}</p></footer>
+    )}</ol>${item.activeNote ? `<p class="thermal-active" style="margin:6px 0 0;padding:5px;border:2px solid #000;font-size:10px;">${item.activeUntil ? `<strong style="display:block;font-size:11px;">${h(item.activeUntil)}</strong>` : ""}${h(item.activeNote)}</p>` : ""}<p style="margin:6px 0 0;font-size:9px;">${h(item.printedNote || item.notice)}</p></footer>
 </article>`;
 }
 
