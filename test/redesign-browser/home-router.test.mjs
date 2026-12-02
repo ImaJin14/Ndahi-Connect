@@ -4,6 +4,7 @@ import http from "node:http";
 import { createStaticServer } from "../../static-server.mjs";
 import { pairingFixture } from "../helpers/wifi-pairing-fixture.mjs";
 import { ensureHome, reserveHomeLink } from "../../lib/home.mjs";
+import { seedCatalogue } from "../../lib/catalogue.mjs";
 import { lowContrastText } from "../../scripts/ui-checks.mjs";
 
 // Home WISP router (#351, canvas PhoneHomeRouter; owner 27 Nov). The router's
@@ -15,7 +16,7 @@ const listen = (server) => new Promise((r) => server.listen(0, "127.0.0.1", () =
 const text = async (locator) => (await locator.evaluate((el) => el.innerText)).replace(/\s+/g, " ").trim();
 const LOGIN = "https://connect.home.test/login";
 
-test("the Home WISP router page: register, Router found, sharing, paused, replacing; earlier NDAHI Home keeps its page", { timeout: 240000 }, async (t) => {
+test("the Home WISP router page: register, Router found, sharing, paused, replacing; without Home WISP, Buy; ended, Renew", { timeout: 240000 }, async (t) => {
   const website = await listen(http.createServer()), portal = `http://127.0.0.1:${website.address().port}`;
   const f = await pairingFixture({ origin: portal, now: new Date(), liveClock: true, env: { NETWORK_QUEUE_ENABLED: "false", NDAHI_HOME_ENABLED: "true" } });
   const seed = (state) => f.store.transaction((s) => {
@@ -24,12 +25,15 @@ test("the Home WISP router page: register, Router found, sharing, paused, replac
     s.homeConnections = []; s.homeOperations = []; s.homeChallenges = []; delete s.customers.find((c) => c.id === "c1").homeConnectionId;
     const v = { id: "hw", customerId: "c1", planId: "home-wisp-30d", code: "NC-HOME-0001", status: "available", quotaBytes: null, usedBytes: 0, deviceLimit: 1, accessType: "home_wisp_unlimited",
       deviceSlots: 1, startsOnFirstConnection: true, validityHours: 720, createdAt: new Date().toISOString(), routerSyncStatus: "synchronized" };
+    if (["legacy", "ended"].includes(state)) { seedCatalogue(s, new Date()); s.catalogue.mode = "unlimited"; }
     if (state === "legacy") { s.vouchers.push({ id: "old", customerId: "c1", status: "active", accessMode: "home", quotaBytes: 5e10, usedBytes: 0, activatedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 864e5).toISOString() }); return; }
     s.vouchers.unshift(v);
     if (state !== "waiting") {
       s.homeChallenges.push({ id: "ch", customerId: "c1", sessionId: "main", status: "ready", expiresAt: new Date(Date.now() + 120000).toISOString(), routerRevision: s.networkSetup.connections.router.revision });
       reserveHomeLink(s, "c1", { challengeId: "ch", mac: "AA:BB:CC:9C:31:E4", address: "10.20.0.9", hostId: "*h", sessionId: "*s" }, "ch", "Home router", new Date());
       Object.assign(v, { status: "active", activatedAt: new Date().toISOString(), expiresAt: "2026-12-22T17:03:00.000Z", accessMode: "home", homeStatus: state === "paused" ? "activation_pending" : "connected" });
+      // Ended: the router stays registered, its Home WISP is over.
+      if (state === "ended") Object.assign(v, { status: "expired", activatedAt: new Date(Date.now() - 31 * 864e5).toISOString(), expiresAt: new Date(Date.now() - 864e5).toISOString(), homeStatus: "expired" });
       if (state === "paused") s.homeOperations.push({ id: "op1", customerId: "c1", kind: "refresh", status: "retry", attempts: 2, lastAttemptAt: new Date(Date.now() - 120000).toISOString(), nextAttemptAt: new Date(Date.now() + 8000).toISOString() });
     }
   });
@@ -92,10 +96,24 @@ test("the Home WISP router page: register, Router found, sharing, paused, replac
   assert.deepEqual(await lowContrastText(page), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 
-  // An earlier NDAHI Home bundle keeps today's page.
+  // Without Home WISP (an earlier NDAHI Home bundle only): no router can be registered;
+  // what Home WISP is and Buy, its price from the catalogue (owner, 2 Dec; canvas "none").
   await seed("legacy");
   await page.reload();
-  await page.locator("#homeStatus").waitFor();
-  assert.equal(await page.locator(".home-wisp").count(), 0);
+  await page.getByRole("heading", { name: "A home router comes with Home WISP Unlimited" }).waitFor();
+  assert.equal(await text(page.locator(".home-wisp__offer")), "Home WISP Unlimited · 30 days 50,000 XAF Unlimited data for 30 days Share with your household through a supported WISP router Register your router after paying Time starts when you first connect");
+  assert.equal(await page.getByRole("link", { name: "Buy Home WISP Unlimited" }).getAttribute("href"), "/onboarding.html?plan=home-wisp-30d");
+  assert.equal(await page.locator(".home-wisp__steps, [data-home-find], #homeStatus").count(), 0, "no linking steps");
+  assert.deepEqual(await lowContrastText(page), []);
+  await page.screenshot({ path: "/tmp/ndahi-home-router-none.png" });
+  // Home WISP ended: the router stays registered, sharing stopped, and Renew (canvas "ended").
+  await seed("ended");
+  await page.reload();
+  await page.locator(".home-wisp__status--ended").waitFor();
+  assert.match(await text(page.locator(".home-wisp__status")), /^REGISTERED ROUTER Ended Sharing stopped Router ••:9C:31:E4 Subscription Ended \w{3} \d{1,2} \w{3} · \d\d:\d\d$/);
+  assert.match(await page.locator(".home-wisp__ends").innerText(), /^Ended \d{1,2} [A-Z][a-z]{2}$/);
+  assert.equal(await page.getByRole("link", { name: "Renew · 50,000 XAF" }).getAttribute("href"), "/onboarding.html?plan=home-wisp-30d");
+  assert.deepEqual(await lowContrastText(page), []);
+  await page.screenshot({ path: "/tmp/ndahi-home-router-ended.png" });
   assert.deepEqual(errors, []);
 });

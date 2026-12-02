@@ -30,6 +30,12 @@ const waiting = (s, customerId, extra = {}) => {
   s.vouchers.unshift(v);
   return v;
 };
+// A router registered with an earlier Home WISP that has since ended (registering needs one, owner 2 Dec).
+function routerFromEndedHomeWisp(s, customerId, now = at, mac = MAC) {
+  const earlier = waiting(s, customerId, { code: "NC-HOME-0000" }), link = registerRouter(s, customerId, now, mac);
+  Object.assign(earlier, { status: "expired", activatedAt: new Date(+now - 31 * 864e5).toISOString(), expiresAt: new Date(+now - 864e5).toISOString() });
+  return link;
+}
 function state() {
   const s = blank();
   s.customers.push({ id: "c1", phone: "670050001", name: "Amina" }, { id: "c2", phone: "670050002", name: "Paul" });
@@ -56,6 +62,7 @@ test("registering the router starts the waiting bundle, once, on that router, wi
 
 test("another account can't register the same router, and a gift saved behind a running bundle waits", () => {
   const s = state();
+  waiting(s, "c1"); waiting(s, "c2");
   registerRouter(s, "c1");
   assert.throws(() => registerRouter(s, "c2"), { code: "HOME_ALREADY_LINKED" });
   const t = state(), gift = waiting(t, "c1");
@@ -87,7 +94,7 @@ test("never started or used on the direct path: a code, a device request or a mo
 
 test("Personal Unlimited is never bought into Home router mode; Home WISP isn't sold while NDAHI Home is off", () => {
   const s = state();
-  registerRouter(s, "c1");
+  routerFromEndedHomeWisp(s, "c1");
   const options = { clock: () => at, provider: "mock", accountCustomerId: "c1", requester: { ip: "198.51.100.2" }, homeEnabled: true };
   const personal = reservePurchase(s, { planId: "unlimited-7d-1", action: "switch", accessMode: "home", requestKey: "p".repeat(32) }, options);
   assert.equal(personal.status, 201, JSON.stringify(personal.body));
@@ -135,7 +142,7 @@ test("bought through checkout: refused while NDAHI Home is off; paid, it waits f
   assert.equal(s.routerCommands.some((c) => c.targetId === v.id), false);
   // A second customer with a router already registered: starts on it at payment.
   const second = await f.call("/api/purchase", { phone: "699445566", planId: "home-wisp-30d", network: "mtn", requestKey: randomUUID() });
-  await f.store.transaction((st) => { registerRouter(st, st.payments.find((p) => p.id === second.body.payment.id).customerId, at, "AA:BB:CC:00:00:77"); });
+  await f.store.transaction((st) => { routerFromEndedHomeWisp(st, st.payments.find((p) => p.id === second.body.payment.id).customerId, at, "AA:BB:CC:00:00:77"); });
   assert.equal((await f.call(`/api/payments/${second.body.payment.id}/confirm`, {})).status, 200);
   s = await f.store.snapshot(); v = s.vouchers.find((x) => x.paymentId === second.body.payment.id);
   assert.deepEqual([v.status, v.accessMode, v.expiresAt], ["active", "home", new Date(+at + 720 * HOUR).toISOString()]);
@@ -146,20 +153,17 @@ test("bought through checkout: refused while NDAHI Home is off; paid, it waits f
   assert.deepEqual([resale.status, resale.body.code], [400, "HOME_WISP_NOT_RESALE"]);
 });
 
-test("a legacy bundle is unaffected: an earlier plan bought for a Home router, and an existing NDAHI Home bundle, are exactly as before", () => {
+test("an earlier plan asked for a router is bought for the customer's own devices; no other bundle goes through the router (owner, 2 Dec)", () => {
   const s = state();
   s.catalogue.mode = "legacy";
-  const link = registerRouter(s, "c1");
+  routerFromEndedHomeWisp(s, "c1");
   const options = { clock: () => at, provider: "mock", accountCustomerId: "c1", requester: { ip: "198.51.100.2" }, homeEnabled: true };
   const legacy = reservePurchase(s, { planId: "weekly", action: "switch", accessMode: "home", requestKey: "w".repeat(32) }, options);
   assert.equal(legacy.status, 201, JSON.stringify(legacy.body));
-  assert.deepEqual([legacy.payment.accessMode, legacy.payment.homeConnectionId, legacy.payment.homeGeneration], ["home", link.id, link.generation], "Home mode as before");
-  // An NDAHI Home bundle already running on the router: registering again and
-  // the Home WISP start leave it byte for byte.
-  s.vouchers.push({ id: "home-legacy", customerId: "c1", planId: "monthly", status: "active", quotaBytes: 15e9, usedBytes: 1e9, deviceLimit: 1, accessMode: "home",
-    homeConnectionId: link.id, homeGeneration: link.generation, homeStatus: "connected", activatedAt: at.toISOString(), expiresAt: new Date(+at + 720 * HOUR).toISOString() });
-  const before = JSON.stringify(s.vouchers);
+  assert.deepEqual([legacy.payment.accessMode, legacy.payment.homeConnectionId], ["direct", undefined], "not through the router");
+  // An earlier NDAHI Home bundle, or one archived, can't be moved onto the router.
+  s.vouchers.push({ id: "home-legacy", customerId: "c1", planId: "monthly", status: "active", quotaBytes: 15e9, usedBytes: 1e9, deviceLimit: 1,
+    activatedAt: at.toISOString(), expiresAt: new Date(+at + 720 * HOUR).toISOString() });
+  assert.throws(() => requestHomeMode(s, "c1", "home-legacy", "home", at), { code: "HOME_BUNDLE_UNAVAILABLE" });
   assert.equal(startHomeWisp(s, "c1", at), null);
-  registerRouter(s, "c1");
-  assert.equal(JSON.stringify(s.vouchers), before);
 });

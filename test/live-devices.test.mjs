@@ -117,7 +117,7 @@ test("Disconnect on a Home WISP router ends only its session; a failure retries 
   await store.transaction((s) => {
     s.customers.push({ id: "c1", phone: "670050001" });
     s.networkSetup = { connections: { router: { mode: "live", revision: "r1" } }, runtimeRouterEnabled: true };
-    s.vouchers.push({ id: "v1", customerId: "c1", planId: "daily", code: "NC-AAAA-1111", status: "active", quotaBytes: null, usedBytes: 20, deviceLimit: 3, activatedAt: at.toISOString(), expiresAt: new Date(+at + 864e5).toISOString() });
+    s.vouchers.push({ id: "v1", customerId: "c1", planId: "home-wisp-30d", accessType: "home_wisp_unlimited", code: "NC-AAAA-1111", status: "active", quotaBytes: null, usedBytes: 20, deviceLimit: 3, activatedAt: at.toISOString(), expiresAt: new Date(+at + 864e5).toISOString() });
     ensureHome(s).homeChallenges.push({ id: "ch1", customerId: "c1", sessionId: "s1", status: "ready", expiresAt: new Date(+at + 120000).toISOString(), routerRevision: "r1" });
     reserveHomeLink(s, "c1", { challengeId: "ch1", mac: "AA:BB:CC:DD:EE:99", address: "10.20.0.9", hostId: "*h1", sessionId: "*s1" }, "ch1", "Home", at);
     requestHomeMode(s, "c1", "v1", "home", at);

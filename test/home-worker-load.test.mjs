@@ -12,7 +12,8 @@ test("100 synthetic households refresh in bounded fair batches with no duplicate
       const customerId = `load-c${i}`, id = `load-v${i}`, link = `load-h${i}`, generation = `load-g${i}`;
       s.customers.push({ id: customerId, phone: String(670050000 + i), homeConnectionId: link });
       s.homeConnections.push({ id: link, customerId, generation, status: "linked", routerRevision: "r1" });
-      s.vouchers.push({ id, customerId, status: "active", accessMode: "home", homeStatus: "connected", usedBytes: 0,
+      // Only Home WISP Unlimited runs on a router (owner, 2 Dec).
+      s.vouchers.push({ id, customerId, accessType: "home_wisp_unlimited", status: "active", accessMode: "home", homeStatus: "connected", usedBytes: 0,
         quotaBytes: 1000, expiresAt: new Date(+now + 86400000).toISOString(), homeGeneration: generation,
         homeConnectionId: link, homeAccounting: { base: 0, raw: 0, epoch: generation } });
     }

@@ -1,7 +1,7 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
-import { loadPasskeys, formValues } from "./compat.js";
 import { runButton } from "/shared/pending.js";
-import { mountHomeWisp } from "./home-wisp-router.js";
+import { formValues } from "./compat.js";
+import { mountHomeWisp, mountHomeWispNeeded } from "./home-wisp-router.js";
 
 const api=window.NDAHI_CONFIG.apiUrl,$=q=>document.querySelector(q);
 const words={
@@ -22,61 +22,16 @@ async function call(path,options={}){
  if(response.status===401 && !allowAnonymous && data.code!=="VERIFICATION_FAILED"){location.href="/login";throw Error("Sign in required.");}
  if(!response.ok)throw Object.assign(Error(data.error||t("error")),{status:response.status});return data;
 }
-const gb=value=>value===null?"∞":Number.isFinite(value)?`${(value/1e9).toLocaleString(language,{maximumFractionDigits:3})} GB`:"—";
-const date=value=>value?new Date(value).toLocaleString(language):"—";
-function renderStatus(){
- const v=info.bundle,link=info.link;
- $("#homeStatus").setAttribute("aria-busy","false");
- $("#homeStatus").innerHTML=`<h2>${h(t("title"))}</h2><p>${h(t("explain"))}</p><h3>${h((link && link.name)||t("unnamed"))}</h3>${link?`<p>…${h(link.identifierSuffix)}</p>`:""}<p>${h(t((v && v.status)||"noBundle"))} · ${h(t((v && v.authorization)||"pending"))}</p>${v?`<dl><dt>${h(t("shared"))}</dt><dd>${h(gb(v.remainingBytes))}</dd><dt>${h(t("validity"))}</dt><dd>${h(date(v.expiresAt))}</dd><dt>${h(t("updated"))}</dt><dd>${h(date(v.lastUpdatedAt))}</dd></dl>${v.usageState!=="fresh"?`<p role="status">${h(t("stale"))}</p>`:""}`:""}<button type="button" id="refreshHome">${h(t("refresh"))}</button>`;
- $("#refreshHome").onclick=()=>guard(refresh);
-}
 function renderSetup(){
  $("#homeSetup").innerHTML=`<h2>${h(t("setup"))}</h2><p>${h(t("steps"))}</p><p>${h(t("setupNotice"))}</p><section id="homeCompatibility"><h3>${h(t("compatTitle"))}</h3><ul><li>${h(t("compatNetwork"))}</li><li>${h(t("compatWifi"))}</li><li>${h(t("compatIdentity"))}</li></ul></section><p><a href="/dashboard#payments">${h(t("receipt"))}</a></p>`;
 }
 function render(){
- // A Home WISP Unlimited bundle gets the PhoneHomeRouter page (#351); earlier
- // NDAHI Home bundles keep this one.
+ // A Home WISP Unlimited bundle gets the PhoneHomeRouter page (#351).
  if(info.homeWisp){mountHomeWisp(document.querySelector("main"),{info,post,refresh,loginUrl:window.NDAHI_CONFIG.hotspotLoginUrl});return;}
- document.documentElement.lang=language;$("#back").setAttribute("aria-label",t("back"));
- const v=info.bundle,link=info.link;
- renderStatus();
- renderSetup();
- if(!info.enabled){$("#homeActions").textContent=t("disabled");return;}
- const enrollmentId=new URLSearchParams(location.search).get("enrollment");
- $("#homeActions").innerHTML=`<h2>${h(t("chooseMode"))}</h2><p>${h(t(info.accessMode==="home"?"home":"direct"))}</p><button type="button" id="enrollHome">${h(t("link"))}</button><div id="enrollmentForm"></div>${enrollmentId?`<form id="confirmHome"><p>${h(t("confirmPrompt"))}</p><label>${h(t("name"))}<input name="name" maxlength="80" value="${h((link && link.name)||"Home router")}"></label><label><input type="checkbox" name="confirm" required>${h(t("ownership"))}</label><button>${h(t("confirm"))}</button>${window.PublicKeyCredential?`<button type="button" data-home-passkey="confirm">${h(t("passkey"))}</button>`:""}</form>`:""}<label>${h(t("pin"))}<input id="homePin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="current-password"></label>${(v && v.eligible)?`<button type="button" id="modeHome" ${!link||info.accessMode==="home"&&!v.assignmentRequired||v.transition?"disabled":""}>${h(t("assign"))}</button><button type="button" id="modeDirect" ${info.accessMode!=="home"||v.transition?"disabled":""}>${h(t("switch"))}</button>`:""}${window.PublicKeyCredential&&(v && v.eligible)?`<button type="button" data-home-passkey="mode">${h(t("passkey"))} · ${h(t(info.accessMode==="home"&&!v.assignmentRequired?"switch":"assign"))}</button>`:""}${link?`<button type="button" id="revokeHome">${h(t("revoke"))}</button>${window.PublicKeyCredential?`<button type="button" id="revokeHomePasskey" data-home-passkey="revoke">${h(t("passkey"))} · ${h(t("revoke"))}</button>`:""}`:""}<div>${info.operations.map(o=>`<p role="status">${h(t(o.code==="HOME_ACCOUNTING_REVIEW"?"accounting_review":"pending"))}</p>${["retry","needs_review"].includes(o.status)?`<button type="button" data-home-retry="${h(o.id)}">${h(t("retry"))}</button>`:""}`).join("")}</div>${link&&!(v && v.eligible)?`<form id="homePurchase"><h3>${h(t(v?"renew":"buy"))}</h3><label>${h(t("select"))}<select name="planId">${info.plans.map(p=>`<option value="${h(p.id)}">${h(p.name)} · ${h(p.price)} FCFA · ${h(gb(p.quotaGb===null?null:p.quotaGb*1e9))}</option>`).join("")}</select></label><label>${h(t("payer"))}<input name="payerPhone" value="${h(account.customer.phone||"")}" inputmode="tel" required></label><label>${h(t("network"))}<select name="network"><option value="mtn">MTN Mobile Money</option><option value="orange">Orange Money</option></select></label><button>${h(t("pay"))}</button></form>`:""}${paymentId?`<button type="button" id="checkHomePayment">${h(t("check"))}</button><p>${h(t("history"))}</p>`:""}`;
- $("#refreshHome").onclick=()=>guard(refresh);
- $("#enrollHome").onclick=e=>runButton(e.currentTarget,t("pending"),()=>guard(async()=>{
-   const enrollment=await post("/api/account/home/enroll",{}),expected=window.NDAHI_CONFIG.hotspotLoginUrl;
-   if(!expected || enrollment.login.url!==expected)throw Error("The local gateway login URL needs operator configuration.");
-   const form=document.createElement("form");form.method="post";form.action=expected;
-   for(const [name,value] of Object.entries({username:enrollment.login.username,password:enrollment.login.password,dst:new URL(`/home-router.html?enrollment=${encodeURIComponent(enrollment.enrollmentId)}&lang=${language}`,location.origin).href,popup:"false"})){
-     const input=document.createElement("input");input.type="hidden";input.name=name;input.value=value;form.append(input);
-   }
-   const submit=document.createElement("button");submit.textContent=t("local");form.append(submit);$("#enrollmentForm").textContent="";$("#enrollmentForm").appendChild(form);
- }));
- const pin=()=>$("#homePin").value;
- async function prove(action,input,passkey){
-   const payload={action,...input};
-   if(passkey){const proof=await post("/api/account/home/options",payload);payload.response=await (await loadPasskeys()).startAuthentication({optionsJSON:proof.options});payload.challengeId=proof.challengeId;}
-   else payload.pin=pin();
-   await post(`/api/account/home/${action}`,payload);message(t(action==="confirm"?"confirmed":"pending"));
-   if(action==="confirm"){const url=new URL(location.href);url.searchParams.delete("enrollment");history.replaceState(null,"",url);}
-   await refresh();
- }
- const confirm=$("#confirmHome");
- if(confirm)confirm.onsubmit=e=>{e.preventDefault();runButton(e.submitter || e.target.querySelector('button[type="submit"], button:not([type])'),t("pending"),()=>guard(()=>prove("confirm",{enrollmentId,name:confirm.elements.name.value,confirm:confirm.elements.confirm.checked},false)));};
- const bind=(id,action,input)=>{const el=$(id);if(el)el.onclick=e=>runButton(e.currentTarget,t("pending"),()=>guard(()=>prove(action,input,false)));};
- bind("#modeHome","mode",{voucherId:(v && v.id),mode:"home"});bind("#modeDirect","mode",{voucherId:(v && v.id),mode:"direct"});bind("#revokeHome","revoke",{});
- document.querySelectorAll("[data-home-passkey]").forEach(button=>button.onclick=()=>guard(()=>button.dataset.homePasskey==="confirm"?prove("confirm",{enrollmentId,name:confirm.elements.name.value,confirm:confirm.elements.confirm.checked},true):button.dataset.homePasskey==="revoke"?prove("revoke",{},true):prove("mode",{voucherId:v.id,mode:info.accessMode==="home"&&!v.assignmentRequired?"direct":"home"},true)));
- document.querySelectorAll("[data-home-retry]").forEach(button=>button.onclick=()=>guard(async()=>{await post("/api/account/home/retry",{operationId:button.dataset.homeRetry});await refresh();}));
- const purchase=$("#homePurchase");if(purchase)purchase.onsubmit=e=>{e.preventDefault();runButton(e.submitter || e.target.querySelector('button[type="submit"], button:not([type])'),t("pending"),()=>guard(async()=>{
-   const input=formValues(purchase),key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,"0")).join("");
-   const result=await post("/api/account/plan/purchase",{...input,accessMode:"home",action:(v && v.planId)===input.planId?"renew":"switch",requestKey:key});
-   paymentId=result.payment.id;try{sessionStorage.setItem("ndahi-home-payment",paymentId);}catch{}
-   if((result.checkout && result.checkout.url)){const url=new URL(result.checkout.url);if(url.protocol!=="https:")throw Error("Payment URL is unavailable.");location.assign(url.href);return;}
-   message(t("pending"));render();
- }));};
- const check=$("#checkHomePayment");if(check)check.onclick=()=>guard(async()=>{const result=await call(`/api/account/payments/${encodeURIComponent(paymentId)}/status`);message(result.payment.status==="paid"?t("paid"):t("pending"));await refresh();});
+ // Only Home WISP Unlimited registers or uses a router (owner, 2 Dec): without
+ // one running or waiting, what it is and Buy, or a registered router whose
+ // Home WISP ended and Renew. The older NDAHI Home linking page isn't offered.
+ mountHomeWispNeeded(document.querySelector("main"),{info});return;
 }
 async function refresh(){info=await call("/api/account/home");render();if((info.bundle && info.bundle.authorization)==="connected")message("");}
 async function guard(fn){try{await fn();}catch(error){message(error.message||t("error"));}}
@@ -101,5 +56,5 @@ void guard(boot);
 // text only. Never rerender a PIN/payment form while the customer is typing.
 setInterval(()=>{if(document.hidden||!info||(document.activeElement && document.activeElement.matches("input,select")))return;call("/api/account/home").then(next=>{
   // Home WISP (#351): redraw only when its state changes, never during "Router found".
-  if(next.homeWisp){const key=JSON.stringify([next.homeWisp,next.link&&next.link.identifierTail]),before=JSON.stringify([info.homeWisp,info.link&&info.link.identifierTail]);info=next;if(key!==before && !new URLSearchParams(location.search).has("enrollment"))render();return;}
-  info=next;const v=next.bundle;if(v)renderStatus();}).catch(()=>{});},15000);
+  const key=x=>JSON.stringify([x.homeWisp,x.link&&x.link.identifierTail,x.homeWispEndedAt,x.enabled]),changed=key(next)!==key(info);info=next;
+  if(changed && !new URLSearchParams(location.search).has("enrollment"))render();}).catch(()=>{});},15000);

@@ -25,6 +25,8 @@ test("PostgreSQL serializes competing Home claims and retains all four collectio
   for(const id of ["c1","c2"]){
    s.customers.push({id,phone:id==="c1"?"670050001":"670050002"});
    s.homeChallenges.push({id,customerId:id,status:"ready",routerRevision:"r1",expiresAt:new Date(+now+120000).toISOString()});
+   // Registering a router needs Home WISP Unlimited (owner, 2 Dec).
+   s.vouchers.push({id:"w-"+id,customerId:id,planId:"home-wisp-30d",accessType:"home_wisp_unlimited",code:"NC-WISP-"+(id==="c1"?"0001":"0002"),status:"available",quotaBytes:null,usedBytes:0,deviceLimit:1,startsOnFirstConnection:true});
   }
  });
  const results=await Promise.allSettled(["c1","c2"].map(customerId=>store.transaction(s=>reserveHomeLink(s,customerId,
@@ -39,7 +41,7 @@ test("PostgreSQL serializes competing Home claims and retains all four collectio
  const reloaded=await createPostgresStore({pool,initialState:blank}).snapshot();
  assert.equal(reloaded.homeConnections.length,1);assert.equal(reloaded.homeChallenges.length,2);
  assert.equal(reloaded.homeOperations.length,1);assert.equal(reloaded.homeUsageObservations.some(o=>o.type==="usage.high_water"&&o.usedBytes===100),true);
- assert.equal(reloaded.vouchers[0].usedBytes,100);
+ assert.equal(reloaded.vouchers.find(v=>v.id==="hv1").usedBytes,100);
 });
 test("database Home uniqueness constraints reject bypassed claims without losing prior state",{skip},async()=>{
  const original=(await store.snapshot()).homeConnections[0];

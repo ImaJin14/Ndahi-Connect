@@ -48,7 +48,8 @@ async function servers({ mode = "unlimited", fees = true } = {}) {
   const api = `http://127.0.0.1:${apiPort}`, portal = `http://127.0.0.1:${portalPort}`;
   const apiServer = await listen(createServer({ store, validateConfig: false, env: {
     NODE_ENV: "test", CUSTOMER_SESSION_SECRET: secret, SECRET_PEPPER: secret, SESSION_COOKIE_SECURE: "false", CUSTOMER_APP_URL: portal,
-    PAYMENT_MODE: "mock", ...(fees ? FEES : {}), EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", BILLING_WORKER_ENABLED: "false",
+    // Home router linking on: Home WISP is on sale (the page hides it while linking is off).
+    PAYMENT_MODE: "mock", ...(fees ? FEES : {}), NDAHI_HOME_ENABLED: "true", EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", BILLING_WORKER_ENABLED: "false",
     NETWORK_QUEUE_ENABLED: "false", SECURITY_ALERTS_ENABLED: "false", LOG_LEVEL: "silent" } }), apiPort);
   const portalServer = await listen(createStaticServer("customer", { apiUrl: api, env: { NODE_ENV: "test" } }), portalPort);
   return { store, api, portal, close: async () => { await close(apiServer); await close(portalServer); } };

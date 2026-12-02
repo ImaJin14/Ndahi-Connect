@@ -302,6 +302,9 @@ function renderAccountContact() {
 async function initialize() {
   if (accountAction && !["renew", "switch"].includes(accountAction)) throw Error("This plan action is unavailable. Return to your dashboard to choose a plan.");
   let catalogue;
+  // Home WISP Unlimited is offered only while Home router linking is on (owner, 2 Dec):
+  // the server refuses it otherwise, so the tab isn't shown.
+  const home = call("/api/home/config").catch(() => ({ enabled: false }));
   try {
     catalogue = await call("/api/plans");
     try { localStorage.setItem("ndahi-cached-plans", JSON.stringify(catalogue)); } catch (_) {}
@@ -315,7 +318,8 @@ async function initialize() {
   }
   configureCheckoutStore(catalogue.checkoutWindowSeconds);
   setPurchaseAccess(catalogue.purchaseAccess);
-  cataloguePlans = catalogue.plans.filter((plan) => !plan.discontinued);
+  const homeOn = (await home)?.enabled === true;
+  cataloguePlans = catalogue.plans.filter((plan) => !plan.discontinued && (homeOn || plan.accessType !== "home_wisp_unlimited"));
   plans = cataloguePlans;
   paymentProvider = catalogue.paymentProvider;
   // On a wide screen the Unlimited catalogue waits for the account (the desktop
