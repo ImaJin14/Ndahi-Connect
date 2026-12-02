@@ -8,6 +8,7 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { pageLoading, pageError, pageLoaded } from "./page-state.js";
 import { fcfa } from "/payments.js";
 import { usageAmount, usageShare } from "./usage-amount.js";
 
@@ -159,7 +160,7 @@ export function mountInsights(host, periodsHost, { call }) {
   async function load() {
     const current = ++request, { from, to } = periodRange(period);
     host.setAttribute("aria-busy", "true");
-    if (!loaded) host.innerHTML = `<p class="nd-meta">${h(L("adminLoading"))}</p>`;
+    if (!loaded) pageLoading(host);
     try {
       const data = await call(`/api/admin/insights?${new URLSearchParams({ from, to })}`);
       if (current !== request || !host.isConnected) return;
@@ -168,7 +169,7 @@ export function mountInsights(host, periodsHost, { call }) {
       loaded = true;
     } catch (error) {
       if (current !== request) return;
-      host.innerHTML = `<p class="nd-callout nd-callout--warning" role="status">${h(error.message || L("adminInsightsFailed"))}</p>`;
+      pageError(host, error.message || L("adminInsightsFailed"), () => load());
     } finally { if (current === request) host.removeAttribute("aria-busy"); }
   }
   renderPeriods();

@@ -34,3 +34,7 @@ body[data-wifi-finish] #finishLater { box-sizing: border-box; display: flex; ali
 .wifi-online__text { margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55; }
 .wifi-online__tip { box-sizing: border-box; align-self: stretch; margin: 0; padding: 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left; }
 .wifi-online__home { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: auto; padding: 0 16px; border-radius: 10px; background: #b9ee2e; color: #15210c; font: 700 16px var(--nd-font-body); text-decoration: none; }
+
+/* What became of a friend's code (#633), under the line on "You're online". */
+body[data-wifi-online] .buy-phone__referral { align-self: stretch; margin: 0; padding: 12px 14px; border: 1px solid #c9dea6; border-radius: 12px; background: #f3f9e8; color: #10241c; font-size: 14px; line-height: 1.45; text-align: left; }
+body[data-wifi-online] .buy-phone__referral--refused { border: 0; background: #fff4e0; color: #6b3a00; }

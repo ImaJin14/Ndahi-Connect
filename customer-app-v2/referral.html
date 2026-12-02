@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-ui-variant="v2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Did a friend invite you? — NDAHI Connect</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/shared/ui/tokens.css"><link rel="stylesheet" href="/portal-referral.css"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#003b2b"><link rel="icon" type="image/png" href="/assets/icons/icon-192.png"></head>
+<body class="referral-page">
+<div class="referral" id="referral" hidden>
+  <div class="referral__bar"><a class="referral__back" id="referralBack" href="/hotspot" aria-label="Back"><span aria-hidden="true">‹</span></a><strong id="referralTop">New to NDAHI</strong></div>
+  <main class="referral__main">
+    <div><p class="referral__eyebrow" id="referralEyebrow"></p><h1 class="referral__title" id="referralTitle">Did a friend invite you?</h1><p class="referral__lead" id="referralLead"></p></div>
+    <form id="referralForm" novalidate>
+      <label class="referral__label" for="referralCode" id="referralLabel">Your friend's referral code</label>
+      <div class="referral__field"><input class="referral__input" id="referralCode" name="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" aria-invalid="false" aria-describedby="referralHelp"><button type="submit" class="referral__check" id="referralCheck">Check</button></div>
+      <p class="referral__help" id="referralHelp"></p>
+    </form>
+    <div id="referralResult"></div>
+    <ol class="referral__steps" id="referralSteps"></ol>
+    <p class="referral__fine" id="referralFine"></p>
+  </main>
+  <div class="referral__foot">
+    <a class="referral__btn" id="referralBuy" href="/onboarding.html">Choose a bundle</a>
+    <a class="referral__btn2" id="referralLogin" href="/login">I already have an account</a>
+  </div>
+</div>
+<noscript><p>Turn on JavaScript, or <a href="/onboarding.html">choose a bundle</a>.</p></noscript>
+<script src="/config.js"></script><script type="module" src="/referral.js"></script>
+</body></html>

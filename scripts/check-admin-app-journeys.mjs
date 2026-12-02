@@ -360,8 +360,10 @@ try {
   if (uiV2) for (const width of [390, 1280]) await scenario(`redesigned Connections shows services, admin security and router checks at ${width}px`, async (page) => {
     await page.goto(`${admin}/dashboard#connections`);
     await page.getByRole("heading", { name: "Connections and security.", exact: true }).waitFor();
-    // The six drawn cards (#380); each but standalone access points can be tested.
-    assert.deepEqual(await page.locator(".admin-service strong").allInnerTexts(), ["Starlink uplink", "MikroTik gateway", "Omada controller", "MTN MoMo", "Orange Money", "Email"]);
+    // The drawn cards (#380); each but standalone access points can be tested.
+    // Router backups (#627) joins them after the Omada controller, with See backups.
+    await page.locator('.admin-service[data-service="router-backups"]').waitFor();
+    assert.deepEqual(await page.locator(".admin-service strong").allInnerTexts(), ["Starlink uplink", "MikroTik gateway", "Omada controller", "Router backups", "MTN MoMo", "Orange Money", "Email"]);
     const router = page.locator(".admin-service").filter({ hasText: "MikroTik gateway" });
     await router.getByRole("button", { name: "Test connection", exact: true }).click();
     await router.getByText(/^Checked just now$|^Tested just now — (responded|no answer)$/).waitFor();

@@ -112,6 +112,19 @@ export function phonePicker(plans, selected, { disabled = false, continueLabel, 
 export const phoneReviewSummary = (plan) => `<p class="buy-phone__summary"><strong>${h(planTitle(plan))}</strong><br><span>${h(phonePlanDetail(plan))}</span></p>`;
 export const phoneNetworks = (network) => `<fieldset class="buy-phone__set" id="phoneNetworks"><legend class="buy-phone__legend">${h(L("deskBuyPayWith"))}</legend><div class="buy-phone__methods">${Object.entries(WALLET_NAMES).map(([id, label]) =>
   `<button type="button" class="buy-phone__method" data-phone-network="${id}" aria-pressed="${network === id}">${h(label)}</button>`).join("")}</div></fieldset>`;
+const num = (n) => Number(n || 0).toLocaleString(currentLanguage() === "fr" ? "fr-FR" : "en-US").replace(/[\u00a0\u202f\u2009]/g, " ");
+// A friend's code saved for this first checkout (canvas: PhoneBuyBundle
+// referral="applied", #633): "Friend's code AMINA-7K2 · +100 points after you pay".
+export const phoneFriendCode = (invite) => invite?.valid ? `<div class="buy-phone__friend"><span>${h(L("rfFriendCode"))} <strong>${h(invite.code)}</strong></span><strong>${h(L("rfFriendPts", { points: num(invite.welcomePoints) }))}</strong></div>` : "";
+// What became of the friend's code, once the payment is confirmed (the done step).
+export function referralOutcomeLine(referral) {
+  if (!referral) return "";
+  const values = { points: num(referral.points), friend: num(referral.referrerPoints), name: referral.firstName, code: referral.code };
+  if (referral.status === "paid") return `<p class="buy-phone__referral" role="status">${h(L(referral.firstName ? "rfPaid" : "rfPaidFriend", values))}</p>`;
+  if (referral.status === "not_new") return `<p class="buy-phone__referral buy-phone__referral--refused" role="status">${h(L("rfRefused", values))}</p>`;
+  if (referral.status === "held") return `<p class="buy-phone__referral" role="status">${h(L("rfHeld"))}</p>`;
+  return "";
+}
 export function phoneCost(plan, quote) {
   return `<section class="buy-phone__cost" aria-label="${h(L("phoneBuyWhatPay"))}">
   <div class="buy-phone__qrow"><span>${h(L("deskBuyPrice"))}</span><span>${h(xaf(plan.price))}</span></div>
@@ -164,14 +177,14 @@ export function phoneActivating(payment) {
 }
 
 // Done: online, the active bundle, and where to go next.
-export function phoneDone(plan, { home = "/dashboard#home" } = {}) {
+export function phoneDone(plan, { home = "/dashboard#home", referral = null } = {}) {
   const homeWisp = isHomePlan(plan);
   return `<div class="buy-phone__stage buy-phone__stage--center">
   <div class="buy-phone__icon buy-phone__icon--done"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></div>
   <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L(homeWisp ? "workflowHomePaid" : "phoneBuyOnline"))}</h1>
   <p class="buy-phone__line"><strong>${h(planTitle(plan))}</strong> ${h(L(homeWisp ? "workflowHomePaidLine" : "phoneBuyOnlineLine"))}</p>
   <div class="buy-phone__active"><p>${h(L(homeWisp ? "workflowHomeSaved" : "phoneBuyActiveBundle"))}</p><p>${h(phonePlanDetail(plan))}</p></div>
-  ${SLOT}
+  ${referralOutcomeLine(referral)}${SLOT}
 </div>${FOOT(`<a class="buy-phone__btn" href="${h(home)}">${h(L("phoneBuyGoHome"))}</a><a class="buy-phone__btn buy-phone__btn--secondary" href="/dashboard#activity">${h(L("phoneBuyViewReceipt"))}</a>${homeWisp
   ? `<a class="buy-phone__btn buy-phone__btn--secondary" href="/home-router.html">${h(L("workflowHomeRouter"))}</a>` : ""}`)}`;
 }

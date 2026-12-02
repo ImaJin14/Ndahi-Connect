@@ -73,12 +73,15 @@ test("Connections shows each service's check, tests it, and keeps router checks 
     await page.goto(`${admin}/dashboard#connections`);
     const card = (id) => page.locator(`.admin-service[data-service="${id}"]`);
     await card("router").locator(".admin-service__pill--ok").waitFor();
+    // The Router backups card (#627) arrives with its own answer, after the Omada controller.
+    await card("router-backups").waitFor();
     const cards = await page.locator(".admin-service").evaluateAll((els) => els.map((el) => [el.querySelector("strong").textContent, el.querySelector(".admin-service__pill").textContent, el.querySelector(".admin-service__detail").textContent, Boolean(el.querySelector("button"))]));
     if (lang === "en") {
       assert.deepEqual(cards, [
         ["Starlink uplink", "OK", "24 ms · 18.2 Mbps in use", true],
         ["MikroTik gateway", "OK", "RouterOS hotspot · 48 sessions", true],
         ["Omada controller", "Standalone", "Access points run standalone — no controller to check", false],
+        ["Router backups", "No data", "Starts once the router is saved", false],
         ["MTN MoMo", "Slow", "Confirmations taking ~90 s", true],
         ["Orange Money", "OK", "Payments confirming normally", true],
         ["Email", "OK", "Receipts and PIN-reset links delivering", true],
@@ -103,7 +106,7 @@ test("Connections shows each service's check, tests it, and keeps router checks 
       await page.getByRole("row").filter({ hasText: "short-id" }).waitFor();
       assert.equal(new URL(page.url()).hash, "#connections", "the view stays");
     } else {
-      assert.deepEqual(cards.map((c) => c.slice(0, 2)), [["Liaison Starlink", "OK"], ["Passerelle MikroTik", "OK"], ["Contrôleur Omada", "Autonome"], ["MTN MoMo", "Lent"], ["Orange Money", "OK"], ["E-mail", "OK"]]);
+      assert.deepEqual(cards.map((c) => c.slice(0, 2)), [["Liaison Starlink", "OK"], ["Passerelle MikroTik", "OK"], ["Contrôleur Omada", "Autonome"], ["Sauvegardes du routeur", "Aucune donnée"], ["MTN MoMo", "Lent"], ["Orange Money", "OK"], ["E-mail", "OK"]]);
       await page.screenshot({ path: `${screenshots}/connections-fr.png`, fullPage: true });
     }
     assert.deepEqual(await lowContrastText(page), [], `contrast ${width} ${lang}`);

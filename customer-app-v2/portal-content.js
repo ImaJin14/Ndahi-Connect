@@ -7,6 +7,7 @@ import { durationLabel } from "./plan-presentation.js";
 import { speedText } from "../shared-app/bundle-speed.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { activityDay, activityMethod } from "./portal-activity.js";
 import { ICONS } from "/shared/ui/icons.js";
 
 // ---------- Redesigned Home (kit markup; see docs/redesign/screens/PhoneHome and Main) ----------
@@ -40,8 +41,9 @@ export function homeRecentActivity(payments) {
     const entry = Object.prototype.hasOwnProperty.call(ACTIVITY, payment.status) ? ACTIVITY[payment.status] : null;
     const label = entry ? L(entry[0]) : (payment.status ? String(payment.status) : L("portalNotRecorded"));
     const tone = entry ? entry[1] : "";
-    const date = new Date(payment.createdAt).toLocaleDateString(currentLanguage(), { day: "numeric", month: "short" });
-    return `<div class="nd-row"><span class="nd-row__main"><span class="nd-row__title">${h(L("homeActivityBundle", { plan: (payment.plan && payment.plan.name) || payment.planId }))}</span><span class="nd-meta">${h(date)} · ${h(payment.methodLabel || "Mobile Money")}</span></span><span class="nd-pill${tone ? " nd-pill--" + tone : ""}">${h(label)}</span></div>`;
+    // The same day and provider words as Activity (#597): "29 Nov · MTN MoMo".
+    const date = activityDay(payment.createdAt), method = payment.provider === "mock" ? payment.methodLabel || "Mobile Money" : activityMethod(payment.network);
+    return `<div class="nd-row"><span class="nd-row__main"><span class="nd-row__title">${h(L("homeActivityBundle", { plan: (payment.plan && payment.plan.name) || payment.planId }))}</span><span class="nd-meta">${h(date)} · ${h(method)}</span></span><span class="nd-pill${tone ? " nd-pill--" + tone : ""}">${h(label)}</span></div>`;
   }).join("");
   return `<section class="home-activity nd-card nd-wide-only" aria-labelledby="homeActivityTitle"><div class="nd-section-head"><h2 id="homeActivityTitle" class="nd-h3">${h(L("homeActivityTitle"))}</h2><a class="nd-section-head__link" href="/dashboard#activity">${h(L("homeActivitySeeAll"))}</a></div>${rows}</section>`;
 }
