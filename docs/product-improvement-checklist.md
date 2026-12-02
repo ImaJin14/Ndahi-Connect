@@ -2752,3 +2752,44 @@ Merged together on the owner's instruction ("merge all open prs now"), in depend
 - [-] **Checks against the boards, on local servers** (no screen changed): the admin workflow ([#635](https://github.com/ImaJin14/Ndahi-Connect/issues/635); PR #666, `ec5a3f2d`), the admin app map ([#643](https://github.com/ImaJin14/Ndahi-Connect/issues/643); PR #667, `6f9df9a5`) and the phone app map ([#642](https://github.com/ImaJin14/Ndahi-Connect/issues/642); PR #669, `030db417`). **Merged.**
   - **Not yet:** the walk on staging each issue asks for (owner).
   - **Found, for the owner to decide:** what auditors, resellers and operators can open differs from the board's "Who can do what" ([#665](https://github.com/ImaJin14/Ndahi-Connect/issues/665)); nothing in the phone app links to Buy for someone else ([#668](https://github.com/ImaJin14/Ndahi-Connect/issues/668)).
+
+## Batches 30 to 33 (2 December 2026)
+
+Statuses as of 08:15 UTC on 2 December. "Deployed" means production's `/api/health` named that commit or a later one. Nothing below has been checked on the site router or with a real payment unless it says so.
+
+### Batch 30: small fixes to the phone app
+
+- [-] **A flaky admin test** ([#692](https://github.com/ImaJin14/Ndahi-Connect/issues/692); PR #693, `c6354f46`): the Router backups card test read its text before the styles loaded. Test only. **Merged.**
+- [-] **PORTAL-653 — Billing terms say when buying starts** ([#653](https://github.com/ImaJin14/Ndahi-Connect/issues/653); PR #687, `30072023`). **Implemented, tested, merged and deployed.**
+- [-] **PORTAL-668 — A link to Buy for someone else on the phone's Internet tab** ([#668](https://github.com/ImaJin14/Ndahi-Connect/issues/668); PR #688, `6929cf96`). **Implemented, tested, merged and deployed.**
+- [-] **PORTAL-649 — Private Wi-Fi address help where devices are managed** ([#649](https://github.com/ImaJin14/Ndahi-Connect/issues/649); PR #690, `acd19e28`): the advisory left the buying flow; Device slots mark a private address and explain signing in again. **Implemented, tested, merged and deployed.** **Not yet:** seen on a phone with a private address on the site's Wi-Fi.
+- [-] **PORTAL-652 — Open a receipt from Activity, and ask for a refund there** ([#652](https://github.com/ImaJin14/Ndahi-Connect/issues/652); PR #691, `9a551610`). **Implemented, tested, merged and deployed.** **Not yet:** a refund asked for on production.
+
+### Batch 31: admin roles, and a voucher code that connects
+
+- [-] **ADMIN-665 — Each role's screens follow "Who can do what"** ([#665](https://github.com/ImaJin14/Ndahi-Connect/issues/665); PR #695, `ae306bd0`): an auditor reads everything except customers' contacts and payments and changes nothing; a reseller has their own vouchers and ledger. Menu and API. **Implemented, tested, merged and deployed.**
+  - **For the owner to confirm:** Rewards stays owner-only; an auditor does not open the bundle or product editors; installations and payment plans are left out of an auditor's store view.
+- [-] **VOUCHER-684 — A voucher code alone connects the device, then Save to my account** ([#684](https://github.com/ImaJin14/Ndahi-Connect/issues/684); PR #696, `5c9d450b`): the server path, the PhoneVoucher screen in both states, and saving after sign-in. **Implemented, tested (with a scripted router), merged and deployed, switched off.**
+  - **Off until** `VOUCHER_CODE_CONNECT=on` is set on the API. **Not yet:** the ten on-site steps in `docs/operations/voucher-code-connect.md` (owner, test HotSpot).
+  - **For the owner to confirm:** the voucher is held by a record with no number, PIN or sign-in until it is saved, where the issue says "no customer"; saving works only in the browser where the code was entered.
+
+### Batch 32: deploys and API speed, part 1
+
+- [-] **DEPLOY-584 — A commit Render did not deploy is reported, not failed** ([#584](https://github.com/ImaJin14/Ndahi-Connect/issues/584); PR #697, `72b243ef`). **Implemented, tested and merged.** **Seen once for real:** at 07:55 Render reported #704's commit deployed while production stayed on the commit before it.
+- [-] **DEPLOY-676 — Each Render service builds only when its own files change** ([#676](https://github.com/ImaJin14/Ndahi-Connect/issues/676); PR #698, `88cffcf9`): ignored paths per service in `render.yaml`, held to `lib/deploy-filters.mjs` by test. **Implemented, tested and merged.** **Not yet confirmed on Render:** a documents-only merge building nothing, and a one-site merge building one service.
+- [-] **PERF-675 — The periodic workers start apart, and each reports its pass and pause** ([#675](https://github.com/ImaJin14/Ndahi-Connect/issues/675); PR #699, `5745abf4`). **Implemented, tested, merged and deployed.**
+  - **Production, before and after** (300 requests to `GET /api/plans`, store time): 95th percentile 55 ms → 24.5 ms; worst 871 ms → 244 ms. Before, every stall over 100 ms fell at second :23 or :53 of the minute. After, there are still stalls of 120–245 ms, now at several seconds of the minute (:16, :33, :46).
+  - **Not yet:** the per-worker figures read from `/api/metrics`, which say which worker causes what is left and whether the starter plan is enough.
+- [-] **PERF-677 — Payment start reads only its own rows** ([#677](https://github.com/ImaJin14/Ndahi-Connect/issues/677); PR #701, `7c965f61`). Local PostgreSQL at 1,000 customers × 40 bundles: 5,954 ms → 27 ms (a new number), 2,295 ms → 10 ms (signed in). **Implemented, tested, merged and deployed.**
+- [-] **PERF-678 — Rewards, the Home router page, voucher and receipt downloads read only their own rows** ([#678](https://github.com/ImaJin14/Ndahi-Connect/issues/678); PR #703, `37f92c07`). Locally 1.4–2.2 s → 5–16 ms; the voucher PDF 46 ms. **Implemented, tested, merged and deployed.**
+  - **For the owner to confirm:** no unique index was added for referral codes; the first time a customer opens Rewards their code is still made on the whole state.
+
+### Batch 33: API speed, part 2
+
+- [-] **PERF-682 — Housekeeping finds the bundles that are due by query** ([#682](https://github.com/ImaJin14/Ndahi-Connect/issues/682); PR #702, `9b5fe6b6`). **Implemented, tested, merged and deployed.**
+- [-] **PERF-680 — Account changes read only their own rows** ([#680](https://github.com/ImaJin14/Ndahi-Connect/issues/680); PR #704, `4da6d960`): name, PIN, passkeys, backup codes, profile, email, account number, sign-in sessions. Locally 2,216 ms → 7 ms. **Implemented, tested and merged.**
+- [-] **PERF-681 — Device actions and their router commands read only their account's rows** ([#681](https://github.com/ImaJin14/Ndahi-Connect/issues/681); PR #705, `8b7c8e9c`). Locally the status poll 1,524 ms → 10 ms. **Implemented, tested (with a scripted router) and merged.** **Not yet:** a phone connected, approved and disconnected on site after the deploy.
+- [-] **PERF-679 — Confirming a payment reads only its own rows** ([#679](https://github.com/ImaJin14/Ndahi-Connect/issues/679); PR #706, `b5b1a1cb`): webhooks and the status check. Locally a webhook end to end 2,996 ms → 37 ms. A repeat, two at once, out of order, a duplicate reference, a late confirmation, a gift and a referral are tested on PostgreSQL. **Implemented, tested and merged.** **Not yet:** a real payment confirmed on production after the deploy.
+  - **These three change locking:** each transaction now holds its own account's lock (and the payment's) instead of running one at a time across the service. `STORE_TARGETED_READS=false` restores the earlier path.
+- [ ] **PERF-683 — The admin overview pages filter and page in the database** ([#683](https://github.com/ImaJin14/Ndahi-Connect/issues/683)): **step 1 only** (PR #707, `e1008bb4`): `docs/operations/admin-overview-reads.md` lists what each page shows and filters on. No page's look needs to change. **Not built.**
+  - **For the owner to decide:** how a customer's "stale" state is found (a query over their bundles, or a stored "last bundle ended").
