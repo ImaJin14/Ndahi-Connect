@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { linkedIssues, checksState, changesRequested, itemStatus, batchVerdict, summarise, render, tableCell, newerRunStarted, PLAN_FILE, rateLimited, collect } from "../scripts/batch-status.mjs";
+import { linkedIssues, checksState, changesRequested, itemStatus, batchVerdict, summarise, render, tableCell, newerRunStarted, PLAN_FILE, rateLimited, collect, unplanned } from "../scripts/batch-status.mjs";
 
 const plan = JSON.parse(readFileSync(PLAN_FILE, "utf8"));
 
@@ -137,4 +137,26 @@ test("only open PRs are fetched one by one; merged ones come from the list", asy
   const rows = await collect({ batches: [{ batch: 1, name: "One", items: [{ issue: 1, title: "A" }, { issue: 2, title: "B" }, { issue: 3, title: "C" }] }] }, "o/r");
   assert.deepEqual(rows.map((r) => [r.issue, r.pr, r.status]), [[1, 10, "merged"], [2, 11, rows[1].status], [3, null, "todo"]]);
   assert.deepEqual(calls, ["repos/o/r/pulls?state=all&per_page=100&page=1", "repos/o/r/pulls/11", "repos/o/r/commits/b/check-runs?per_page=100", "repos/o/r/pulls/11/reviews?per_page=100"]);
+});
+
+test("open issues outside the plan", () => {
+  const p = { outsidePlan: [9], batches: [{ batch: 0, name: "A", items: [{ issue: 1, title: "One" }] }] };
+  const issues = [
+    { number: 1, title: "One", state: "open" },
+    { number: 4, title: "Four", state: "open" },
+    { number: 3, title: "Three", state: "open" },
+    { number: 5, title: "A PR", state: "open", pull_request: {} },
+    { number: 9, title: "Tracker", state: "open" },
+    { number: 7, title: "Closed", state: "closed" }
+  ];
+  assert.deepEqual(unplanned(p, issues), [{ number: 3, title: "Three" }, { number: 4, title: "Four" }]);
+  const md = render(p, [], new Date("2026-12-02"), unplanned(p, issues)).markdown;
+  assert.match(md, /\*\*⚠ Not in the plan:\*\* #3 Three · #4 Four/);
+  assert.doesNotMatch(render(p, [], new Date("2026-12-02")).markdown, /Not in the plan/);
+});
+
+test("the issues outside the plan are not in a batch", () => {
+  const planned = new Set(plan.batches.flatMap((b) => b.items.map((it) => it.issue)));
+  assert.ok(Array.isArray(plan.outsidePlan) && plan.outsidePlan.length > 0);
+  for (const n of plan.outsidePlan) assert.ok(!planned.has(n), `#${n} is outside the plan and in a batch`);
 });

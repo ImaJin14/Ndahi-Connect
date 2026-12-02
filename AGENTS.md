@@ -38,6 +38,7 @@ All redesign issues are done in **batches of 5**, in the order in `docs/redesign
 - Items marked `"owner": true` are the owner's own tasks (on-site tests, legal details, provider follow-ups). They need no PR and count as done when the owner closes the issue. Don't open PRs for them; put any code they need in a separate issue.
 - Batches with a "not before" date (Black Friday screens: 1 Dec) are not merged before that date.
 - To change the plan, edit `merge-batches.json` in its own PR; `test/batch-status.test.mjs` checks that every issue appears once and no PR builds on a later one.
+- **Every open issue has a batch**, except those in `outsidePlan`: the plan's status issue (#429) and the phone and admin screen trackers (#644, #645). Whoever opens an issue (a follow-up found while building or checking) adds it to the plan the same day, in a plan PR of its own. An issue that waits for the owner's decision still gets a batch; its builder starts only once the decision is on the issue. #429 lists any open issue that is missing ("Not in the plan").
 
 ## Commands
 
