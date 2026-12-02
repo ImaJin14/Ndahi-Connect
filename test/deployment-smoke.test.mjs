@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStaticServer } from '../static-server.mjs';
-import { checkDeployment, gitIsAncestor } from '../scripts/check-deployment.mjs';
+import { checkDeployment, gitIsAncestor, gitApiChanged } from '../scripts/check-deployment.mjs';
+import { deploysService } from '../lib/deploy-filters.mjs';
 
 async function fixture(t, overrides = {}) {
   const apiUrl = 'http://127.0.0.1:9999';
@@ -132,6 +133,31 @@ test('a commit Render did not deploy is reported, not failed, when the API serve
   const switching = await fixture(t, { '/api/health': () => Response.json({ status: 'ready', database: 'postgresql', release: ++calls < 3 ? 'fd7c72b9aaaa' : '50f098bc1234' }) });
   const waited = await checkDeployment({ ...switching, expectedRelease: { commit: '50f098bc1234' }, releasePollMs: 0, isAncestor: async () => true });
   assert.equal(waited[0], 'Every service serves this release');
+});
+
+// Each service builds only when its own files change (#676).
+test('an API left on an earlier commit is up to date when none of its files changed since', async t => {
+  const health = { '/api/health': () => Response.json({ status: 'ready', database: 'postgresql', release: 'fd7c72b9aaaa' }) };
+  const kept = await fixture(t, health), asked = [];
+  const passed = await checkDeployment({ ...kept, expectedRelease: { commit: '50f098bc1234' }, releaseWaitMs: 0, notices: asked,
+    apiChanged: async () => false, isAncestor: async () => { throw Error('not asked'); } });
+  assert.equal(passed[0], 'Every service serves this release (the API stays on fd7c72b9: none of its files changed since)');
+  assert.deepEqual(asked, [], 'nothing to report: this is the normal case for a change to one site');
+  // Its files did change: it is behind, as before.
+  const behind = await fixture(t, health);
+  await assert.rejects(checkDeployment({ ...behind, expectedRelease: { commit: '50f098bc1234' }, releaseWaitMs: 0, apiChanged: async () => true, isAncestor: async () => false }), /api serves fd7c72b9aaaa, expected 50f098bc1234/);
+});
+
+test('whether the API changed between two commits is read from this checkout', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+  const head = git('rev-parse', 'HEAD');
+  assert.equal(await gitApiChanged('0123456789abcdef0123456789abcdef01234567', head), true, 'an unknown commit counts as changed');
+  assert.equal(await gitApiChanged('not a commit', head), true);
+  let parent; try { parent = git('rev-parse', 'HEAD~1'); } catch { return; }
+  assert.equal(await gitApiChanged(head, parent), true, 'a later commit is not "unchanged since"');
+  const files = git('diff', '--name-only', parent, head).split('\n').filter(Boolean);
+  assert.equal(await gitApiChanged(parent, head), deploysService('ndahi-api', files));
 });
 
 test('ancestry is read from this checkout, and an unknown commit is not an ancestor', async () => {
