@@ -738,6 +738,95 @@
   },
   {
    "batch": 30,
+   "name": "Customer app: the checks' decisions (payment rules, Buy for someone else, private Wi-Fi address, receipt and refunds)",
+   "items": [
+    {
+     "issue": 653,
+     "title": "Payment rules: the page and its board say validity starts at payment; Unlimited starts at first connection"
+    },
+    {
+     "issue": 668,
+     "title": "Phone app: nothing links to Buy for someone else (the app map draws it under Internet)"
+    },
+    {
+     "issue": 649,
+     "title": "Buy a bundle: the private Wi-Fi address advisory sits above the bundle choices and isn't on the board"
+    },
+    {
+     "issue": 652,
+     "title": "Activity: Receipt opens the drawn receipt; Request a refund and Email receipt leave the row (owner decides first)"
+    }
+   ]
+  },
+  {
+   "batch": 31,
+   "name": "Access and security: admin roles · a voucher code connects a device",
+   "items": [
+    {
+     "issue": 665,
+     "title": "Admin roles: what auditors, resellers and operators can open differs from the workflow board"
+    },
+    {
+     "issue": 684,
+     "title": "Redesign: PhoneVoucher — a voucher code alone connects the device, then Save to my account (server path, own review)"
+    }
+   ]
+  },
+  {
+   "batch": 32,
+   "name": "Deploys and API speed, part 1: a stranded release · the 30-second pause · builds per merge · payment start · pages",
+   "items": [
+    {
+     "issue": 584,
+     "title": "Back-to-back merges strand a release: smoke checks wait for a commit Render didn't deploy"
+    },
+    {
+     "issue": 675,
+     "title": "perf(api): stagger the 30-second workers and report each one's pause (part of #617)"
+    },
+    {
+     "issue": 676,
+     "title": "chore(deploy): build each Render service only when its own files change (buildFilter, part of #617)",
+     "base": "#584"
+    },
+    {
+     "issue": 677,
+     "title": "perf(api): payment start reads only its own rows (part of #617)"
+    },
+    {
+     "issue": 678,
+     "title": "perf(api): the Rewards and Home router pages and voucher and receipt downloads read only their own rows (part of #617)"
+    }
+   ]
+  },
+  {
+   "batch": 33,
+   "name": "API speed, part 2: settlement · account changes · device actions · housekeeping · admin overview pages",
+   "items": [
+    {
+     "issue": 679,
+     "title": "perf(api): settlement reads only its own rows, with its own review (part of #617)"
+    },
+    {
+     "issue": 680,
+     "title": "perf(api): account changes read only their own rows (part of #617)"
+    },
+    {
+     "issue": 681,
+     "title": "perf(api): device actions and their router commands read only their own rows (part of #617)"
+    },
+    {
+     "issue": 682,
+     "title": "perf(api): housekeeping finds expiring bundles by query, not by loading every bundle every 30 s (part of #617)"
+    },
+    {
+     "issue": 683,
+     "title": "perf(api): the admin overview pages filter and page in the database (part of #617)"
+    }
+   ]
+  },
+  {
+   "batch": 34,
    "name": "Owner tasks (no PR; done when the owner closes the issue)",
    "items": [
     {
@@ -768,7 +857,7 @@
    ]
   },
   {
-   "batch": 31,
+   "batch": 35,
    "name": "Owner tasks: checks on the router (no PR; done when the owner closes the issue)",
    "items": [
     {

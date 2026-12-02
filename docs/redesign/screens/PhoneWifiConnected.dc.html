@@ -43,7 +43,11 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div style="width: 84px; height: 84px; border-radius: 50%; background: #eaf6d5; display: grid; place-items: center"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#345000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></div>
       <h1 class="h1">You're online</h1>
       <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">This phone now uses your bundle. You can close this page — the internet works in every app.</p>
-      <div style="align-self: stretch; padding: 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; text-align: left; line-height: 1.45">If you're asked to sign in again tomorrow, turn off "Private Wi-Fi address" for NDAHI in your Wi-Fi settings.</div>
+      <details style="align-self: stretch; padding: 4px 14px; border-radius: 12px; background: #eef3e9; text-align: left">
+        <summary style="min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; cursor: pointer">Asked to sign in again tomorrow?</summary>
+        <p style="margin: 0 0 8px; font-size: 13px; color: #3d4a44; line-height: 1.5">Your phone may be changing its Wi-Fi address. Keep it the same for NDAHI:</p>
+        <ul style="margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #3d4a44; line-height: 1.55"><li><strong>iPhone:</strong> Settings → Wi-Fi → ⓘ next to NDAHI → Private Wi-Fi Address → <strong>Fixed</strong> (or Off).</li><li><strong>Android:</strong> Settings → Wi-Fi → NDAHI → Privacy → <strong>Use device MAC</strong> (or a randomised MAC that stays the same).</li></ul>
+      </details>
       <a class="btn" href="PhoneHome.dc.html" style="margin-top: auto">Go to my home</a>
     </main>
   </sc-if>
