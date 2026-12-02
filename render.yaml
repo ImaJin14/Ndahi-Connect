@@ -56,6 +56,24 @@ services:
     domains:
       - portal.ndahiconnect.net
     autoDeployTrigger: checksPass
+    # Changes to these files alone do not build or deploy this service (#676).
+    # The lists live in lib/deploy-filters.mjs; a test keeps the two the same.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
+        - "test/**"
+        - "**/*.md"
+        - ".github/**"
+        - ".claude/**"
+        - "monitoring/**"
+        - "server.mjs"
+        - "migrations/**"
+        - "routeros/**"
+        - "backups/**"
+        - "admin-app/**"
+        - "admin-app-v2/**"
+        - "store-app/**"
+        - "public/**"
     maxShutdownDelaySeconds: 30
     envVars:
       - key: NODE_ENV
@@ -85,6 +103,25 @@ services:
     domains:
       - store.ndahiconnect.net
     autoDeployTrigger: checksPass
+    # Changes to these files alone do not build or deploy this service (#676).
+    # The lists live in lib/deploy-filters.mjs; a test keeps the two the same.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
+        - "test/**"
+        - "**/*.md"
+        - ".github/**"
+        - ".claude/**"
+        - "monitoring/**"
+        - "server.mjs"
+        - "migrations/**"
+        - "routeros/**"
+        - "backups/**"
+        - "customer-app/**"
+        - "customer-app-v2/**"
+        - "admin-app/**"
+        - "admin-app-v2/**"
+        - "public/**"
     maxShutdownDelaySeconds: 30
     envVars:
       - key: NODE_ENV
@@ -108,6 +145,24 @@ services:
     domains:
       - admin.ndahiconnect.net
     autoDeployTrigger: checksPass
+    # Changes to these files alone do not build or deploy this service (#676).
+    # The lists live in lib/deploy-filters.mjs; a test keeps the two the same.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
+        - "test/**"
+        - "**/*.md"
+        - ".github/**"
+        - ".claude/**"
+        - "monitoring/**"
+        - "server.mjs"
+        - "migrations/**"
+        - "routeros/**"
+        - "backups/**"
+        - "customer-app/**"
+        - "customer-app-v2/**"
+        - "store-app/**"
+        - "public/**"
     maxShutdownDelaySeconds: 30
     envVars:
       - key: NODE_ENV
@@ -135,6 +190,22 @@ services:
     domains:
       - api.ndahiconnect.net
     autoDeployTrigger: checksPass
+    # Changes to these files alone do not build or deploy this service (#676).
+    # The lists live in lib/deploy-filters.mjs; a test keeps the two the same.
+    buildFilter:
+      ignoredPaths:
+        - "docs/**"
+        - "test/**"
+        - "**/*.md"
+        - ".github/**"
+        - ".claude/**"
+        - "monitoring/**"
+        - "customer-app/**"
+        - "customer-app-v2/**"
+        - "admin-app-v2/**"
+        - "store-app/**"
+        - "public/**"
+        - "static-server.mjs"
     maxShutdownDelaySeconds: 60
     envVars:
       - key: STORE_APP_URL

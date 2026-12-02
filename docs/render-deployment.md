@@ -142,3 +142,24 @@ https://api.ndahiconnect.net/api/webhooks/flutterwave
 ```
 
 After DNS verification, the Render-provided admin subdomain can be disabled to ensure passkeys and administrator traffic use only the production hostname.
+
+## Which changes deploy which service (#676)
+
+Each web service in `render.yaml` has a `buildFilter` with `ignoredPaths`. A merge that changes only ignored files does not build or deploy that service. The lists live in `lib/deploy-filters.mjs`; `test/deploy-filters.test.mjs` keeps `render.yaml` the same and fails if a service ignores a file it loads.
+
+| Change | Deploys |
+| --- | --- |
+| `docs/`, `test/`, any `*.md`, `.github/`, `.claude/`, `monitoring/` | nothing |
+| `customer-app/`, `customer-app-v2/` | portal |
+| `admin-app-v2/` | admin |
+| `admin-app/` | admin and the API (the API prints voucher slips with `admin-app/voucher-slip.js`) |
+| `store-app/` | store |
+| `server.mjs`, `migrations/`, `routeros/`, `backups/` | the API |
+| `static-server.mjs` | portal, admin and store |
+| `lib/`, `shared-app/`, `scripts/`, `package.json`, `package-lock.json`, anything not listed | all four |
+
+Nothing is listed as an included path, so a new folder deploys everything until someone decides otherwise. `render.yaml` itself is always processed by Render. A manual deploy ignores the filter. The two cron jobs are unchanged.
+
+The deployment smoke checks follow this. After a deploy, the sites are matched by the hash of the files they serve, so a site that was not rebuilt still matches. The API names its commit; when it is on an earlier commit and nothing it is built from changed since, the check passes and says "the API stays on …". A merge that deploys nothing starts no smoke check, because Render reports no deployment.
+
+Not yet seen on Render: a documentation-only merge building nothing, and a one-site merge building one service. Check both on the first merges after this one.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createAssetCatalog } from '../lib/static-assets.mjs';
+import { deploysService } from '../lib/deploy-filters.mjs';
 
 // The release each static service should serve, computed from this checkout the
 // way the static server computes it (#319): a service's /version.json names the
@@ -19,7 +20,7 @@ export async function expectedRevisions(root = process.cwd()) {
 const VARIANT_COOKIES = { customer: 'ndahi_portal_ui=v2', admin: 'ndahi_admin_ui=v2' };
 
 export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', apiUrl, allowBootstrap = false, expectedProvider = 'mesomb', expectAuthenticatorRetired = false, extended = Boolean(storeUrl), request = fetch, attempts = 4, retryDelayMs = 5000,
-  expectedRelease = null, releaseWaitMs = 900000, releasePollMs = 15000, isAncestor = gitIsAncestor, notices = [] }) {
+  expectedRelease = null, releaseWaitMs = 900000, releasePollMs = 15000, isAncestor = gitIsAncestor, apiChanged = gitApiChanged, notices = [] }) {
   const rawUrls = storeUrl ? [customerUrl, adminUrl, apiUrl, storeUrl] : [customerUrl, adminUrl, apiUrl];
   const bases = rawUrls.map(value => {
     const url = new URL(value);
@@ -56,10 +57,11 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
   // below test it. `expectedRelease`: { revisions: { customer, admin, store }, commit }.
   if (expectedRelease) {
     const deadline = Date.now() + releaseWaitMs, targets = [[customer, 'customer'], [admin, 'admin'], ...(store ? [[store, 'store']] : [])];
-    let undeployed = false;
+    let undeployed = false, apiKept = '';
     for (;;) {
       const behind = [];
       let served = '';
+      apiKept = '';
       for (const [base, kind] of targets) {
         const want = expectedRelease.revisions?.[kind];
         if (!want?.length) continue;
@@ -70,7 +72,11 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
         // The API names its commit once deployed with it (RENDER_GIT_COMMIT); an API without the field is not checked.
         const { release } = await (await get(api, '/api/health')).json();
         served = release || '';
-        if (release && !String(expectedRelease.commit).startsWith(release) && !release.startsWith(String(expectedRelease.commit))) behind.push(`api serves ${release}, expected ${expectedRelease.commit}`);
+        const other = release && !String(expectedRelease.commit).startsWith(release) && !release.startsWith(String(expectedRelease.commit));
+        // Each service builds only when its own files change (#676): an API on an
+        // earlier commit is up to date when nothing it is built from changed since.
+        if (other && !(await apiChanged(release, expectedRelease.commit))) apiKept = release;
+        else if (other) behind.push(`api serves ${release}, expected ${expectedRelease.commit}`);
       }
       if (!behind.length) break;
       // Back-to-back merges (#584): Render may deploy the earlier commit and record the
@@ -88,7 +94,7 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
       if (Date.now() >= deadline) assert.fail(`Not serving this release after ${Math.round(releaseWaitMs / 1000)} s: ${behind.join('; ')}`);
       await new Promise(resolve => setTimeout(resolve, releasePollMs));
     }
-    if (!undeployed) passed.push('Every service serves this release');
+    if (!undeployed) passed.push(apiKept ? `Every service serves this release (the API stays on ${apiKept.slice(0, 8)}: none of its files changed since)` : 'Every service serves this release');
   }
   const health = await (await get(api, '/api/health')).json();
   assert.ok(health.status === 'ready' || (allowBootstrap && health.status === 'bootstrap'), 'API must be ready; bootstrap requires explicit opt-in');
@@ -185,6 +191,17 @@ export async function gitIsAncestor(older, newer, root = process.cwd()) {
   if (String(newer).startsWith(older) || String(older).startsWith(newer)) return false;
   const { execFile } = await import('node:child_process');
   return new Promise(resolve => execFile('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root }, error => resolve(!error)));
+}
+
+// Whether anything the API is built from changed between two commits
+// (lib/deploy-filters.mjs). When that cannot be read, it is taken as changed.
+export async function gitApiChanged(older, newer, root = process.cwd()) {
+  if (!/^[0-9a-f]{7,40}$/.test(String(older)) || !/^[0-9a-f]{7,40}$/.test(String(newer))) return true;
+  if (!(await gitIsAncestor(older, newer, root))) return true;
+  const { execFile } = await import('node:child_process');
+  const files = await new Promise(resolve => execFile('git', ['diff', '--name-only', older, newer], { cwd: root, maxBuffer: 16 * 1024 * 1024 },
+    (error, stdout) => resolve(error ? null : stdout.split('\n').filter(Boolean))));
+  return files === null || deploysService('ndahi-api', files);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
