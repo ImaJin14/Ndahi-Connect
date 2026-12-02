@@ -12,7 +12,7 @@ import { ADMIN_MENU, renderAdminMenu } from "/shared/ui/navigation.js";
 // view -> menu item, panels shown, optional section to scroll to, title, eyebrow group.
 const VIEWS = {
   home: { menu: "home", panels: ["home"], title: "adminTitleHome" },
-  // Insights (#382, canvas: AdminInsights): owners only, as the API.
+  // Insights (#382, canvas: AdminInsights): the owner, and an auditor to read (#665), as the API.
   insights: { menu: "insights", panels: ["insights"], title: "adminTitleInsights", group: "adminInsightsGroup" },
   devices: { menu: "devices", panels: ["devices"], title: "adminTitleDevices", group: "uiAdminGroupNetwork" },
   connections: { menu: "connections", panels: ["connections"], title: "adminTitleConnections", group: "uiAdminGroupNetwork", lede: "adminConnectionsLede" },
@@ -25,7 +25,7 @@ const VIEWS = {
   // Bundle catalogue (#338, canvas: AdminBundles): owners and operators manage it.
   bundles: { menu: "bundles", panels: ["bundles"], title: "adminTitleBundles", group: "uiAdminGroupSales", lede: "adminBundlesLede", scope: "adminCatalogueManagersOnly" },
   // #bundle/<id>; app.js names the bundle in the title.
-  bundle: { menu: "bundles", panels: ["bundle-edit"], title: "adminTitleBundleEdit", back: { href: "/dashboard#bundles", label: "adminCatBack" } },
+  bundle: { menu: "bundles", panels: ["bundle-edit"], title: "adminTitleBundleEdit", roles: ["owner", "operator"], back: { href: "/dashboard#bundles", label: "adminCatBack" } },
   vouchers: { menu: "vouchers", panels: ["vouchers"], title: "adminTitleVouchers", group: "uiAdminGroupSales" },
   // A sub-screen: a back link instead of the eyebrow; app.js names the batch.
   "voucher-print": { menu: "vouchers", panels: ["voucher-print"], title: "adminTitleVoucherPrint", back: { href: "/dashboard#vouchers", label: "adminTitleVouchersShort" } },
@@ -33,7 +33,7 @@ const VIEWS = {
   store: { menu: "store", panels: ["store"], title: "adminTitleStore", group: "adminGroupStore" },
   products: { menu: "products", panels: ["store"], title: "adminTitleProducts", group: "adminGroupStore" },
   // #product/<id> or #product/new; the store module names the product in the title.
-  product: { menu: "products", panels: ["store"], title: "adminTitleProductEdit", back: { href: "/dashboard#products", label: "adminTitleProductsShort" } },
+  product: { menu: "products", panels: ["store"], title: "adminTitleProductEdit", roles: ["owner", "operator"], back: { href: "/dashboard#products", label: "adminTitleProductsShort" } },
   // Store promotions (#302, canvas: AdminPromotions).
   promotions: { menu: "promotions", panels: ["promotions"], title: "adminTitlePromotions", group: "uiAdminGroupSales", lede: "adminPromotionsLede" },
   // Kits & installs (#347, canvas: AdminStoreServices): #services, or #services/installs and #services/plans.
@@ -57,22 +57,32 @@ HREFS.setup = "/dashboard#network-setup";
 HREFS.homerouters = "/home-routers.html";
 const ROLES = { owner: "adminRoleOwner", operator: "adminRoleOperator", auditor: "adminRoleAuditor", reseller: "adminRoleReseller" };
 const STORE_ROLES = ["owner", "operator"];
+// "Who can do what" (canvas: AdminFlow, AdminMap; owner 2 Dec, #665): an
+// auditor reads everything except customers' contacts and payments, and
+// changes nothing; a reseller has their own vouchers and ledger only.
+const READERS = ["owner", "operator", "auditor"];
+// The screens an auditor reads without the controls; their eyebrow says so.
+const AUDITOR_READS = ["insights", "bundles", "store", "products", "promotions", "services", "cash", "audit", "homerouters"];
 
 let mounted = false, currentRole, changed, homeRouters = false, badges = {};
 
-// Role rules (unchanged from v1): network setup for the owner, the store for
-// owners and operators. Cash and resellers follow the sections the dashboard
-// rendered for this role; Home routers follows NDAHI Home being in use.
-function canAccess(menu, role) {
+// Role rules: network setup and rewards for the owner; payments and customers
+// for owners and operators; the store, bundles, the audit log and Home WISP
+// routers for them and, to read, an auditor (#665). Cash and resellers follow
+// the sections the dashboard rendered for this role. The network's screens
+// (Live devices, Connections, Outages) are not a reseller's.
+export function canAccess(menu, role) {
   const who = role === undefined ? currentRole : role;
-  if (menu === "setup" || menu === "insights" || menu === "rewards") return who === "owner";
-  if (menu === "store" || menu === "products" || menu === "promotions" || menu === "services") return STORE_ROLES.indexOf(who) >= 0;
-  if (menu === "payments" || menu === "customers" || menu === "audit" || menu === "bundles") return STORE_ROLES.indexOf(who) >= 0;
+  if (menu === "setup" || menu === "rewards") return who === "owner";
+  if (menu === "insights") return who === "owner" || who === "auditor";
+  if (menu === "store" || menu === "products" || menu === "promotions" || menu === "services") return READERS.indexOf(who) >= 0;
+  if (menu === "audit" || menu === "bundles") return READERS.indexOf(who) >= 0;
+  if (menu === "payments" || menu === "customers") return STORE_ROLES.indexOf(who) >= 0;
   if (menu === "cash") return Boolean(document.getElementById("cashCollectedReport"));
   if (menu === "resellers") return Boolean(document.getElementById("resellerLedger"));
-  // Home WISP routers (canvas: AdminHomeRouters, #340): owners and operators, as every board draws the menu.
-  if (menu === "homerouters") return homeRouters || STORE_ROLES.indexOf(who) >= 0;
-  if (menu === "outages") return who !== "reseller";
+  // Home WISP routers (canvas: AdminHomeRouters, #340): as every board draws the menu.
+  if (menu === "homerouters") return READERS.indexOf(who) >= 0;
+  if (menu === "devices" || menu === "connections" || menu === "outages") return who !== "reseller";
   return true;
 }
 
@@ -93,6 +103,7 @@ function eyebrow(view, lang) {
     const date = new Date().toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" });
     return ROLES[currentRole] ? t(ROLES[currentRole], lang) + " · " + date : date;
   }
+  if (currentRole === "auditor" && AUDITOR_READS.indexOf(config.menu) >= 0) return t(config.group, lang) + " · " + t("adminReadOnly", lang);
   return t(config.group, lang) + (config.ownerOnly ? " · " + t("adminOwnerOnly", lang) : config.scope ? " · " + t(config.scope, lang) : "");
 }
 

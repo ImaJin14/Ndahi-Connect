@@ -10,7 +10,8 @@ const primary = [
   ["more", "More", "M4 5h16M4 12h16M4 19h16"],
 ];
 const secondary = ["network-setup", "voucher-create", "audit"];
-const canAccess = (id, role) => (id !== "network-setup" || role === "owner") && (id !== "store" || ["owner", "operator"].includes(role));
+// Live devices and Connections are the network's, not a reseller's (#665).
+const canAccess = (id, role) => (id !== "network-setup" || role === "owner") && (id !== "store" || ["owner", "operator"].includes(role)) && (!["devices", "connections"].includes(id) || role !== "reseller");
 let mounted = false, currentRole, changed;
 export function activeAdminView(role = currentRole) {
   const view = location.hash.slice(1);

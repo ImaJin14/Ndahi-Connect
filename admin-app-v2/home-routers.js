@@ -59,8 +59,8 @@ function rich(key, values, wrap) {
 }
 const bold = (value) => `<strong>${value}</strong>`, mono = (value) => `<span class="admin-wisp__mac">${value}</span>`;
 function recentLine(e) {
-  if (e.kind === "replaced") return rich("adminWispReplaced", { name: e.customer, from: e.from || "—", to: e.to || "—", time: clock(e.at, true) }, { name: bold, from: mono, to: mono });
-  if (e.kind === "cutoff") return rich(e.reason === "revoked" ? "adminWispRevokedLine" : "adminWispExpiredLine", { name: e.customer, time: clock(e.at) }, { name: bold });
+  if (e.kind === "replaced") return rich("adminWispReplaced", { name: e.customer || L("adminACustomer"), from: e.from || "—", to: e.to || "—", time: clock(e.at, true) }, { name: bold, from: mono, to: mono });
+  if (e.kind === "cutoff") return rich(e.reason === "revoked" ? "adminWispRevokedLine" : "adminWispExpiredLine", { name: e.customer || L("adminACustomer"), time: clock(e.at) }, { name: bold });
   return h(L("adminWispReconciledLine", { time: clock(e.at), count: e.checked ?? 0, stale: e.stale ?? 0 }));
 }
 function render(view, fresh) {
@@ -72,7 +72,7 @@ function render(view, fresh) {
   $("#wispMetrics").innerHTML = [[m.registered, "adminWispRegistered"], [m.sharing, "adminWispSharingNow"], [m.withheld, "adminWispWithheld"], [m.stale, "adminWispStale"]]
     .map(([value, key]) => `<div class="nd-panel admin-wisp__metric"><b>${h(String(value))}</b><span>${h(L(key))}</span></div>`).join("");
   $("#wispRouters").innerHTML = view.rows.length ? `<table class="admin-wisp__grid"><thead><tr><th scope="col">${h(L("adminColCustomer"))}</th><th scope="col">${h(L("adminWispSubscription"))}</th><th scope="col">${h(L("adminWispRegisteredRouter"))}</th><th scope="col">${h(L("adminWispRouter"))}</th><th scope="col">${h(L("adminWispSharing"))}</th><th scope="col"><span class="nd-visually-hidden">${h(L("adminActions"))}</span></th></tr></thead><tbody>
-    ${view.rows.map((r) => `<tr data-wisp-row="${h(r.customerId)}"><td><a href="/dashboard#customer/${encodeURIComponent(r.customerId)}">${h(r.name || L("adminUnnamedCustomer"))}</a></td>
+    ${view.rows.map((r) => `<tr data-wisp-row="${h(r.customerId || r.row || "")}"><td>${r.customerId ? `<a href="/dashboard#customer/${encodeURIComponent(r.customerId)}">${h(r.name || L("adminUnnamedCustomer"))}</a>` : h(L("adminACustomer"))}</td>
       <td>${h(r.endsAt ? L(r.ended ? "adminWispExpiredOn" : "adminWispEndsOn", { date: day(r.endsAt) }) : "—")}</td><td class="admin-wisp__mac">${h(r.mac)}</td>
       <td>${pill(r.router, L({ online: "adminWispOnline", offline: "adminWispOffline", disconnected: "adminWispDisconnected" }[r.router]))}</td>
       <td>${pill(r.sharing, L({ sharing: "adminWispShare", idle: "adminWispShareIdle", withheld: "adminWispShareWithheld", removed: "adminWispShareRemoved" }[r.sharing]))}<br><span class="admin-wisp__why">${h(why(r))}</span></td>
@@ -83,6 +83,8 @@ function render(view, fresh) {
 }
 async function refresh(fresh) {
   const info = await call("/api/admin/home");
+  // An auditor reads this screen and changes nothing (#665): no Reconcile now, no Revoke.
+  if (info.readOnly) { $("#reconcileNow")?.remove(); $("#adminEyebrow").textContent = `${L("adminWispEyebrow")} · ${L("adminReadOnly")}`; }
   data = info.routers;
   render(data, fresh);
 }
@@ -123,7 +125,7 @@ $("#reconcileNow").onclick = async (event) => {
   try {
     const x = await call("/api/admin/dashboard");
     csrf = x.csrfToken;
-    mountStandaloneMenu({ role: x.profile?.role, current: "homerouters", sales: Boolean(x.sales) });
+    mountStandaloneMenu({ role: x.profile?.role, current: "homerouters", sales: Boolean(x.sales || x.cashReport) });
     await refresh();
   } catch (error) { message(error.message); }
 })();

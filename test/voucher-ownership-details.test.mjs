@@ -94,7 +94,10 @@ test("every staff role shares one voucher scope across lists, counts, filters, e
     }
     for (const collection of ["customers", "payments", "sessions", "events", "audit", "security"]) {
       const response = await f.call(role, `/api/admin/records?collection=${collection}&q=670000001`);
-      assert.equal(response.status, restricted ? 403 : 200, `${role} ${collection}`);
+      // #665: the auditor reads the audit log, without customers' contacts.
+      const allowed = !restricted || (role === "auditor" && collection === "audit");
+      assert.equal(response.status, allowed ? 200 : 403, `${role} ${collection}`);
+      if (restricted) assert.doesNotMatch(response.text, /670000|699999|REFERENCE-/);
       assert.doesNotMatch(response.text, /PRIVATE_MIGRATION/);
     }
   }

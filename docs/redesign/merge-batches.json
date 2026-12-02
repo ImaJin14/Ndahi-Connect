@@ -2,6 +2,7 @@
  "trackingIssue": 429,
  "size": 5,
  "maxOpenBatches": 2,
+ "outsidePlan": [429, 644, 645],
  "batches": [
   {
    "batch": 0,

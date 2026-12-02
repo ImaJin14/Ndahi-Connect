@@ -110,7 +110,7 @@ export const SCREENS = [
     ["buy-desktop", "Buy a bundle — desktop", null, "DesktopBuyBundle", "/onboarding.html", "Redesigned (#431): the price table and Your choice", { expect: [unlimitedPreview ? ".buy-desk__catalogue" : "#plans .plan"],
       ...(unlimitedPreview ? { blocked: "The demo customer already has an active bundle; the table is shown with purchasing disabled." } : { blocked: "The preview sells the legacy catalogue (the Unlimited switch stays off), so this shows today's buy page; test/redesign-browser/desktop-buy.test.mjs captures the table, Your choice, the waiting, no-fee and running-bundle states in English and French at 1280 px" }) }],
     ["activity", "Activity", "PhoneActivity", "DesktopActivity", "/dashboard#activity", "Redesigned", { tab: "activity" }],
-    ["receipt", "Receipt", "PhoneReceipt", null, "/dashboard#activity", "Redesigned", { tab: "activity", open: ["details[data-payment-row] > summary", "[data-view-receipt]"], expect: ["#receiptDialog[open]", "#receiptDownload"] }],
+    ["receipt", "Receipt", "PhoneReceipt", null, "/dashboard#activity", "Redesigned", { tab: "activity", open: ["[data-payment-row] [data-view-receipt]"], expect: ["#receiptDialog[open]", "#receiptDownload"] }],
     ["account", "Account", "PhoneAccount", "DesktopAccount", "/dashboard#account", "Redesigned", { tab: "account" }],
     ["rewards", "Rewards", "PhoneRewards", null, "/rewards.html", "Redesigned (#528)", { expect: [".rewards__card-points"] }],
     ["invite", "Invited by a friend", "PhoneInvite", null, "/r/AMINA-7K2", "Redesigned (#529)", { expect: ["body[data-invite-state]"] }],

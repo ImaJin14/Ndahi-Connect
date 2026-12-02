@@ -64,8 +64,7 @@ test("a customer reads each kind of receipt as drawn", { timeout: 240000 }, asyn
     const page = await context.newPage(), errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${portal}/dashboard#activity`);
-    await page.locator("details[data-payment-row] > summary").first().click();
-    await page.locator("[data-view-receipt]").first().click();
+    await page.locator("[data-payment-row] [data-view-receipt]").first().click();
     await page.locator("#receiptPreview [data-receipt-ref]").waitFor();
     return { context, page, errors };
   };
@@ -133,6 +132,63 @@ test("a customer reads each kind of receipt as drawn", { timeout: 240000 }, asyn
     assert.deepEqual((await rows(page)).slice(0, 2), ["Forfait Personal Unlimited · 7 jours · 2 appareils", "Prix du forfait 4 000 XAF"]);
     await check(page, "fr");
     assert.deepEqual(errors, []);
+    await context.close();
+  }
+
+  // Request a refund (#652; canvas PhoneReceipt refund): a link at the foot of the receipt, its form, then "Refund requested".
+  {
+    const { context, page, errors } = await open("c-waiting");
+    const text = async (locator) => (await locator.innerText()).replace(/\s+/g, " ").trim();
+    assert.equal(await text(page.locator("#receiptPreview .portal-receipt__help").last()), "Questions about this payment? Keep this reference and contact support.");
+    assert.equal(await page.getByText("Email receipt").count(), 0, "no Email receipt");
+    const ask = page.locator("[data-ask-refund]");
+    assert.equal(await text(ask), "Request a refund");
+    assert.ok((await ask.boundingBox()).height >= 44);
+    await ask.click();
+    const sheet = page.locator("#receiptRefund [role=dialog]");
+    await sheet.waitFor();
+    assert.equal(await sheet.getAttribute("aria-modal"), "true");
+    assert.equal(await text(page.locator("#" + await sheet.getAttribute("aria-labelledby"))), "Request a refund");
+    assert.match(await text(sheet.locator(".portal-refund__intro")), /^For receipt NC-\d{4}-\d{4} · 4,080 XAF\. NDAHI reviews every request; the money goes back to the number that paid once MTN confirms it\.$/);
+    assert.equal(await text(sheet.locator("label")), "What went wrong?");
+    assert.equal(await sheet.locator("textarea").getAttribute("placeholder"), "The bundle never started on my phone.");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "receiptRefundWhy", "focus moves to the question");
+    // Escape closes the form only; the receipt stays, and focus returns to the link.
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#receiptRefund").count(), 0);
+    assert.equal(await page.locator("#receiptDialog").evaluate((el) => el.open), true);
+    assert.equal(await page.evaluate(() => document.activeElement.hasAttribute("data-ask-refund")), true);
+    // An empty answer is asked for; Cancel closes.
+    await ask.click();
+    await page.getByRole("button", { name: "Send request" }).click();
+    assert.equal(await text(page.locator(".portal-refund__error")), "Say what went wrong, so NDAHI can review it.");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.equal(await page.locator("#receiptRefund").count(), 0);
+    // Sent: the receipt says so in place of the link, and the request is on the payment.
+    await ask.click();
+    await page.locator("#receiptRefundWhy").fill("The bundle never started on my phone.");
+    await page.getByRole("button", { name: "Send request" }).click();
+    const told = page.locator(".portal-receipt__requested");
+    await told.waitFor();
+    assert.match(await text(told), /^Refund requested · \d{1,2} \w{3} NDAHI is reviewing it\. The answer shows here and in Activity; the money goes back to the number that paid once MTN confirms it\.$/);
+    assert.equal(await told.getAttribute("role"), "status");
+    assert.equal(await page.locator("[data-ask-refund], #receiptRefund").count(), 0);
+    assert.equal(await page.locator(".portal-receipt__details dt").filter({ hasText: /^Refund/ }).count(), 0, "no extra row while it is asked for");
+    const asked = (await store.snapshot()).payments.find((p) => p.id === "p-waiting").refund;
+    assert.deepEqual([asked.status, asked.reason], ["requested", "The bundle never started on my phone."]);
+    // Opened again from Activity, it still says so.
+    await page.locator("#receiptClose").click();
+    await page.locator("[data-payment-row] [data-view-receipt]").first().click();
+    await page.locator(".portal-receipt__requested").waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  // French.
+  {
+    const { context, page } = await open("c-active", { lang: "fr" });
+    await page.locator("[data-ask-refund]").click();
+    assert.equal((await page.locator("#receiptRefundTitle").innerText()).trim(), "Demander un remboursement");
+    assert.deepEqual(await page.locator(".portal-refund__actions button").allInnerTexts(), ["Annuler", "Envoyer la demande"]);
     await context.close();
   }
 });

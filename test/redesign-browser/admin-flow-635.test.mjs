@@ -110,9 +110,13 @@ test("the admin app follows the workflow board: Home, the six jobs, finding a cu
   for (const role of ["auditor", "reseller"]) {
     const { context, page, errors } = await open(role);
     const items = await menu(page);
-    for (const hidden of ["Customers", "Payments", "Insights", "Rewards", "Network setup", "Bundles", "Store orders", "Cash & settlements", "Audit log"]) assert.equal(items.includes(hidden), false, `${role}: ${hidden}`);
+    // An auditor reads everything but customers and payments (#665); a reseller has their own vouchers only.
+    const closedMenu = role === "auditor" ? ["Customers", "Payments", "Rewards", "Network setup"] : ["Customers", "Payments", "Insights", "Rewards", "Network setup", "Bundles", "Store orders", "Cash & settlements", "Audit log", "Live devices", "Connections"];
+    for (const hidden of closedMenu) assert.equal(items.includes(hidden), false, `${role}: ${hidden}`);
     assert.equal(items.includes("Vouchers"), true, role);
-    for (const hash of ["customers", "customer/c1", "payments", "insights", "rewards", "network-setup", "bundles", "store", "cash", "audit"]) { await page.goto(admin + "/dashboard#" + hash); await page.waitForTimeout(120); assert.equal(await view(page), "home", `${role} can't open ${hash}`); }
+    const closed = role === "auditor" ? ["customers", "customer/c1", "payments", "rewards", "network-setup"] : ["customers", "customer/c1", "payments", "insights", "rewards", "network-setup", "bundles", "store", "cash", "audit", "devices", "connections"];
+    for (const hash of closed) { await page.goto(admin + "/dashboard#" + hash); await page.waitForTimeout(120); assert.equal(await view(page), "home", `${role} can't open ${hash}`); }
+    await page.goto(admin + "/dashboard#home");
     assert.equal(await page.locator("#panel-home [aria-labelledby='homeAttentionTitle'] a[href]").count(), 0, role);
     assert.deepEqual(errors, [], role);
     await context.close();

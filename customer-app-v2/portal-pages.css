@@ -763,6 +763,10 @@ body[data-device-slots] [data-approved-devices], body[data-device-slots] [data-d
 .portal-slots__faq { border-top: 1px solid var(--nd-line); }
 .portal-slots__faq summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .portal-slots__faq p { margin: 0 0 8px; color: #3d4a44; font-size: 13px; line-height: 1.5; }
+/* A private Wi-Fi address (#649): the line under a slot's address, and the phone steps in the how-to. */
+.portal-slot__private { display: block; margin-top: 2px; color: #6b3a00; font-family: "DM Sans", sans-serif; font-size: 12px; }
+.portal-slot__private a { color: #003b2b; font-weight: 700; }
+.private-steps { margin: 0 0 10px; padding-left: 18px; color: #3d4a44; font-size: 13px; line-height: 1.55; }
 .portal-slots__more { margin-top: -10px; }
 .portal-slots__more #deviceManagement { margin-bottom: 12px; }
 /* The code panel ("Show a pairing code") still opens in the add bar; closed, the bar is not drawn. */

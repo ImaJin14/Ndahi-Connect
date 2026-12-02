@@ -109,7 +109,7 @@ ${x.deployment?.mode === "setup" ? `<section class="setup-banner" role="status">
     Object.entries(x.metrics).map(([k, v]) =>
       `<div class="metric"><b${k === "activeSessions" ? ' id="activeSessionsMetric"' : k === "revenue" ? ' id="cashCollectedMetric"' : ""}>${k === "revenue" ? (x.cashCollected?.amount == null ? "Unavailable" : fcfa(x.cashCollected.amount)) : h(v)}</b>${k === "activeSessions" ? '<a href="/dashboard#devices"><span class="live-pulse" aria-hidden="true"></span>Active Wi-Fi sessions</a>' : h(k === "revenue" ? "Cash collected before fees" : k.replace(/([A-Z])/g, " $1"))}</div>`
     ).join("")
-  }</div><p>Manage live connections, vouchers and payments from the navigation.</p><div class="action-row"><a class="button-link" href="/dashboard#devices">View devices</a><a class="button-link secondary-link" href="/dashboard#connections">Network commands &amp; health</a></div></section>
+  }</div><p>Manage live connections, vouchers and payments from the navigation.</p>${x.profile.role === "reseller" ? "" : `<div class="action-row"><a class="button-link" href="/dashboard#devices">View devices</a><a class="button-link secondary-link" href="/dashboard#connections">Network commands &amp; health</a></div>`}</section>
 <section class="card tab-panel" data-tab-panel="devices" id="panel-devices"><h2>Live Wi-Fi devices</h2><div class="device-controls"><button type="button" id="refreshWifi" ${canManagePayments && x.wifi.live ? "" : "hidden"}>Refresh devices</button><div id="wifiSummary" role="status" aria-live="polite"></div></div><div id="wifiMessage" role="status" aria-live="polite"></div><div id="wifiRecords"></div></section>
 <section class="card more-menu" data-admin-more><h2>More</h2><div class="admin-tabs" role="tablist" aria-label="Admin dashboard sections">
   ${[
@@ -340,7 +340,7 @@ function mountRecordViews(canManagePayments, retired) {
     headers: ["Name", "Phone", "Status", "Actions"],
     row: (c) => `<tr><td>${h(c.name)}</td><td>${h(c.phone)}</td><td>${h(c.status || "active")}</td><td>${c.status !== "suspended" ? `<button type="button" class="secondary-action" data-print-customer-voucher="${h(c.id)}">Print active voucher</button> ` : ""}<button data-customer="${h(c.id)}" data-suspended="${c.status === "suspended"}">${c.status === "suspended" ? "Restore account" : "Suspend"}</button>${adminRole === "owner" ? ` <button class="secondary-action" data-reset-authenticator="${h(c.id)}">Recover PIN</button>` : ""}</td></tr>`,
   });
-  wifiRecords = mountRecords($("#wifiRecords"), {
+  if (adminRole !== "reseller") wifiRecords = mountRecords($("#wifiRecords"), {
     call, collection: "wifiDevices", title: "Wi-Fi devices", refreshMs: 5000,
     headers: ["Device", "Bundle", "Status", "Last Wi-Fi check", "Actions"],
     row: (d) => {
@@ -555,7 +555,8 @@ function renderWifiSummary(summary) {
   if (metric && wifiLive) metric.textContent = summary.unreadVouchers && !summary.activeCount ? "—" : String(summary.activeCount);
 }
 async function refreshWifiSummary() {
-  if (wifiLoading || document.hidden || !$("#wifiSummary")) return;
+  // Live devices are the network's, not a reseller's (#665): the API refuses them.
+  if (wifiLoading || document.hidden || !$("#wifiSummary") || adminRole === "reseller") return;
   wifiLoading = true;
   try { renderWifiSummary(await call("/api/admin/wifi-devices")); }
   catch (error) { if ($("#wifiSummary")) $("#wifiSummary").textContent = `Unable to refresh devices: ${error.message}. Previous readings remain on screen.`; }

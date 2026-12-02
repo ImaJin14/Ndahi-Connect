@@ -325,9 +325,10 @@ test("production store mutations require trusted origin and admin CSRF", async (
 test("admin CRUD validates roles, versions and deletion safeguards", async (t) => {
   const f = await fixture(t);
   for (const role of ["reseller", "auditor"]) {
+    // #665: an auditor reads the store, and still changes nothing in it.
     assert.equal(
       (await f.call("/api/admin/store", undefined, { role })).status,
-      403,
+      role === "auditor" ? 200 : 403,
     );
     assert.equal(
       (await f.call("/api/admin/store/products/save", newProduct(), { role }))

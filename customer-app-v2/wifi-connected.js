@@ -1,3 +1,4 @@
+import { signInAgainHelp } from "./private-address-help.js";
 import { referralOutcomeLine } from "./buy-phone.js";
 import { routerLoginUrl } from "./wifi-completion.js";
 import { customerDestination } from "./customer-destination.js";
@@ -29,7 +30,8 @@ if (next) void (async () => {
         document.documentElement.lang = lang;
         document.getElementById("onlineTitle").textContent = L("onlineTitle");
         document.getElementById("onlineText").textContent = L(["android_phone", "iphone"].includes(deviceKind(navigator.userAgent)) ? "onlinePhone" : "onlineDevice");
-        document.getElementById("onlineTip").textContent = L("onlineTip");
+        // "Asked to sign in again tomorrow?" with the phone steps behind a tap (#649): a fixed private address is fine.
+        document.getElementById("onlineTip").innerHTML = signInAgainHelp();
         const home = document.getElementById("onlineHome");
         home.textContent = L("onlineHome"); home.href = next;
         // What became of a friend's code on the payment just made (#633), shown once.
