@@ -25,7 +25,8 @@ test("the cash report answers for each period, to owners and operators only", as
   assert.deepEqual(await net("u-operator", "week"), ["week", 2500, 1000]);
   assert.deepEqual(await net("u-owner", "month"), ["month", 7500, 1000]);
   assert.equal((await get("u-owner", "/api/admin/cash?period=year")).status, 400);
-  for (const user of ["u-auditor", "u-reseller"]) assert.equal((await get(user, "/api/admin/cash?period=week")).status, 403, user);
+  assert.deepEqual(await net("u-auditor", "week"), ["week", 2500, 1000], "#665: an auditor reads the cash report");
+  assert.equal((await get("u-reseller", "/api/admin/cash?period=week")).status, 403);
   const dashboard = await (await get("u-owner", "/api/admin/dashboard")).json();
   assert.equal(dashboard.cashReport.period, "week");
   assert.equal(dashboard.cashReport.networks.orange.payments, 1);

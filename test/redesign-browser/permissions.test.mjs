@@ -28,10 +28,12 @@ const close = (server) => new Promise((resolve) => {
   server.closeAllConnections();
 });
 const restrictedCollections = new Set(["customers", "payments", "sessions", "events", "audit", "security"]);
-const restrictedRequest = (url) => {
-  if (url.pathname === "/api/admin/home") return true;
+// An auditor reads the audit log and Home WISP routers, without customers' contacts (#665); a reseller reads neither.
+const restrictedRequest = (url, role) => {
+  if (url.pathname === "/api/admin/home") return role !== "auditor";
   if (url.pathname !== "/api/admin/records") return false;
-  return restrictedCollections.has(new URLSearchParams(url.search).get("collection"));
+  const collection = new URLSearchParams(url.search).get("collection");
+  return restrictedCollections.has(collection) && !(role === "auditor" && collection === "audit");
 };
 
 test("admin role permissions stay scoped at phone and desktop sizes on both UI variants", async (t) => {
@@ -161,7 +163,7 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
         page.on("pageerror", (error) => pageErrors.push(error.message));
         page.on("request", (request) => {
           const url = new URL(request.url());
-          if (request.method() === "GET" && url.origin === api && restrictedRequest(url) && (role === "auditor" || role === "reseller")) {
+          if (request.method() === "GET" && url.origin === api && restrictedRequest(url, role) && (role === "auditor" || role === "reseller")) {
             unauthorizedRequests.push(url.href);
           }
         });
@@ -169,7 +171,7 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
           const url = new URL(response.url());
           if (url.origin !== api) return;
           if (response.status() >= 500) failures.push(`${response.status()} ${url.pathname}${url.search}`);
-          if (response.request().method() === "GET" && restrictedRequest(url) && (role === "auditor" || role === "reseller")) {
+          if (response.request().method() === "GET" && restrictedRequest(url, role) && (role === "auditor" || role === "reseller")) {
             unauthorizedResponses.push({ url: url.href, status: response.status() });
           }
         });
@@ -203,9 +205,10 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
               "/api/admin/home",
             ].map(async (path) => {
               const response = await fetch(apiUrl + path, { credentials: "include" });
-              return { status: response.status, body: await response.text() };
+              return { path, status: response.status, body: await response.text() };
             })), api);
-            assert.ok(checks.every(({ status }) => status === 403), "v1 restricted endpoints deny access");
+            const reads = (path) => role === "auditor" && (path.endsWith("collection=audit") || path === "/api/admin/home");
+            assert.ok(checks.every(({ path, status }) => status === (reads(path) ? 200 : 403)), "v1 restricted endpoints deny access, but for what an auditor reads");
             assert.ok(checks.every(({ body }) => !/Permission Customer|permission-payment/i.test(body)), "v1 restricted endpoints expose no fixture records");
           }
           assert.deepEqual(failures, [], `${variant.name}/${role}/${width} has failed API responses`);
@@ -238,9 +241,9 @@ test("admin role permissions stay scoped at phone and desktop sizes on both UI v
               assert.equal(await page.locator("#revenueTodayMetric").innerText(), "Unavailable");
               }
               for (const nav of ["payments", "customers", "audit"]) {
-                assert.equal(await page.locator(`[data-admin-nav="${nav}"]`).count(), 0);
+                assert.equal(await page.locator(`[data-admin-nav="${nav}"]`).count(), nav === "audit" && role === "auditor" ? 1 : 0);
               }
-              if (!resellerHome) for (const href of ["#payments", "#customers", "#customer/permission-customer", "#audit"]) {
+              if (!resellerHome) for (const href of ["#payments", "#customers", "#customer/permission-customer", ...(role === "auditor" ? [] : ["#audit"])]) {
                 await page.goto(`${admin}/dashboard?${variant.query}${href}`);
                 await page.locator("#panel-home:not([hidden])").waitFor({ state: "visible" });
                 assert.equal(await page.locator("[data-admin-nav=\"home\"]").getAttribute("aria-current"), "page");

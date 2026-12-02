@@ -620,9 +620,11 @@ try {
     const atHome = () => resellerHome ? page.locator("#resellerHome .reseller-home__title").waitFor() : page.locator('[data-admin-nav="home"][aria-current]').waitFor();
     await page.goto(`${admin}/dashboard#network-setup`);
     await atHome();
-    assert.equal(await page.locator('[data-admin-nav="store"]').count(), role === "operator" ? 1 : 0);
+    // v2: an auditor reads the store too (#665); the old design's menu is unchanged for them.
+    const readsStore = role === "operator" || (uiV2 && role === "auditor");
+    assert.equal(await page.locator('[data-admin-nav="store"]').count(), readsStore ? 1 : 0);
     await page.goto(`${admin}/dashboard#store`);
-    if (role === "operator") await page.locator('[data-admin-nav="store"][aria-current]').waitFor();
+    if (readsStore) await page.locator('[data-admin-nav="store"][aria-current]').waitFor();
     else await atHome();
     if (uiV2 && role === "auditor") {
       await page.goto(`${admin}/dashboard#voucher-print`);
@@ -633,6 +635,13 @@ try {
       await page.locator(".nd-admin-shell").waitFor();
     }
     assert.equal(await adminMoreCount(page, "Network setup"), 0);
+    // Live devices and Connections are the network's, not a reseller's (#665): not in the menu, nor by address.
+    if (role === "reseller") {
+      assert.equal(await page.locator('[data-admin-nav="devices"], [data-admin-nav="connections"]').count(), 0);
+      await page.goto(`${admin}/dashboard#devices`);
+      await atHome();
+      return;
+    }
     await page.getByRole("link", { name: adminLinkName("Devices"), exact: true }).click();
     if (uiV2) {
       await page.locator("#liveDeviceRows tr").filter({ hasText: "2 devices" }).waitFor();
