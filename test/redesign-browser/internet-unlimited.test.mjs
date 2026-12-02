@@ -58,7 +58,11 @@ test("Internet shows a running Unlimited bundle as drawn on phones and desktop, 
   const gone = Number(await page.locator(".portal-bundle__time").getAttribute("value"));
   assert.ok(gone > 60 && gone < 65, "the bar shows the time gone: " + gone);
   assert.match(await text(page.locator(".portal-internet__note")), /^You can buy your next bundle once this one ends\./);
-  assert.equal(await page.getByText("Buy for someone else").count(), 0, "no Buy for someone else (owner)");
+  // Buy for someone else (#668; owner, 2 Dec): one quiet link under See bundles and prices, to the gift page.
+  const gift = page.locator(".portal-internet__gift");
+  assert.deepEqual([await text(gift), await gift.getAttribute("href")], ["Buy for someone else ›", "/gift.html"]);
+  const see = await page.locator(".portal-internet__see").boundingBox(), giftBox = await gift.boundingBox();
+  assert.ok(giftBox.height >= 44 && giftBox.y >= see.y + see.height, "a 44 px link under the button");
   assert.match(await text(page.locator(".portal-internet__history")), /29 Oct|5 GB used/);
   assert.deepEqual(await lowContrastText(page), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -68,6 +72,7 @@ test("Internet shows a running Unlimited bundle as drawn on phones and desktop, 
   ({ page, errors } = await open({ width: 1280 }));
   await page.locator(".portal-saved__row").first().waitFor();
   assert.equal(await text(page.locator(".portal-bundle__unit")), "left · unlimited data · 2 of 2 device slots");
+  assert.equal(await page.locator(".portal-internet__gift").isVisible(), false, "the computer's Internet board draws no such link");
   assert.equal(await page.locator(".portal-bundle [data-time-left]").evaluate((el) => getComputedStyle(el).fontSize), "42px");
   const [card, got, history, saved] = await Promise.all([".portal-bundle", ".portal-vouchers__got", ".portal-internet__table", "#voucherHistory .portal-vouchers__saved"].map((s) => box(page.locator(s))));
   assert.deepEqual([got.y, got.h], [card.y, card.h], "the voucher panel sits beside the card, as tall");
