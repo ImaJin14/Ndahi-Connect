@@ -377,3 +377,12 @@ body.buy-phone .buy-phone__foot .buy-phone__problem { align-self: center; displa
   body.buy-phone #packages, body.buy-phone #checkout > .card, .buy-phone__stage { width: 100%; max-width: 390px; margin-left: auto; margin-right: auto; }
   body.buy-phone .buy-phone__screen > .buy-phone__foot { padding-left: 18px; padding-right: 18px; }
 }
+
+/* A friend's code (#633; canvas PhoneBuyBundle referral): its row on Review and
+   pay, and what became of it on the done step and on "You're online". */
+.buy-phone__friend { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #c9dea6; border-radius: 10px; background: #f3f9e8; color: #10241c; font-size: 13px; line-height: 1.4; }
+.buy-phone__friend span strong { font-family: ui-monospace, Menlo, monospace; }
+.buy-phone__friend > strong { color: #345000; white-space: nowrap; }
+.buy-phone__referral { align-self: stretch; margin: 0; padding: 12px 14px; border: 1px solid #c9dea6; border-radius: 12px; background: #f3f9e8; color: #10241c; font-size: 14px; line-height: 1.45; text-align: left; }
+.buy-phone__referral--refused { border: 0; background: #fff4e0; color: #6b3a00; }
+.buy-phone__friend + .buy-phone__cost { margin-top: 14px; }
