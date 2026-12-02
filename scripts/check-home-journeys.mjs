@@ -5,7 +5,7 @@ import {mkdir} from "node:fs/promises";
 import {setDefaultResultOrder} from "node:dns";
 import {createStaticServer} from "../static-server.mjs";
 import {pairingFixture} from "../test/helpers/wifi-pairing-fixture.mjs";
-import {securityKey} from "../test/helpers/customer-security-key.mjs";
+import {seedCatalogue} from "../lib/catalogue.mjs";
 import {hashSecret} from "../lib/security.mjs";
 import {homePilotTemplate} from "../lib/home-pilot.mjs";
 import {uiV2} from "./admin-nav.mjs";
@@ -48,28 +48,40 @@ try{
   });
   const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(15000);
   try{
-   await page.goto(portal+"/home-router.html");await page.locator("#enrollHome").waitFor();
-   await page.getByRole("heading",{name:"Use any WISP/NAT router",exact:true}).waitFor();
-   await page.locator("#enrollHome").click();await page.getByRole("button",{name:"Continue to local gateway sign-in",exact:true}).click();
-   await page.locator("#confirmHome").waitFor();await page.locator('#confirmHome [name="name"]').fill("Family router");await page.locator('#confirmHome [name="confirm"]').check();
-   await page.getByRole("button",{name:"Confirm household connection",exact:true}).click();await page.locator("#homeStatus h3").filter({hasText:"Family router"}).waitFor();checks++;
-   await page.locator("#homePin").fill("2468");const modeResponse=page.waitForResponse(r=>r.url().endsWith("/home/mode"));await page.locator("#modeHome").click();assert.equal((await modeResponse).status(),202);
-   await f.handler.homeService.run();await page.locator("#refreshHome").click();await page.locator("#homeStatus").getByText(/Router authorization confirmed/).waitFor();checks++;
+   // Only Home WISP Unlimited registers or uses a router (owner, 2 Dec). Without one: what it is and Buy; the API refuses to start.
+   await f.store.transaction(s=>{seedCatalogue(s,f.now());s.catalogue.mode="unlimited";for(const v of s.vouchers.filter(v=>v.customerId==="c1"))Object.assign(v,{status:"expired",expiresAt:new Date(+f.now()-60000).toISOString()});});
+   await page.goto(portal+"/home-router.html");await page.getByRole("heading",{name:"A home router comes with Home WISP Unlimited",exact:true}).waitFor();
+   assert.equal(await page.getByRole("link",{name:"Buy Home WISP Unlimited",exact:true}).getAttribute("href"),"/onboarding.html?plan=home-wisp-30d");
+   const refused=await f.call("/api/account/home/enroll",{});assert.deepEqual([refused.status,refused.body.code],[403,"HOME_WISP_REQUIRED"]);checks++;
+   // Home WISP bought and waiting: register the router through the local sign-in, then the PIN; it starts on the router.
+   await f.store.transaction(s=>{s.vouchers.push({id:"hw1",customerId:"c1",planId:"home-wisp-30d",code:"NC-HOME-0001",status:"available",accessType:"home_wisp_unlimited",deviceSlots:1,deviceLimit:1,quotaBytes:null,usedBytes:0,startsOnFirstConnection:true,validityHours:720,createdAt:f.now().toISOString()});});
+   await page.goto(portal+"/home-router.html");await page.getByRole("heading",{name:"Register your home router",exact:true}).waitFor();
+   await page.getByRole("button",{name:"I've done this — find my router",exact:true}).click();
+   await page.getByRole("heading",{name:"Router found",exact:true}).waitFor();await page.locator("#homeWispPin").fill("2468");
+   await page.getByRole("button",{name:"Register this router",exact:true}).click();await page.locator(".home-wisp__status").waitFor();
+   let s=await f.store.snapshot();assert.deepEqual([s.vouchers.find(v=>v.id==="hw1").status,s.vouchers.find(v=>v.id==="hw1").accessMode],["active","home"]);checks++;
+   await f.handler.homeService.run();await page.reload();await page.locator(".home-wisp__pill").getByText("Online",{exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"Home layout must fit the viewport");
    await page.screenshot({path:`${output}/home-${width}.png`,fullPage:true});checks++;
-   await page.locator('[data-language="fr"]').click();await page.getByRole("heading",{name:"Un forfait partagé à la maison",exact:true}).waitFor();await page.screenshot({path:`${output}/home-fr-${width}.png`,fullPage:true});checks++;
-   await page.goto(portal+"/dashboard");await page.locator("#dataBalance").getByText("All home devices share this allowance.",{exact:true}).waitFor();assert.equal(await page.locator("#manageDevices").count(),0);assert.equal(await page.locator("#dataBalance").getByText("Connected devices",{exact:true}).count(),0);checks++;
-   await f.store.transaction(s=>{const v=s.vouchers[0];meter(v).bytes=v.quotaBytes-v.homeAccounting.base;});f.advance(16);await f.handler.homeService.run();
-   await page.goto(portal+"/home-router.html");await page.locator("#homePurchase").waitFor();await page.locator("#homeStatus").getByText(/Data exhausted/).waitFor();
-   ingress="198.51.100.90";await page.locator('#homePurchase [name="planId"]').selectOption("family");
-   const paymentResponse=page.waitForResponse(r=>r.url().endsWith("/plan/purchase"));await page.locator("#homePurchase button").click();const reserved=await paymentResponse;assert.equal(reserved.status(),201);const payment=await reserved.json();checks++;
-   const confirmed=await context.request.post(api+`/api/payments/${payment.payment.id}/confirm`,{headers:{origin:portal,"cf-connecting-ip":ingress},data:{}});assert.equal(confirmed.status(),200);
-   offline=true;await f.handler.homeService.run();await page.locator("#refreshHome").click();await page.locator("#homeStatus").getByText(/Payment confirmed/).waitFor();assert.equal((await f.store.snapshot()).vouchers.filter(v=>v.paymentId===payment.payment.id).length,1);checks++;
-   offline=false;f.advance(65);await f.handler.homeService.run();await page.locator("#refreshHome").click();await page.locator("#homeStatus").getByText(/Router authorization confirmed/).waitFor();checks++;
+   // It ends: access stops on the router, which stays registered; the page offers Renew.
+   await f.store.transaction(s=>{Object.assign(s.vouchers.find(v=>v.id==="hw1"),{expiresAt:new Date(+f.now()-1000).toISOString()});});
+   f.advance(65);await f.handler.homeService.run();s=await f.store.snapshot();
+   assert.equal(s.homeConnections.filter(h=>h.status==="linked").length,1,"the router stays registered");assert.ok(["expired","revoked"].includes(s.vouchers.find(v=>v.id==="hw1").homeStatus),"access stopped on the router");
+   await page.goto(portal+"/home-router.html");await page.locator(".home-wisp__status--ended").getByText("Sharing stopped",{exact:true}).waitFor();
+   await page.getByRole("link",{name:"Renew · 50,000 XAF",exact:true}).waitFor();checks++;
+   // Away from NDAHI Wi-Fi, the registered router lets the household renew Home WISP, and nothing else.
+   const away={address:"198.51.100.90"};
+   const other=await f.call("/api/account/plan/purchase",{planId:"unlimited-24h-1",action:"switch",accessMode:"home",requestKey:randomUUID().replaceAll("-","")},away);assert.deepEqual([other.status,other.body.code],[403,"WIFI_REQUIRED"]);
+   const renewal=await f.call("/api/account/plan/purchase",{planId:"home-wisp-30d",action:"switch",requestKey:randomUUID().replaceAll("-","")},away);assert.equal(renewal.status,201,JSON.stringify(renewal.body));
+   const confirmed=await context.request.post(api+`/api/payments/${renewal.body.payment.id}/confirm`,{headers:{origin:portal,"cf-connecting-ip":away.address},data:{}});assert.equal(confirmed.status(),200);
+   offline=true;await f.handler.homeService.run();s=await f.store.snapshot();assert.equal(s.vouchers.filter(v=>v.paymentId===renewal.body.payment.id).length,1,"one bundle, however the router answers");
+   offline=false;f.advance(65);await f.handler.homeService.run();await page.goto(portal+"/home-router.html");await page.locator(".home-wisp__pill").getByText("Online",{exact:true}).waitFor();checks++;
    await f.store.transaction(s=>{s.adminUsers.push({id:"home-owner",username:"owner",role:"owner",active:true});s.adminSessions.push({id:"home-admin",userId:"home-owner",role:"owner",tokenHash:hashSecret("home-admin","home-admin-fixture"),csrfToken:"admin-csrf",expiresAt:new Date(+f.now()+3600000).toISOString()});});
    await context.addCookies([{name:"admin_session",value:"home-admin",domain:"localhost",path:"/api/admin",httpOnly:true,sameSite:"Lax"}]);
    await page.goto(admin+"/home-routers.html");
-   if(uiV2){
+   // The customer portal's UI cookie is shared by host, so the admin may open in v2 either way: go by the page shown.
+   await page.locator("#wispRouters, #homeAdminList").first().waitFor();
+   if(uiV2 || await page.locator("#wispRouters").count()){
     // Home WISP routers as drawn (canvas: AdminHomeRouters, #340; owner 26 Nov): the
     // router's MAC masked, Reconcile now with its result, no pilot tools here.
     await page.locator("#wispRouters tbody tr").first().waitFor();
@@ -79,7 +91,7 @@ try{
     assert.equal(await page.locator("#homePilotImport, #checkHomeReadiness").count(),0);checks++;
     checks++;
    }else{
-   await page.locator("#homeAdminList h2").filter({hasText:"Family router"}).waitFor();assert.equal((await page.locator("#homeAdminList").textContent()).includes("AA:BB:CC:DD:EE:90"),false);checks++;
+   await page.locator("#homeAdminList h2").filter({hasText:"Home router"}).waitFor();assert.equal((await page.locator("#homeAdminList").textContent()).includes("AA:BB:CC:DD:EE:90"),false);checks++;
    await page.locator("#homeQueueAge").waitFor();
    await page.route(api+"/api/admin/home/readiness",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Synthetic readiness failure"})}));
    await page.locator("#checkHomeReadiness").focus();await page.keyboard.press("Enter");
@@ -94,13 +106,7 @@ try{
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"Home operations must fit the viewport");
    await page.screenshot({path:`${output}/home-admin-${width}.png`,fullPage:true});
-   const key=securityKey(),cdp=await context.newCDPSession(page);await cdp.send("WebAuthn.enable");
-   const {authenticatorId}=await cdp.send("WebAuthn.addVirtualAuthenticator",{options:{protocol:"ctap2",transport:"internal",hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
-   await cdp.send("WebAuthn.addCredential",{authenticatorId,credential:{credentialId:Buffer.from(key.record.id,"base64url").toString("base64"),isResidentCredential:false,rpId:"localhost",privateKey:key.privateKey.export({format:"der",type:"pkcs8"}).toString("base64"),signCount:0}});
-   await f.store.transaction(s=>{delete s.customers[0].pinHash;s.customers[0].passkeys=[key.record];});
-   await page.goto(portal+"/home-router.html");const revoked=page.waitForResponse(r=>r.url().endsWith("/home/revoke"));await page.locator("#revokeHomePasskey").click();assert.equal((await revoked).status(),202);
-   await f.handler.homeService.run();assert.equal((await f.store.snapshot()).homeConnections.some(h=>h.status==="linked"),false);checks++;
-   assert.deepEqual(errors,[]);console.log(`PASS ${width}px Home local challenge, assignment, shared balance, French, dashboard, off-site exhausted renewal, outage/recovery, masked admin view and PIN-less passkey revocation`);
+   assert.deepEqual(errors,[]);console.log(`PASS ${width}px Home WISP only: no router without it, register and share, ended keeps the router, off-site renewal of Home WISP only, outage/recovery, masked admin view`);
   }finally{await context.close();await f.close();await stop(website);await stop(adminWebsite);}
  }
  console.log(JSON.stringify({checks,result:"passed",screenshots:output,evidence:"Local browser/API with synthetic gateway and mock payment only; no hardware, production network or charge."}));

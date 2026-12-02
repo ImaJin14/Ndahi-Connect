@@ -9,6 +9,7 @@ import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { runButton } from "/shared/pending.js";
+import { xaf, planTitle, validityLabel } from "./buy-desktop.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const locale = () => currentLanguage() === "fr" ? "fr-FR" : "en-GB";
@@ -104,4 +105,33 @@ export function mountHomeWisp(root, { info, post, refresh, loginUrl }) {
   }
   render();
   if (step === "found") void detect();
+}
+
+// Without a Home WISP Unlimited running or waiting (owner, 2 Dec; canvas
+// PhoneHomeRouter "none" and "ended"): only Home WISP registers a router.
+// "none": what Home WISP is and Buy (its price from the catalogue). "ended":
+// the router stays registered, sharing stopped, and Renew.
+export function mountHomeWispNeeded(root, { info }) {
+  const link = info.link, ended = info.homeWispEndedAt;
+  const plan = (info.plans || []).find((p) => p.accessType === "home_wisp_unlimited" && !p.discontinued);
+  const buy = plan ? "/onboarding.html?plan=" + encodeURIComponent(plan.id) : "/onboarding.html";
+  document.body.setAttribute("data-home-wisp", "");
+  const bar = `<div class="home-wisp__bar"><a class="home-wisp__back" href="/dashboard#account" aria-label="${h(L("homeWispBack"))}">${BACK}</a><span class="home-wisp__name">${h(L("homeWispTitle"))}</span>${link && ended ? `<span class="home-wisp__ends">${h(L("homeWispEnded", { date: shortDay(ended) }))}</span>` : ""}</div>`;
+  const offer = plan ? `<section class="home-wisp__offer" aria-label="${h(plan.name)}"><div class="home-wisp__offer-head"><strong>${h(planTitle(plan))}</strong><strong class="home-wisp__offer-price">${h(xaf(plan.price))}</strong></div>
+    <ul class="home-wisp__perks">${[L("phoneBuyPerkHomeData", { validity: validityLabel(plan) }), L("phoneBuyPerkHomeShare"), L("phoneBuyPerkHomeRegister"), L("phoneBuyPerkStarts")].map((t) => `<li>${h(t)}</li>`).join("")}</ul></section>` : "";
+  const unavailable = !info.enabled ? `<p class="home-wisp__tip" role="status">${h(L("homeWispUnavailable"))}</p>` : "";
+  let main, action;
+  if (link) {
+    main = `<section class="home-wisp__status home-wisp__status--ended" aria-label="${h(L("homeWispStatus"))}"><div class="home-wisp__status-top"><p class="home-wisp__kicker">${h(L("homeWispRegistered"))}</p><span class="home-wisp__pill">${h(L("homeWispEndedPill"))}</span></div>
+      <p class="home-wisp__status-title">${h(L("homeWispStopped"))}</p>
+      <div class="home-wisp__row"><span>${h(L("homeWispRouter"))}</span><span class="home-wisp__mono">••:${h(link.identifierTail)}</span></div>
+      ${ended ? `<div class="home-wisp__row"><span>${h(L("homeWispSubscription"))}</span><span>${h(L("homeWispEndedLong", { when: longDay(ended) }))}</span></div>` : ""}</section>
+      <p class="home-wisp__tip home-wisp__tip--ended" role="status"><strong>${h(L("homeWispEndedLead"))}</strong> ${h(L("homeWispEndedBody"))}</p>${unavailable}`;
+    action = plan ? L("homeWispRenew", { price: xaf(plan.price) }) : L("homeWispBuy");
+  } else {
+    main = `<h1 class="home-wisp__h1">${h(L("homeWispNoneTitle"))}</h1><p class="home-wisp__lede">${h(L("homeWispNoneLede"))}</p>${offer}${unavailable}`;
+    action = L("homeWispBuy");
+  }
+  const foot = (info.enabled ? `<a class="home-wisp__btn" href="${h(buy)}">${h(action)}</a>` : "") + `<a class="home-wisp__btn2" href="/help.html">${h(L("homeWispHelp"))}</a>`;
+  root.innerHTML = `<div class="home-wisp">${bar}<div class="home-wisp__main">${main}</div><div class="home-wisp__foot">${foot}</div></div>`;
 }

@@ -47,17 +47,27 @@ test("the Home view tells the page the Home WISP bundle's state: waiting, sharin
   assert.equal(link.status, "linked");
 });
 
-test("an earlier NDAHI Home bundle gets no Home WISP state", () => {
+test("an earlier NDAHI Home bundle gets no Home WISP state and can't register a router (owner, 2 Dec)", () => {
   const s = state();
   s.vouchers.push({ id: "old", customerId: "c1", status: "active", accessMode: "home", quotaBytes: 5e10, usedBytes: 0, activatedAt: at.toISOString(), expiresAt: "2026-12-01T00:00:00Z" });
+  assert.throws(() => register(s), { code: "HOME_WISP_REQUIRED" });
+  const view = homeView(s, "c1", at, true);
+  assert.deepEqual([view.homeWisp, view.link, view.homeWispEndedAt], [null, null, null]);
+});
+
+test("after Home WISP ends, the router stays registered and the page is told when it ended", () => {
+  const s = state(), v = wisp(s);
   register(s);
-  assert.equal(homeView(s, "c1", at, true).homeWisp, null);
+  Object.assign(v, { status: "active", activatedAt: "2026-10-26T10:00:00.000Z", expiresAt: "2026-11-25T09:00:00.000Z", homeStatus: "expired" });
+  const view = homeView(s, "c1", at, true);
+  assert.deepEqual([view.homeWisp, view.link.identifierTail, view.homeWispEndedAt], [null, "9C:31:E4", "2026-11-25T09:00:00.000Z"]);
 });
 
 // "I've done this — find my router": the router this local sign-in came through,
 // masked, before the PIN registers it; nothing is linked.
-async function detect({ input = {}, onWifi = true, enabled = true, places = false, challenge = "ready" } = {}) {
+async function detect({ input = {}, onWifi = true, enabled = true, places = false, challenge = "ready", homeWisp = true } = {}) {
   const s = state(), id = randomUUID(), calls = [];
+  if (homeWisp) wisp(s);
   s.dashboardSessions.push({ id: "sess", customerId: "c1" });
   s.homeChallenges.push({ id, customerId: "c1", sessionId: "sess", status: challenge, expiresAt: new Date(+at + 120000).toISOString(), routerRevision: "r1" });
   const routes = createHomeRoutes({
@@ -89,6 +99,8 @@ test("find my router needs NDAHI Home on, NDAHI Wi-Fi, a ready local sign-in, an
   assert.equal((await detect({ enabled: false })).body.code, "HOME_DISABLED");
   assert.equal((await detect({ onWifi: false })).body.code, "WIFI_REQUIRED");
   assert.equal((await detect({ challenge: "pending" })).body.code, "HOME_PROOF_REQUIRED");
+  const none = await detect({ homeWisp: false });
+  assert.deepEqual([none.status, none.body.code, none.calls.length], [403, "HOME_WISP_REQUIRED", 0], "no Home WISP, no router lookup");
   const spoof = await detect({ input: { mac: MAC } });
   assert.equal(spoof.body.code, "HOME_UNTRUSTED_IDENTIFIER");
   assert.equal(spoof.calls.length, 0);

@@ -28,8 +28,40 @@ a{color:#003b2b}a:hover{color:#062a20}
   <div style="display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #dfe5dc">
     <a class="back" href="PhoneAccount.dc.html" aria-label="Back to account"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
     <span style="font-weight: 700; font-size: 15px; flex: 1">Home WISP router</span>
-    <span style="font-size: 12px; color: #5c6963; padding-right: 8px">Ends 22 Dec</span>
+    <span style="font-size: 12px; color: #5c6963; padding-right: 8px">{{ends}}</span>
   </div>
+
+  <!-- No Home WISP Unlimited running or waiting (owner, 2 Dec): only Home WISP registers a router; no other bundle can, archived ones included. -->
+  <sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}">
+    <main style="flex: 1; overflow: hidden; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+      <h1 class="h1">A home router comes with Home WISP Unlimited</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 14px; line-height: 1.5">Home WISP Unlimited shares NDAHI Wi-Fi with your household through one registered router. Your other bundles work on your own devices and can't register a router.</p>
+      <section aria-label="Home WISP Unlimited" style="padding: 14px 16px; border-radius: 16px; background: #003b2b; color: #ffffff; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><strong style="font-size: 15px">Home WISP Unlimited · 30 days</strong><strong style="font-size: 22px; color: #b9ee2e; white-space: nowrap">50,000 XAF</strong></div>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #dce8e2">
+          <li>Unlimited data for 30 days</li>
+          <li>Share with your household through a supported WISP router</li>
+          <li>Register your router after paying</li>
+          <li>Time starts when you first connect</li>
+        </ul>
+      </section>
+    </main>
+    <div class="foot"><a class="btn" href="PhoneBuyBundle.dc.html">Buy Home WISP Unlimited</a><a class="btn2" href="PhoneHelp.dc.html">Get help</a></div>
+  </sc-if>
+
+  <!-- The bundle ended: the router stays registered, its access stops until the customer renews. -->
+  <sc-if value="{{isEnded}}" hint-placeholder-val="{{ false }}">
+    <main style="flex: 1; overflow: hidden; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+      <section aria-label="Router status" style="padding: 16px; border-radius: 16px; color: #ffffff; background: #3d4a44">
+        <div style="display: flex; justify-content: space-between; align-items: center"><p style="margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #dce8e2">Registered router</p><span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.16); color: #ffffff">Ended</span></div>
+        <p style="margin: 8px 0 4px; font-size: 20px; font-weight: 700">Sharing stopped</p>
+        <div class="row"><span style="color: #c8d8d0">Router</span><span class="mono">••:9C:31:E4</span></div>
+        <div class="row" style="border-bottom: 0"><span style="color: #c8d8d0">Subscription</span><span>Ended Wed 25 Nov · 09:00</span></div>
+      </section>
+      <p role="status" style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #eef3e9; color: #3d4a44; font-size: 14px; line-height: 1.5"><strong>Your Home WISP Unlimited has ended,</strong> so devices behind your router can't get online. Your router stays registered: renew and it shares again, with no need to register it again.</p>
+    </main>
+    <div class="foot"><a class="btn" href="PhoneBuyBundle.dc.html">Renew · 50,000 XAF</a><a class="btn2" href="PhoneHelp.dc.html">Get help</a></div>
+  </sc-if>
 
   <sc-if value="{{isSetup}}" hint-placeholder-val="{{ true }}">
     <main style="flex: 1; overflow: hidden; padding: 18px; display: flex; flex-direction: column; gap: 14px">
@@ -82,7 +114,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["setup","found","sharing","withheld"],"default":"setup"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["setup","found","sharing","withheld","none","ended"],"default":"setup"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); const st = props.state ?? 'setup'; this.state = { step: st, replacing: false }; }
   renderVals() {
@@ -91,6 +123,8 @@ class Component extends DCLogic {
     const go = (step) => () => this.setState({ step });
     return {
       isSetup: s.step === 'setup', isFound: s.step === 'found', isOn: s.step === 'sharing' || withheld, isWithheld: withheld,
+      isNone: s.step === 'none', isEnded: s.step === 'ended',
+      ends: s.step === 'none' ? '' : s.step === 'ended' ? 'Ended 25 Nov' : 'Ends 22 Dec',
       detect: go('found'), register: go('sharing'), toSetup: go('setup'),
       statusCard: 'padding: 16px; border-radius: 16px; color: #ffffff; ' + (withheld ? 'background: #4a3a1a;' : 'background: #003b2b;'),
       statusKicker: 'Registered router', statusTitle: withheld ? 'Sharing paused' : 'Sharing with your household',

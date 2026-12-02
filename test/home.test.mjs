@@ -8,10 +8,14 @@ import { createHomeService } from "../lib/home-service.mjs";
 import { reservePurchase } from "../lib/domain/purchases.mjs";
 import { createRouterReconciler } from "../lib/router-reconciliation.mjs";
 const at=new Date("2030-01-01T12:00:00Z"),mac="AA:BB:CC:DD:EE:99";
-const voucher=(more={})=>({id:"v1",customerId:"c1",planId:"daily",code:"NC-AAAA-1111",status:"active",quotaBytes:1000,usedBytes:20,deviceLimit:3,activatedAt:at.toISOString(),expiresAt:new Date(+at+86400000).toISOString(),...more});
+// Only Home WISP Unlimited goes through a router (owner, 2 Dec): the router machinery is tested on it,
+// with a finite allowance where a test needs quota accounting.
+const voucher=(more={})=>({id:"v1",customerId:"c1",planId:"daily",accessType:"home_wisp_unlimited",code:"NC-AAAA-1111",status:"active",quotaBytes:1000,usedBytes:20,deviceLimit:3,activatedAt:at.toISOString(),expiresAt:new Date(+at+86400000).toISOString(),...more});
 function state(){const s=blank();s.customers.push({id:"c1",phone:"670050001"},{id:"c2",phone:"670050002"});s.networkSetup={connections:{router:{mode:"live",revision:"r1"}},runtimeRouterEnabled:true};return s;}
 function challenge(s,id="ch1",customerId="c1"){ensureHome(s).homeChallenges.push({id,customerId,sessionId:"s1",status:"ready",expiresAt:new Date(+at+120000).toISOString(),routerRevision:"r1"});return {challengeId:id,mac,address:"10.20.0.9",hostId:"*h1",sessionId:"*s1"};}
 function link(s){return reserveHomeLink(s,"c1",challenge(s),"ch1","My home",at);}
+// A Home WISP Unlimited bundle bought and waiting for its router: what registering a router needs.
+function wisp(s,customerId="c1"){s.vouchers.push({id:"w-"+customerId,customerId,planId:"home-wisp-30d",accessType:"home_wisp_unlimited",status:"available",quotaBytes:null,usedBytes:0,startsOnFirstConnection:true});}
 async function fixture({fail=false}={}){
  const store=createStore({persistent:false}),calls=[],meter={bytes:0,epoch:null,connected:false};let clock=at,offline=fail;
  await store.transaction(s=>{Object.assign(s,state());s.vouchers.push(voucher());link(s);});
@@ -28,14 +32,14 @@ async function fixture({fail=false}={}){
 
 test("additive state defaults to direct without altering existing allowance",()=>{const s=state();s.vouchers.push(voucher());const original=structuredClone(s.vouchers[0]);assert.equal(homeView(s,"c1",at,false).accessMode,"direct");assert.deepEqual(s.vouchers[0],original);});
 test("one-use enrollment rejects replay, expired proof and cross-account claims",()=>{
- const s=state(),proof=challenge(s);reserveHomeLink(s,"c1",proof,"ch1","Router",at);
+ const s=state(),proof=challenge(s);wisp(s,"c1");wisp(s,"c2");reserveHomeLink(s,"c1",proof,"ch1","Router",at);
  assert.throws(()=>reserveHomeLink(s,"c1",proof,"ch1","Router",at),{code:"HOME_PROOF_REQUIRED"});
  const foreign=challenge(s,"ch2","c2");assert.throws(()=>reserveHomeLink(s,"c2",foreign,"ch2","Router",at),{code:"HOME_ALREADY_LINKED"});
  const late=challenge(s,"ch3","c2");assert.throws(()=>reserveHomeLink(s,"c2",late,"ch3","Router",new Date(+at+121000)),{code:"HOME_PROOF_REQUIRED"});
  assert.equal(s.homeConnections.length,1);
 });
 test("two concurrent household claims have exactly one winner",async()=>{
- const store=createStore({persistent:false});await store.transaction(s=>{Object.assign(s,state());challenge(s,"a","c1");challenge(s,"b","c2");});
+ const store=createStore({persistent:false});await store.transaction(s=>{Object.assign(s,state());wisp(s,"c1");wisp(s,"c2");challenge(s,"a","c1");challenge(s,"b","c2");});
  const results=await Promise.allSettled(["c1","c2"].map((id,index)=>store.transaction(s=>reserveHomeLink(s,id,{challengeId:index?"b":"a",mac,address:"10.20.0.9",hostId:"*h",sessionId:"*s"},index?"b":"a","Home",at))));
  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);assert.equal((await store.snapshot()).homeConnections.length,1);
 });
@@ -49,7 +53,7 @@ test("direct-to-home revokes before activation and preserves used allowance and 
 });
 test("router outage retains entitlement and retries without authorizing or charging twice",async()=>{
  const f=await fixture({fail:true});await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));
- await f.service.run();let s=await f.store.snapshot();assert.equal(s.homeOperations[0].status,"retry");assert.equal(s.vouchers[0].usedBytes,20);assert.equal(f.calls.some(c=>c[0]==="home.authorize"),false);
+ await f.service.run();let s=await f.store.snapshot();assert.ok(["retry","queued"].includes(s.homeOperations[0].status),"waits to retry (the Home WISP reconcile may queue it again)");assert.equal(s.homeOperations[0].errorCode,"HOME_ROUTER_UNAVAILABLE");assert.equal(s.vouchers[0].usedBytes,20);assert.equal(f.calls.some(c=>c[0]==="home.authorize"),false);
  f.setOffline(false);f.advance();await f.service.run();s=await f.store.snapshot();assert.equal(s.vouchers.length,1);assert.equal(s.vouchers[0].homeStatus,"connected");assert.equal(s.payments.length,0);
 });
 test("one measured allowance covers household traffic; repeated observations never double-count",async()=>{
@@ -64,9 +68,26 @@ test("counter or reboot epoch discontinuity fails closed without resetting balan
   change(f.meter);f.advance(15001);await f.service.run();const s=await f.store.snapshot();assert.equal(s.vouchers[0].usedBytes,120);assert.equal(s.vouchers[0].homeStatus,"accounting_review");assert.equal(f.meter.connected,false);assert.equal(s.homeOperations.at(-1).status,"needs_review");
  }
 });
-test("home-to-direct waits for revocation and final usage before enabling direct sync",async()=>{
- const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();f.meter.bytes=45;
- await f.store.transaction(s=>requestHomeMode(s,"c1","v1","direct",at));await f.service.run();const s=await f.store.snapshot();assert.equal(s.vouchers[0].accessMode,"direct");assert.equal(s.vouchers[0].usedBytes,65);assert.equal(f.meter.connected,false);assert.equal(s.routerCommands.at(-1).action,"sync_voucher");
+test("only Home WISP Unlimited registers or uses a router; it never leaves the router (owner, 2 Dec)",()=>{
+ // No Home WISP: no router can be registered, whatever else the account has, finished or archived bundles included.
+ const s=state();s.vouchers.push(voucher({accessType:undefined}),voucher({id:"v2",accessType:"personal_unlimited"}),voucher({id:"v3",status:"expired"}),voucher({id:"v4",status:"archived"}));
+ assert.throws(()=>link(s),{code:"HOME_WISP_REQUIRED"});
+ // With one waiting, the router registers; other bundles still can't go through it.
+ wisp(s);link(s);
+ assert.throws(()=>requestHomeMode(s,"c1","v2","home",at),{code:"HOME_BUNDLE_UNAVAILABLE"});
+ s.vouchers.find(v=>v.id==="v3").status="active";s.vouchers.find(v=>v.id==="v3").accessType=undefined;
+ assert.throws(()=>requestHomeMode(s,"c1","v3","home",at),{code:"HOME_BUNDLE_UNAVAILABLE",message:"Only Home WISP Unlimited works through a home router."});
+ s.vouchers.push(voucher({id:"v5"}));assert.throws(()=>requestHomeMode(s,"c1","v5","direct",at),{code:"HOME_BUNDLE_UNAVAILABLE"},"Home WISP stays on its router");
+ assert.equal(s.homeOperations.length,0);
+});
+test("a registered router stays after Home WISP ends; it can't be replaced until the customer renews",()=>{
+ const s=state();s.vouchers.push(voucher({expiresAt:new Date(+at-1000).toISOString()}));wisp(s);link(s);
+ s.vouchers.splice(s.vouchers.findIndex(v=>v.id==="w-c1"),1);
+ const view=homeView(s,"c1",at,true);
+ assert.equal(view.link.name,"My home");assert.equal(view.homeWisp,null);assert.equal(view.homeWispEndedAt,new Date(+at-1000).toISOString());
+ const proof=challenge(s,"new");proof.mac="AA:BB:CC:DD:EE:88";
+ assert.throws(()=>reserveHomeLink(s,"c1",proof,"new","Replacement",at),{code:"HOME_WISP_REQUIRED"});
+ wisp(s);assert.equal(reserveHomeLink(s,"c1",proof,"new","Replacement",at).status,"reserved");
 });
 test("replacement revokes old authorization, retains usage/expiry and binds one new generation",async()=>{
  const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();f.meter.bytes=80;
@@ -75,15 +96,16 @@ test("replacement revokes old authorization, retains usage/expiry and binds one 
  await f.service.run();let s=await f.store.snapshot();assert.equal(s.vouchers[0].usedBytes,100);assert.equal(s.homeConnections.filter(h=>h.status==="linked").length,1);assert.equal(s.customers[0].homeConnectionId,replacement.id);assert.equal(f.meter.connected,true);
  f.meter.bytes=0;f.advance(15001);await f.service.run();s=await f.store.snapshot();assert.equal(s.vouchers[0].usedBytes,100);assert.equal(s.vouchers[0].homeGeneration,replacement.generation);assert.equal(s.vouchers[0].homeStatus,"connected");
 });
-test("exhausted unexpired linked households can reserve renewal; active-with-data stays protected",()=>{
- const s=state();link(s);s.vouchers.push(voucher({usedBytes:1000}));
+test("a renewal asked for a router is bought for the customer's own devices; active-with-data stays protected",()=>{
+ const s=state();s.vouchers.push(voucher({usedBytes:1000,accessType:undefined}));
  const options={clock:()=>at,provider:"mock",accountCustomerId:"c1",requester:{ip:"198.51.100.2"},homeEnabled:true};
- const first=reservePurchase(s,{planId:"daily",action:"renew",accessMode:"home",requestKey:"a".repeat(32)},options);assert.equal(first.status,201);assert.equal(first.payment.accessMode,"home");
- const duplicate=reservePurchase(s,{planId:"daily",action:"renew",accessMode:"home",requestKey:"a".repeat(32)},options);assert.equal(duplicate.status,200);assert.equal(s.payments.length,1);
- const active=state();link(active);active.vouchers.push(voucher());assert.equal(reservePurchase(active,{planId:"daily",action:"renew",accessMode:"home"},options).body.code,"ACTIVE_BUNDLE_EXISTS");
+ const first=reservePurchase(s,{planId:"daily",action:"renew",accessMode:"home",requestKey:"a".repeat(32)},options);assert.equal(first.status,201);assert.equal(first.payment.accessMode,"direct","only Home WISP goes through a router");
+ const duplicate=reservePurchase(s,{planId:"daily",action:"renew",requestKey:"a".repeat(32)},options);assert.equal(duplicate.status,200);assert.equal(s.payments.length,1);
+ const active=state();active.vouchers.push(voucher({accessType:undefined}));assert.equal(reservePurchase(active,{planId:"daily",action:"renew",accessMode:"home"},options).body.code,"ACTIVE_BUNDLE_EXISTS");
 });
-test("home payment is rejected without a verified owned link or while the feature is off",()=>{
- const s=state();assert.throws(()=>homePaymentFields(s,s.customers[0],"home",true),{code:"HOME_LINK_REQUIRED"});link(s);assert.throws(()=>homePaymentFields(s,s.customers[0],"home",false),{code:"HOME_LINK_REQUIRED"});
+test("any bundle other than Home WISP is bought for the customer's own devices, even asked for a router",()=>{
+ const s=state();assert.deepEqual(homePaymentFields(s,s.customers[0],"home",true),{accessMode:"direct"});wisp(s);link(s);
+ assert.deepEqual(homePaymentFields(s,s.customers[0],"home",true),{accessMode:"direct"});assert.throws(()=>homePaymentFields(s,s.customers[0],"router",true),{code:"HOME_INVALID_MODE"});
 });
 test("legacy reconciliation cannot reenable direct credentials for home or switching entitlements",async()=>{
  const store=createStore({persistent:false});await store.transaction(s=>{s.vouchers.push(voucher({accessMode:"home"}),voucher({id:"v2",accessTransitionId:"pending"}));});
@@ -115,17 +137,6 @@ test("an unconfirmed native revocation never becomes a successful cutoff observa
  assert.equal(state.homeUsageObservations.some(o=>o.type==="authorization.cutoff_confirmed"),false);
  assert.equal(state.vouchers[0].homeStatus,"activation_pending");
  assert.equal(state.homeOperations.some(o=>o.status==="retry"),true);
-});
-
-test("repeated direct/Home switches retain all traffic with a fresh Home meter and reduced direct cap",async()=>{
- const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();
- const initial=(await f.store.snapshot()).vouchers[0];f.meter.bytes=45;
- await f.store.transaction(s=>requestHomeMode(s,"c1","v1","direct",at));await f.service.run();
- let v=(await f.store.snapshot()).vouchers[0];assert.equal(v.usedBytes,65);assert.equal(v.directUsageOffset,45);assert.equal(routerVoucherPayload(v).limitBytesTotal,955);
- await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();v=(await f.store.snapshot()).vouchers[0];
- assert.notEqual(v.homeMeterId,initial.homeMeterId);assert.equal(v.usedBytes,65);assert.equal(v.homeAccounting.base,65);
- f.meter.bytes=15;f.advance();await f.service.run();v=(await f.store.snapshot()).vouchers[0];assert.equal(v.usedBytes,80);
- assert.equal(v.expiresAt,initial.expiresAt);
 });
 
 test("direct usage after Home includes the durable offset and ignores obsolete direct readings in Home mode",async()=>{

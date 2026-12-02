@@ -28,7 +28,7 @@ const secret = "redesign-phone-buy";
 const FEES = { PAYMENT_FEE_MTN: "percent=2,on=price,round=nearest", PAYMENT_FEE_ORANGE: "percent=2,on=price,round=nearest" };
 const HINT = "mac=AA:BB:CC:DD:EE:01&address=10.5.50.20";
 
-async function servers({ fees = true, home = false } = {}) {
+async function servers({ fees = true, home = true } = {}) {
   const store = createStore({ persistent: false });
   const now = Date.now(), at = new Date(now).toISOString();
   await store.transaction((s) => {
@@ -55,10 +55,11 @@ async function servers({ fees = true, home = false } = {}) {
 }
 
 test("phone customers choose a bundle, pay and get online in Buy a bundle", { timeout: 300000 }, async (t) => {
-  const main = await servers(), noFee = await servers({ fees: false }), homeOn = await servers({ home: true });
+  // Home router linking on (Home WISP on sale) unless a scenario says otherwise.
+  const main = await servers(), noFee = await servers({ fees: false }), homeOn = main, homeOff = await servers({ home: false });
   const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
   const browser = await chromium.launch({ headless: true, ...(process.env.PLAN_CHROME_PATH ? { executablePath: process.env.PLAN_CHROME_PATH } : {}) });
-  t.after(async () => { await browser.close(); await main.close(); await noFee.close(); await homeOn.close(); });
+  t.after(async () => { await browser.close(); await main.close(); await noFee.close(); await homeOff.close(); });
 
   const open = async (env, { lang = "en", session = "amina", path = "/onboarding.html" } = {}) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Africa/Douala" });
@@ -203,15 +204,11 @@ test("phone customers choose a bundle, pay and get online in Buy a bundle", { ti
   await Promise.all([page.waitForURL(/\/dashboard#home/), page.getByRole("button", { name: "Simulate payment approval" }).click()]);
   await context.close();
 
-  // Home WISP while Home is off (production today): the server's reason, on Review and pay.
-  ({ context, page, errors } = await open(main, { session: "home" }));
-  await page.getByRole("tab", { name: "Home WISP Unlimited" }).click();
-  await pay(page);
-  assert.equal(await text(page.locator(".buy-phone__summary")), "Home WISP Unlimited · 30 days Unlimited data · household sharing · 30 days");
-  await page.locator("#requestPayment").click();
-  await page.locator("#purchase #message").getByText("Home WISP Unlimited isn't available yet. Choose another bundle.").waitFor();
-  assert.equal(await step(page), "Step 2 of 3");
-  assert.equal(await page.locator("#requestPayment").isDisabled(), false);
+  // Home router linking off: Home WISP isn't offered, so there are no tabs (owner, 2 Dec; the server refuses it too).
+  ({ context, page, errors } = await open(homeOff, { session: "home" }));
+  await page.getByRole("group", { name: "How long?" }).waitFor();
+  assert.equal(await page.getByRole("tab").count(), 0);
+  assert.equal(await page.getByText("Home WISP Unlimited").count(), 0);
   await context.close();
   // With Home on: payment is confirmed, but a router connection is not assumed.
   ({ context, page, errors } = await open(homeOn, { session: "home", path: `/onboarding.html?${HINT}` }));

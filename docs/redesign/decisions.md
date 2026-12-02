@@ -405,3 +405,13 @@ Owner, 2 Dec, on Claude Code's recommendations for the issues without a batch: "
   - Home WISP, paid: **Payment received**, "… is saved in your account. Open Home router to finish or check its connection.", **Saved bundle**, **Manage my home router** (`PhoneBuyBundle`, `step="done"`, `kind="wisp"`): the bundle starts when the router first connects.
 - **Admin roles (#665):** auditors read everything except customers' contacts and payments, the audit log and cash included; resellers see their own vouchers and ledger only (no Live devices or Connections); operators manage the bundle catalogue (#338) and open Resellers, Cash & settlements and the audit log. "Who can do what" on `AdminFlow` and `AdminMap` says so.
 - **Deploys and API speed (#584, #617):** the smoke check reports a commit Render didn't deploy instead of failing it; each Render service builds only when its own files change (`buildFilter`); #617 is split into one issue per group (#675–#683), production sampled first.
+
+## Only Home WISP Unlimited uses a home router (owner, 2 Dec)
+
+Owner, 2 Dec: "restricting all bundles not Home wisp would be great so only the home wisp unlimited bundle can connect. Also all other bundles even those already archived can't link a router. Also maintain the router but block access if bundle expired."
+
+- **Registering a router** (find my router, confirm, replace) needs a Home WISP Unlimited bundle on the account, running or bought and waiting for its router. No other bundle counts, older and archived ones included (`HOME_WISP_REQUIRED`).
+- **Router access** is Home WISP only. Any other bundle is refused on a router (`HOME_BUNDLE_UNAVAILABLE`), and the Home worker revokes one that is somehow there. A purchase that asks for router mode is issued for the customer's own devices.
+- **When Home WISP ends**, the router stays registered and its access stops (the expiry cut-off). The customer renews from home, away from NDAHI Wi-Fi if needed; away from it, the registered router lets them buy Home WISP only. Replacing the router after the end needs a renewal first.
+- **Screens:** PhoneHomeRouter gains "none" (what Home WISP is, its price from the catalogue, and Buy) and "ended" (registered router, Sharing stopped, Renew). The older NDAHI Home linking page is no longer offered.
+- **Buy a bundle** hides the Home WISP tab while Home router linking is off (`NDAHI_HOME_ENABLED`), since the server refuses it then.
