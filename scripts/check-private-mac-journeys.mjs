@@ -62,7 +62,15 @@ try {
     const page = await context.newPage();
     page.on("pageerror", (err) => errors.push(err.message));
 
-    await page.goto(`${portal}/onboarding.html?mac=DA:A1:19:44:55:66&address=10.20.0.25`);
+    // The new design shows the advisory on Sign in only; Buy a bundle has none (#649), and Device slots and
+    // "You're online" carry the advice instead. The earlier design keeps it on both pages.
+    const v2 = process.env.NDAHI_UI_VARIANT === "v2";
+    if (v2) {
+      await page.goto(`${portal}/onboarding.html?mac=DA:A1:19:44:55:66&address=10.20.0.25`);
+      await page.locator("#phoneContinue, [data-plan]").first().waitFor();
+      assert.equal(await page.locator("#privateMacAdvisory").count(), 0, "no advisory above the bundle choices");
+    }
+    await page.goto(`${portal}/${v2 ? "login" : "onboarding.html"}?mac=DA:A1:19:44:55:66&address=10.20.0.25`);
     const banner = page.locator("#privateMacAdvisory");
     await banner.waitFor({ state: "visible" });
     const text = await banner.textContent();
@@ -79,9 +87,11 @@ try {
     assert.equal(overflow, false, "320px viewport must not overflow horizontally");
 
     // Navigating to /login before dismissal still shows the banner
-    await page.getByRole("link", { name: "Customer login", exact: true }).click();
-    await page.waitForURL((url) => url.pathname === "/login");
-    await page.locator("#privateMacAdvisory").waitFor({ state: "visible" });
+    if (!v2) {
+      await page.getByRole("link", { name: "Customer login", exact: true }).click();
+      await page.waitForURL((url) => url.pathname === "/login");
+      await page.locator("#privateMacAdvisory").waitFor({ state: "visible" });
+    }
 
     // Dismissing hides the banner and remembers choice across reloads and onboarding navigation
     await page.locator("[data-dismiss-mac-advisory]").click();
@@ -92,7 +102,7 @@ try {
     assert.equal(await page.locator("#privateMacAdvisory").isVisible(), false, "dismissal persists across reload");
 
     await page.goto(`${portal}/onboarding.html?mac=DA:A1:19:44:55:66&address=10.20.0.25`);
-    await page.locator('[data-plan="daily"]').waitFor();
+    await page.locator(v2 ? "#phoneContinue, [data-plan]" : '[data-plan="daily"]').first().waitFor();
     assert.equal(await page.locator("#privateMacAdvisory").isVisible(), false, "dismissal persists across onboarding navigation");
     await context.close();
   }
