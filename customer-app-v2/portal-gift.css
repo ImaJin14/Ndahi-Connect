@@ -28,6 +28,10 @@ body.gift-page { margin: 0; background: var(--nd-ivory); color: var(--nd-ink); f
 .gift__card > strong { flex: none; font-size: 13.3333px; }
 .gift__card .gift__plan-name { font-size: 16px; }
 .gift__plans { display: flex; flex-direction: column; gap: 10px; }
+/* The Unlimited catalogue: Buy a bundle's picker (portal-buy.css), spaced as on that page (owner, 2 Dec). */
+.gift .gift__main--picker { gap: 14px; }
+.gift__picker { display: flex; flex-direction: column; gap: 14px; }
+.gift__main--picker .gift__note-field { margin-top: 0; }
 .gift__note-field { margin-top: 6px; }
 .gift__alert { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fbe4e4; color: #8a2a2a; font-size: 14px; line-height: 1.5; }
 .gift__alert[hidden] { display: none; }

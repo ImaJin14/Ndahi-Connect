@@ -2,7 +2,10 @@ import { speedText } from "../shared-app/bundle-speed.js";
 import { funnelStep } from "./funnel.js";
 // Buy a bundle for someone else's number (#255, canvas: PhoneBuyForOther).
 // Step 1: their number (and name); the matching case shows under it. Step 2:
-// the bundle and a note, paid with the buyer's own Mobile Money. Step 3: approve
+// the bundle and a note, paid with the buyer's own Mobile Money. The Unlimited
+// catalogue is chosen with Buy a bundle's picker (owner, 2 Dec: How long?, How
+// many devices? and the selected bundle, from buy-phone.js); any other
+// catalogue is a list of cards. Step 3: approve
 // on the phone; the page checks by itself. Done: what happened, the code and
 // its QR to pass on. The recipient's stored details are never shown: the API
 // says only which case applies.
@@ -12,7 +15,8 @@ import { escapeHtml as h } from "/shared/safe-html.js";
 import { format, getPreferredLanguage } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { suggestedPaymentNetwork } from "/shared/cameroon-phone.js";
-import { xaf, WALLET_NAMES } from "./buy-desktop.js";
+import { xaf, WALLET_NAMES, unlimitedCatalogue } from "./buy-desktop.js";
+import { phoneChoices, phoneKindPlan, planForDuration, planForDevices, defaultPhonePlan, isHomePlan } from "./buy-phone.js";
 
 // The page follows the customer's language choice; gift.html is served as English (#364).
 document.documentElement.lang = getPreferredLanguage();
@@ -27,7 +31,8 @@ const masked = (phone) => {
 };
 const STEPS = { who: "giftStep1", plan: "giftStep2", wait: "giftStep3", done: "giftStepDone" };
 const METHODS = { mtn: "giftMtn", orange: "giftOrange" };
-const state = { phone: "", name: "", case: null, endsAt: null, plans: [], plan: null, note: "", csrf: "", buyer: null, payment: null, result: null, timer: 0 };
+const state = { phone: "", name: "", case: null, endsAt: null, plans: [], plan: null, lastPersonal: null, note: "", csrf: "", buyer: null, payment: null, result: null, timer: 0 };
+const picker = () => unlimitedCatalogue(state.plans);
 // The catalogue's access types (#333): an Unlimited card reads "Unlimited · 7 days · 2 devices".
 const PERSONAL = "personal_unlimited", HOME = "home_wisp_unlimited";
 
@@ -85,10 +90,13 @@ function show(step) {
     </main><div class="gift__foot"><button class="gift__btn" type="submit">${h(L("giftContinue"))}</button></div></form>`;
   if (step === "plan") {
     const net = network();
-    body.innerHTML = `<form class="gift__form" id="giftPlan" novalidate><main class="gift__main gift__main--plans">
+    const choose = picker() && state.plan
+      ? `<div class="gift__picker" id="giftPicker">${phoneChoices(state.plans, state.plan, { forOther: true })}</div>`
+      : `<div class="gift__plans" role="radiogroup" aria-labelledby="giftHeading">${state.plans.map((p) => `<button type="button" class="gift__card${p.id === state.plan?.id ? " gift__card--on" : ""}" role="radio" aria-checked="${p.id === state.plan?.id}" data-plan="${h(p.id)}">
+        <span><strong class="gift__plan-name">${h(p.name)}</strong><span>${h(cardDetail(p))}</span></span><strong>${h(xaf(p.price))}</strong></button>`).join("")}</div>`;
+    body.innerHTML = `<form class="gift__form" id="giftPlan" novalidate><main class="gift__main gift__main--plans${picker() ? " gift__main--picker" : ""}">
       <h1 class="gift__h1" id="giftHeading">${h(state.name ? L("giftPlanTitle", { name: state.name }) : L("giftPlanTitleAnon"))}</h1>
-      <div class="gift__plans" role="radiogroup" aria-labelledby="giftHeading">${state.plans.map((p) => `<button type="button" class="gift__card${p.id === state.plan?.id ? " gift__card--on" : ""}" role="radio" aria-checked="${p.id === state.plan?.id}" data-plan="${h(p.id)}">
-        <span><strong class="gift__plan-name">${h(p.name)}</strong><span>${h(cardDetail(p))}</span></span><strong>${h(xaf(p.price))}</strong></button>`).join("")}</div>
+      ${choose}
       <div class="gift__note-field"><label class="gift__label" for="giftNote">${h(L("giftNote"))} <span class="gift__label-note">${h(L("giftOptional"))}</span></label><input class="gift__input" id="giftNote" name="note" maxlength="140" autocomplete="off" value="${h(state.note)}"></div>
       <p class="gift__alert" id="giftError" role="alert" hidden></p>
     </main><div class="gift__foot">${state.plan ? costLine(net) : ""}<button class="gift__btn" type="submit"${state.plan ? "" : " disabled"}>${h(L(state.plan ? "giftPayNow" : "giftChoose"))}</button></div></form>`;
@@ -183,6 +191,31 @@ function bind(step) {
       show("plan");
       $(`[data-plan="${CSS.escape(state.plan.id)}"]`).focus();
     }; });
+    // The picker: a tab, a validity or a device count gives a bundle; the same control keeps focus.
+    const choices = $("#giftPicker");
+    if (choices) {
+      choices.onclick = (event) => {
+        const button = event.target.closest("[data-phone-kind], [data-phone-duration], [data-phone-devices]");
+        if (!button || button.disabled) return;
+        const { phoneKind: kind, phoneDuration: length, phoneDevices: devices } = button.dataset;
+        const next = kind ? phoneKindPlan(state.plans, kind, state.lastPersonal) : length ? planForDuration(state.plans, length, state.plan.deviceSlots) : planForDevices(state.plans, state.plan, Number(devices));
+        if (!next) return;
+        state.note = form.elements.note.value;
+        state.plan = next;
+        if (!isHomePlan(next)) state.lastPersonal = next;
+        show("plan");
+        const [name, value] = kind ? ["kind", kind] : length ? ["duration", length] : ["devices", devices];
+        $(`#giftPicker [data-phone-${name}="${CSS.escape(value)}"]`)?.focus();
+      };
+      // The tabs: one tab stop, and the arrow keys move the choice.
+      choices.onkeydown = (event) => {
+        const tabs = [...choices.querySelectorAll("[data-phone-kind]")], at = tabs.indexOf(document.activeElement);
+        const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (at < 0 || !move) return;
+        event.preventDefault();
+        tabs[(at + move + tabs.length) % tabs.length].click();
+      };
+    }
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (!state.plan) return;
@@ -231,8 +264,10 @@ async function start() {
     // Every offer on sale is a card (owner, #364); Home WISP only while Home is on.
     Object.assign(state, { csrf: dashboard.csrfToken, buyer: dashboard.customer,
       plans: (dashboard.availablePlans || []).filter((p) => p.price > 0 && !p.discontinued && (p.accessType !== HOME || home.enabled === true)) });
-    // The buyer's own plan is chosen to start with (the canvas has one chosen).
-    state.plan = state.plans.find((p) => p.id === dashboard.currentPlan?.plan?.id) || state.plans[0] || null;
+    // The buyer's own plan is chosen to start with (the canvas has one chosen);
+    // otherwise the picker's first choice, as on Buy a bundle (7 days, 2 devices).
+    state.plan = state.plans.find((p) => p.id === dashboard.currentPlan?.plan?.id) || (picker() ? defaultPhonePlan(state.plans) : state.plans[0]) || null;
+    state.lastPersonal = state.plan && !isHomePlan(state.plan) ? state.plan : null;
     show("who");
   } catch (error) {
     if (error.status === 401) { location.replace("/login?next=" + encodeURIComponent("/gift.html")); return; }

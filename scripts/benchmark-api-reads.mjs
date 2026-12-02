@@ -152,6 +152,7 @@ try {
       (SELECT count(*) FROM events)::int AS events, pg_database_size(current_database())::bigint AS bytes`)).rows[0];
     const signedIn = fixture.sessions[Math.floor(fixture.sessions.length / 2)];
     const cookie = `customer_session=${signedIn.token}`, payment = fixture.state.payments.find((p) => p.customerId === signedIn.customerId);
+    const ownVoucher = fixture.state.vouchers.find((v) => v.customerId === signedIn.customerId);
     const routes = [
       ["GET /api/plans", "GET", "/api/plans", {}],
       ["GET /api/status", "GET", "/api/status", {}],
@@ -165,10 +166,14 @@ try {
         ["GET /api/account/wifi-devices", "GET", "/api/account/wifi-devices", { cookie }],
         ["GET /api/account/device-management", "GET", "/api/account/device-management", { cookie }],
         ["GET /api/account/connectivity", "GET", "/api/account/connectivity", { cookie }],
-        ["GET /api/account/rewards", "GET", "/api/account/rewards", { cookie }],
+        ["GET /api/account/rewards (page, #678)", "GET", "/api/account/rewards", { cookie }],
         ["GET /api/account/push", "GET", "/api/account/push", { cookie }],
         ["GET /api/account/hotspot-credentials", "GET", "/api/account/hotspot-credentials", { cookie }],
-        ["GET /api/account/home", "GET", "/api/account/home", { cookie }],
+        ["GET /api/account/home (page, #678)", "GET", "/api/account/home", { cookie }],
+        // A voucher's QR and PDF and a receipt (#678); the PDFs include drawing the file, which is fixed work.
+        ["GET /api/account/vouchers/:id/qr (download, #678)", "GET", `/api/account/vouchers/${ownVoucher?.id}/qr`, { cookie }],
+        ["GET /api/account/vouchers/:id/download (download, #678)", "GET", `/api/account/vouchers/${ownVoucher?.id}/download`, { cookie }],
+        ["GET /api/account/payments/:id/receipt (download, #678)", "GET", `/api/account/payments/${payment.id}/receipt?format=json`, { cookie }],
         ["GET /api/account/store/context", "GET", "/api/account/store/context", { cookie }],
         ["GET /api/purchase/access", "GET", "/api/purchase/access", { cookie }],
         // Device actions (#681): the owner's list of connection requests, and a device reading a request with its key.
