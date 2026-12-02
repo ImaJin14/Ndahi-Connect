@@ -170,6 +170,9 @@ try {
         ["GET /api/account/payments/:id/receipt (download, #678)", "GET", `/api/account/payments/${payment.id}/receipt?format=json`, { cookie }],
         ["GET /api/account/store/context", "GET", "/api/account/store/context", { cookie }],
         ["GET /api/purchase/access", "GET", "/api/purchase/access", { cookie }],
+        // Account changes (#680): the name, and signing out other devices.
+        ["POST /api/account/profile/name (account change, #680)", "POST", "/api/account/profile/name", { cookie, headers: { "x-csrf-token": signedIn.csrf }, body: { name: "Bench Customer" } }],
+        ["POST /api/account/security/logout-everywhere (account change, #680)", "POST", "/api/account/security/logout-everywhere", { cookie, headers: { "x-csrf-token": signedIn.csrf }, body: { keepCurrent: true } }],
         ["GET /api/store/catalogue", "GET", "/api/store/catalogue", {}],
         // Each call a different customer or code, so no limit is reached. PIN
         // sign-in includes the PIN hash check, which is fixed work by design.
