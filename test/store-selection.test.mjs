@@ -108,6 +108,12 @@ const fixtures = {
     { id: "cus-welcome-confirmed", phone: "650000012", email: "ok@example.test", emailVerificationRequired: true, emailVerifiedAt: "2030-01-01T00:00:00Z", welcomeEmail: { status: "pending" } },
     { id: "cus-welcome-sent", phone: "650000006", email: "sent@example.test", welcomeEmail: { status: "sent" } },
     { id: "cus-welcome-null", phone: "650000007", welcomeEmail: null },
+    // Passkeys: the credential asked about, another one, and values that are not a list of keys.
+    { id: "cus-passkey", phone: "650000020", passkeys: [{ id: "cred-other" }, { id: "cred-asked", label: "Phone" }] },
+    { id: "cus-passkey-other", phone: "650000021", passkeys: [{ id: "cred-other-2" }] },
+    { id: "cus-passkey-none", phone: "650000022", passkeys: [] },
+    { id: "cus-passkey-odd", phone: "650000023", passkeys: { id: "cred-asked" } },
+    { id: "cus-passkey-strings", phone: "650000024", passkeys: ["cred-asked", null] },
     // Who the bundles below belong to.
     { id: "c", phone: "650000009", email: "owner@example.test" },
   ],
@@ -166,11 +172,11 @@ const fixtures = {
     { id: "sec-none" }, { id: "sec-sending", status: "sending" }],
 };
 const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers",
-  reconciliationIssue: "vouchers", bundleDue: "vouchers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands",
+  reconciliationIssue: "vouchers", bundleDue: "vouchers", passkeyHolder: "customers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands",
   customerEmailConfirmed: "customers" };
 
 // The time a filter that takes one is asked about.
-const filterAt = { bundleDue: "2030-06-01T00:00:00.000Z" };
+const filterAt = { bundleDue: "2030-06-01T00:00:00.000Z", passkeyHolder: "cred-asked" };
 const named = (name) => ({ $match: name, ...(filterAt[name] ? { at: filterAt[name] } : {}) });
 
 test("every named filter has fixtures and the in-memory store follows its test", async () => {
