@@ -16,6 +16,19 @@ const listen = (server) => new Promise((resolve, reject) => { server.once("error
 const close = (server) => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
 const reservePort = async () => { const server = await listen(http.createServer()); const port = server.address().port; await close(server); return port; };
 const text = async (locator) => (await locator.evaluate((el) => el.innerText)).replace(/[\s  ]+/g, " ").trim();
+// The Router backups card is removed and inserted again when Connections
+// refreshes (mountBackupsCard). Read in between, the element is already
+// detached, and a detached element's innerText has no line breaks ("Router
+// backupsOK…": main, 2 Dec). Read again until the text settles.
+const settledText = async (locator, expected, ms = 5000) => {
+  const end = Date.now() + ms;
+  let got = await text(locator);
+  while (got !== expected && Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 100));
+    got = await text(locator);
+  }
+  return got;
+};
 const secret = "redesign-router-backups-627", DAY = 864e5;
 // The board's month for one customer (MB; null where no bundle ran) and for the network (GB).
 const MB = [null, null, null, 600, 420, 610, 780, 850, 560, 640, 690, 450, 220, 380, 300, 0, 260, 330, 310, null, null, null, null, null, 290, 510, 640, 760, 290, 420];
@@ -88,7 +101,8 @@ test("the owner sees, downloads and takes router backups in Admin; an operator s
   ({ context, page, errors } = await open("/dashboard#connections"));
   const card = page.locator('[data-service="router-backups"]');
   await card.waitFor();
-  assert.equal(await text(card), "Router backups OK Newest copy Wed 9 Jan 03:12 · 9 kept A copy every 24 hours See backups");
+  const cardText = "Router backups OK Newest copy Wed 9 Jan 03:12 · 9 kept A copy every 24 hours See backups";
+  assert.equal(await settledText(card, cardText), cardText);
   await card.getByRole("link", { name: "See backups" }).click();
   await page.locator(".admin-backups__table").waitFor();
   assert.equal(await text(page.locator(".admin-backups__copies-head")), "Copies 9 kept · showing the newest 7");
