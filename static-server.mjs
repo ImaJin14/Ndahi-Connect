@@ -41,10 +41,12 @@ export function createStaticServer(
     // production default for the customer app. CUSTOMER_LAYOUT=responsive brings
     // the computer layouts back.
     phoneOnly = kind === "customer" && (env.CUSTOMER_LAYOUT || (production ? "phone" : "responsive")) === "phone",
-    catalogs = new Map();
+    catalogs = new Map(),
+    // An invalid number is left out everywhere rather than shown half-formed.
+    contactPhone = /^\+?[0-9 ()-]{6,24}$/.test(supportPhone) ? supportPhone : "";
   const getAssets = (variant = "v1") => {
     const root = join(process.cwd(), variant === "v2" ? `${folder}-v2` : folder);
-    if (!catalogs.has(root)) catalogs.set(root, createAssetCatalog(root, { telemetry, phoneOnly }).catch((error) => { catalogs.delete(root); throw error; }));
+    if (!catalogs.has(root)) catalogs.set(root, createAssetCatalog(root, { telemetry, phoneOnly, supportPhone: kind === "customer" ? contactPhone : "" }).catch((error) => { catalogs.delete(root); throw error; }));
     return catalogs.get(root);
   };
   const reportUrl = `${apiUrl.replace(/\/$/, "")}/api/csp-report`,
@@ -119,7 +121,7 @@ export function createStaticServer(
         "content-type": "text/javascript",
         "cache-control": "no-store",
       });
-      return res.end(`window.NDAHI_CONFIG=${JSON.stringify({ apiUrl, portalUrl, app: kind, supportEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail) ? supportEmail : "", supportPhone: /^\+?[0-9 ()-]{6,24}$/.test(supportPhone) ? supportPhone : "", ...(hotspotOrigin ? { hotspotLoginUrl } : {}) })}`);
+      return res.end(`window.NDAHI_CONFIG=${JSON.stringify({ apiUrl, portalUrl, app: kind, supportEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail) ? supportEmail : "", supportPhone: contactPhone, ...(hotspotOrigin ? { hotspotLoginUrl } : {}) })}`);
     }
     if (kind !== "store" && (url.pathname === "/" || url.pathname === "/index.html")) {
       // Customers start on the Wi-Fi start page with its four choices (canvas:

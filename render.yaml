@@ -95,6 +95,14 @@ services:
       # "responsive" to bring the computer layouts back.
       - key: CUSTOMER_LAYOUT
         sync: false
+      # Customer support (owner, 2 Dec): the number behind Help's Call and
+      # WhatsApp links, error screens and the offline screen, written as
+      # customers should read it (for example "+237 6 XX XX XX XX"). Kept in
+      # Render, not in the code (AGENTS.md: no hard-coded phone numbers).
+      - key: SUPPORT_PHONE
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
 
   - type: web
     name: ndahi-store

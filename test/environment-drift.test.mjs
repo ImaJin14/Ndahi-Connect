@@ -179,6 +179,16 @@ test("UI rollout controls can change in Render but must be valid", () => {
   assert.equal(bootstrapBlueprint.get("ndahi-store").env.has("UI_V2_PERCENT"), false);
 });
 
+test("the customer support contact is declared for Render and must be well formed", () => {
+  const declared = bootstrapBlueprint.get("ndahi-customer").env;
+  assert.deepEqual([declared.get("SUPPORT_PHONE")?.source, declared.get("SUPPORT_EMAIL")?.source], ["operator", "operator"]);
+  const drift = (env) => environmentDrift("ndahi-customer", bootstrapBlueprint, frontendEnv(env));
+  assert.deepEqual(drift({ SUPPORT_PHONE: "+237 6 00 00 00 01", SUPPORT_EMAIL: "help@example.test" }), { errors: [], warnings: [], bootstrap: false });
+  assert.deepEqual(drift({ SUPPORT_PHONE: "+237 (600) 000-001" }).errors, []);
+  assert.ok(has(drift({ SUPPORT_PHONE: "call 600 000 001" }).errors, /^SUPPORT_PHONE must be a phone number/));
+  assert.ok(has(drift({ SUPPORT_EMAIL: "help at example" }).errors, /^SUPPORT_EMAIL must be one email address/));
+});
+
 test("unknown services and malformed Blueprints fail closed", () => {
   assert.ok(has(environmentDrift("ndahi-missing", bootstrapBlueprint, {}).errors, /does not declare/));
   assert.throws(() => blueprintServices("services:\n  - name: a\n    envVars:\n      - key: X\n        value: one\n      - key: X\n        value: two\n"), /declares X more than once/);
