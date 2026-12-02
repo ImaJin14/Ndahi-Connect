@@ -16,6 +16,9 @@ const VIEWS = {
   insights: { menu: "insights", panels: ["insights"], title: "adminTitleInsights", group: "adminInsightsGroup" },
   devices: { menu: "devices", panels: ["devices"], title: "adminTitleDevices", group: "uiAdminGroupNetwork" },
   connections: { menu: "connections", panels: ["connections"], title: "adminTitleConnections", group: "uiAdminGroupNetwork", lede: "adminConnectionsLede" },
+  // Router backups (#627, canvas: AdminRouterBackups): opened from Connections, not in the menu; owners and operators, as the API.
+  "router-backups": { menu: "connections", panels: ["router-backups"], title: "adminTitleRouterBackups", group: "uiAdminGroupNetwork", keepGroup: true, roles: ["owner", "operator"],
+    back: { href: "/dashboard#connections", label: "adminTitleConnectionsShort" } },
   // Outages (#259, canvas: AdminOutage): staff read; owners and operators manage.
   outages: { menu: "outages", panels: ["outages"], title: "adminTitleOutages", group: "uiAdminGroupNetwork", lede: "adminOutagesLede" },
   "network-setup": { menu: "setup", panels: ["network-setup"], title: "adminTitleSetup", group: "uiAdminGroupNetwork", ownerOnly: true },
@@ -78,12 +81,13 @@ export function activeAdminView(role) {
   const name = location.hash.slice(1).split(/[/?]/)[0], view = ALIASES[name] || name;
   const who = role === undefined ? currentRole : role;
   if (view === "voucher-print" && STORE_ROLES.indexOf(who) < 0 && who !== "reseller") return "home";
+  if (VIEWS[view]?.roles && VIEWS[view].roles.indexOf(who) < 0) return "home";
   return VIEWS[view] && canAccess(VIEWS[view].menu, role) ? view : "home";
 }
 
 function eyebrow(view, lang) {
   const config = VIEWS[view];
-  if (config.back) return "";
+  if (config.back && !config.keepGroup) return "";
   if (view === "home") {
     // "Friday 20 November" on the network's clock, not "Friday, November 20" (#232).
     const date = new Date().toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" });
