@@ -58,6 +58,9 @@ test("Internet shows a running Unlimited bundle as drawn on phones and desktop, 
   const gone = Number(await page.locator(".portal-bundle__time").getAttribute("value"));
   assert.ok(gone > 60 && gone < 65, "the bar shows the time gone: " + gone);
   assert.match(await text(page.locator(".portal-internet__note")), /^You can buy your next bundle once this one ends\./);
+  // See bundles and prices opens Buy a bundle, as drawn (owner, 2 Dec): no list of packages here.
+  assert.deepEqual([await text(page.locator(".portal-internet__see")), await page.locator(".portal-internet__see").getAttribute("href")], ["See bundles and prices", "/onboarding.html"]);
+  assert.equal(await page.getByText("Available packages").count(), 0);
   // Buy for someone else (#668; owner, 2 Dec): one quiet link under See bundles and prices, to the gift page.
   const gift = page.locator(".portal-internet__gift");
   assert.deepEqual([await text(gift), await gift.getAttribute("href")], ["Buy for someone else ›", "/gift.html"]);

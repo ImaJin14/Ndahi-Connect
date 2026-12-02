@@ -20,6 +20,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 .h1{margin:0;font-family:'Playfair Display',serif;font-weight:600;font-size:27px;line-height:1.15}
 .foot{padding:12px 16px 18px;background:#fffef9;border-top:1px solid #dfe5dc;display:flex;flex-direction:column;gap:10px}
 .card{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:14px;font-family:inherit;color:#10241c;cursor:pointer;text-align:left}
+.leg{font-size:14px;font-weight:700;margin-bottom:8px;padding:0}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
@@ -45,20 +46,45 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 
   <sc-if value="{{isPlan}}" hint-placeholder-val="{{ false }}">
-    <main style="flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+    <!-- The same picker as Buy a bundle (PhoneBuyBundle, owner 2 Dec): tabs, How long?, How many devices?, the selected bundle. -->
+    <main style="flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px">
       <h1 class="h1">Pick a bundle for Mama Ngum</h1>
-      <sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
-        <button type="button" class="card" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="{{p.style}}"><span style="flex: 1"><strong style="display: block; font-size: 16px">{{p.name}}</strong><span style="font-size: 13px; color: #5c6963">{{p.detail}}</span></span><strong>[PRICE]</strong></button>
-      </sc-for>
-      <div style="margin-top: 6px"><label class="lbl" for="msg">Add a note <span style="font-weight: 500; color: #5c6963">(optional)</span></label><input class="in" id="msg" value="For your calls with the family ❤"></div>
+      <div role="tablist" aria-label="Bundle type" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #eef3e9">
+        <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2">
+          <button type="button" role="tab" aria-selected="{{k.sel}}" onClick="{{k.pick}}" style="{{k.style}}">{{k.label}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{isPersonal}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <fieldset style="border: 0; margin: 0; padding: 0">
+            <legend class="leg">How long?</legend>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px">
+              <sc-for list="{{durations}}" as="d" hint-placeholder-count="4"><button type="button" aria-pressed="{{d.pressed}}" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button></sc-for>
+            </div>
+          </fieldset>
+          <fieldset style="border: 0; margin: 0; padding: 0">
+            <legend class="leg">How many devices?</legend>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px">
+              <sc-for list="{{devices}}" as="d" hint-placeholder-count="6"><button type="button" aria-pressed="{{d.pressed}}" aria-disabled="{{d.offAria}}" disabled="{{d.off}}" onClick="{{d.pick}}" aria-label="{{d.aria}}" style="{{d.style}}"><strong style="display: block; font-size: 14px">{{d.label}}</strong><span style="font-size: 12px">{{d.price}}</span></button></sc-for>
+            </div>
+          </fieldset>
+        </div>
+      </sc-if>
+      <section aria-label="Selected bundle" style="padding: 14px 16px; border-radius: 16px; background: #003b2b; color: #ffffff; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><strong style="font-size: 15px">{{planName}}</strong><strong style="font-size: 22px; color: #b9ee2e; white-space: nowrap">{{priceText}}</strong></div>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #dce8e2">
+          <sc-for list="{{perks}}" as="x" hint-placeholder-count="4"><li>{{x.t}}</li></sc-for>
+        </ul>
+      </section>
+      <div><label class="lbl" for="msg">Add a note <span style="font-weight: 500; color: #5c6963">(optional)</span></label><input class="in" id="msg" value="For your calls with the family ❤"></div>
     </main>
     <div class="foot">
       <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3d4a44">
-        <div style="display: flex; justify-content: space-between"><span>Bundle Price</span><span style="color: #10241c">[PRICE] XAF</span></div>
-        <div style="display: flex; justify-content: space-between"><span>Mobile Payment Fee (2%)</span><span style="color: #10241c">[FEE] XAF</span></div>
-        <div style="display: flex; justify-content: space-between; padding-top: 4px; border-top: 1px solid #dfe5dc"><strong style="color: #10241c">Total to Pay</strong><strong style="color: #10241c">[TOTAL] XAF</strong></div>
+        <div style="display: flex; justify-content: space-between"><span>Bundle Price</span><span style="color: #10241c">{{priceText}}</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Mobile Payment Fee (2%)</span><span style="color: #10241c">{{feeText}}</span></div>
+        <div style="display: flex; justify-content: space-between; padding-top: 4px; border-top: 1px solid #dfe5dc"><strong style="color: #10241c">Total to Pay</strong><strong style="color: #10241c">{{totalText}}</strong></div>
       </div>
-      <p role="note" style="margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">Ensure you have at least <strong>[TOTAL] XAF</strong> in your MTN MoMo wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.</p>
+      <p role="note" style="margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">Ensure you have at least <strong>{{totalText}}</strong> in your MTN MoMo wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.</p>
       <button type="button" class="btn" onClick="{{toWait}}">Pay Now</button>
     </div>
   </sc-if>
@@ -92,9 +118,9 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"recipient":{"editor":"enum","options":["noAccount","hasAccount","activeBundle"],"default":"noAccount"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"recipient":{"editor":"enum","options":["noAccount","hasAccount","activeBundle"],"default":"noAccount"},"step":{"editor":"enum","options":["who","plan","wait","done"],"default":"who"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { step: 'who', who: props.recipient ?? 'noAccount', plan: 'p2', shared: false }; }
+  constructor(props) { super(props); this.state = { step: props.step ?? 'who', who: props.recipient ?? 'noAccount', kind: props.kind ?? 'personal', dur: '7d', dev: 2, shared: false }; }
   renderVals() {
     const s = this.state;
     const go = (step) => () => this.setState({ step });
@@ -104,8 +130,24 @@ class Component extends DCLogic {
       ['hasAccount', 'Mama Ngum · NDAHI customer', "It goes straight to her account and she gets a notification. No code to pass on."],
       ['activeBundle', 'Mama Ngum · bundle active until 18 Nov', "She can only use it once her current bundle ends. It's saved in her account until then."]
     ].map(([id, title, sub]) => ({ title, sub, pressed: s.who === id ? 'true' : 'false', style: s.who === id ? on : off, pick: () => this.setState({ who: id }) }));
-    const plans = [['p1', '[PLAN 1]', 'Unlimited · 24 h · 1 device'], ['p2', '[PLAN 2]', 'Unlimited · 7 days · 2 devices'], ['p3', '[PLAN 3]', 'Unlimited · 30 days · 4 devices']]
-      .map(([id, name, detail]) => ({ name, detail, pressed: s.plan === id ? 'true' : 'false', style: s.plan === id ? on : off, pick: () => this.setState({ plan: id }) }));
+    // Step 2 is Buy a bundle's picker (PhoneBuyBundle), with the same prices; its lines speak of the recipient.
+    const P = { '5h': [250, null, null, null, null, null], '24h': [500, 900, 1300, 1700, 2100, 2500], '7d': [2500, 4000, 5500, 7000, 8500, 10000], '30d': [6000, 10000, 15000, 20000, 25000, 30000] };
+    const dur = { '5h': '5 hours', '24h': '24 hours', '7d': '7 days', '30d': '30 days' };
+    const xaf = (n) => n.toLocaleString('en-US') + ' XAF';
+    const devWord = (n) => `${n} device${n > 1 ? 's' : ''}`;
+    const onC = 'border: 2px solid #003b2b; background: #f3f9e8; color: #10241c;', offC = 'border: 1px solid #dfe5dc; background: #fffef9; color: #10241c;';
+    const chip = 'min-height: 46px; border-radius: 12px; font: 600 14px "DM Sans", sans-serif; cursor: pointer; ';
+    const tb = 'flex: 1; min-height: 40px; border: 0; border-radius: 9px; font: 700 13px "DM Sans", sans-serif; cursor: pointer; ';
+    const kinds = [['personal', 'Personal Unlimited'], ['wisp', 'Home WISP Unlimited']].map(([id, label]) => ({ label, sel: s.kind === id ? 'true' : 'false', style: tb + (s.kind === id ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ kind: id }) }));
+    const durations = Object.keys(P).map((id) => ({ label: dur[id], pressed: s.dur === id ? 'true' : 'false', style: chip + (s.dur === id ? onC : offC), pick: () => this.setState({ dur: id, dev: P[id][s.dev - 1] ? s.dev : 1 }) }));
+    const devices = [1, 2, 3, 4, 5, 6].map((n) => { const price = P[s.dur][n - 1]; return { label: devWord(n), price: price ? xaf(price) : 'Not offered', off: !price, offAria: price ? 'false' : 'true', pressed: s.dev === n ? 'true' : 'false',
+      aria: `${devWord(n)}, ${price ? xaf(price) : 'Not offered'}`,
+      style: 'min-height: 52px; border-radius: 12px; font: 600 13px "DM Sans", sans-serif; cursor: pointer; ' + (!price ? 'border: 1px dashed #dfe5dc; background: transparent; color: #8a948f; cursor: not-allowed;' : (s.dev === n ? onC : offC)), pick: () => { if (price) this.setState({ dev: n }); } }; });
+    const wisp = s.kind === 'wisp';
+    const price = wisp ? 50000 : P[s.dur][s.dev - 1], fee = Math.round(price * 0.02);
+    const perks = (wisp
+      ? ['Unlimited data for 30 days', 'They share it with their household through a supported WISP router', 'They register their router after claiming it', 'Time starts when they first connect']
+      : ['Unlimited data', `${s.dev} device slot${s.dev > 1 ? 's' : ''}, tied to their devices when they sign in`, 'Restricts sharing: hotspot and router sharing won’t work', 'Time starts when they first connect']).map((t) => ({ t }));
     const done = {
       noAccount: ['Paid — now send it', "Send Mama Ngum the code on WhatsApp or show her the QR. She claims it with the code and her number 6•• •• 88 21, and the 7 days start when she chooses."],
       hasAccount: ['Sent to Mama Ngum', "It's in her account now and she's been notified. The code below is a backup in case she asks."],
@@ -114,7 +156,10 @@ class Component extends DCLogic {
     return {
       isWho: s.step === 'who', isPlan: s.step === 'plan', isWait: s.step === 'wait', isDone: s.step === 'done',
       stepLabel: { who: 'Step 1 of 3', plan: 'Step 2 of 3', wait: 'Step 3 of 3', done: 'Done' }[s.step],
-      cases, plans, toPlan: go('plan'), toWait: go('wait'), toDone: go('done'),
+      cases, toPlan: go('plan'), toWait: go('wait'), toDone: go('done'),
+      kinds, durations, devices, perks, isPersonal: !wisp,
+      planName: wisp ? 'Home WISP Unlimited · 30 days' : `Personal Unlimited · ${dur[s.dur]} · ${devWord(s.dev)}`,
+      priceText: xaf(price), feeText: xaf(fee), totalText: xaf(price + fee),
       doneTitle: done[0], doneBody: done[1],
       shareLabel: s.shared ? 'Shared' : (s.who === 'noAccount' ? 'Share code on WhatsApp' : 'Share code anyway'),
       share: () => this.setState({ shared: true })

@@ -105,7 +105,8 @@ test("customers see what their Unlimited bundle used: Home, Internet → Usage, 
   await page.locator('[data-internet-switch="usage"]').focus();
   await page.keyboard.press("ArrowLeft");
   await page.waitForFunction(() => location.hash === "#bundles" && document.body.dataset.internetView === "bundles");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.internetSwitch), "bundles");
+  // Focus follows a moment after the address changes (portal-nav.js moves it in a timeout).
+  await page.waitForFunction(() => document.activeElement?.dataset.internetSwitch === "bundles", null, { timeout: 5000 });
   assert.equal(await panel.isVisible(), false);
   // Bundles: the active card adds "2.9 GB used so far" and See usage ›.
   assert.equal(await text(page.locator(".portal-bundle__usage")), "2.9 GB used so far See usage ›");
