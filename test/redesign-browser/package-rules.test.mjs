@@ -28,6 +28,8 @@ test("Package rules reads as drawn: Unlimited copy, the bar's line, the PIN note
     ["Use it until it expires. Data is unlimited. You can't buy or switch packages before then.", "After that, buy any package at its full price — there's no partial credit."]);
   assert.equal(await page.locator(".portal-rule__chevron").first().isVisible(), false, "rows without chevrons, as drawn");
   assert.deepEqual(await page.locator(".portal-rule summary").allInnerTexts(), ["Buying and renewing", "While a bundle is active", "Interrupted or pending payments", "Cancellation and refunds", "Receipts and help"], "the five drawn rows, no Full rules");
+  // When a bundle's time starts depends on the bundle (#653; owner, 2 Dec): Unlimited at first connection, the others at payment.
+  assert.equal(await page.locator('[data-i18n="rulesBuyingStart"]').textContent(), "Unlimited bundles start when you first connect; other bundles start when your payment is confirmed.");
   // Collapsed again, the PIN note sits 18px above the foot of the screen.
   await page.getByRole("heading", { name: "While a bundle is active" }).click();
   const pin = await page.locator(".portal-rules__pin").boundingBox();
@@ -42,6 +44,7 @@ test("Package rules reads as drawn: Unlimited copy, the bar's line, the PIN note
   await page.locator("html[lang=fr]").waitFor();
   assert.equal(await page.locator("h1").textContent(), "Paiements et règles des forfaits");
   assert.equal(await page.locator(".portal-rules__pin").textContent(), "NDAHI ne vous demandera jamais votre code PIN Mobile Money.");
+  assert.equal(await page.locator('[data-i18n="rulesBuyingStart"]').textContent(), "Les forfaits Illimité commencent à votre première connexion ; les autres commencent dès que votre paiement est confirmé.");
   assert.equal(await page.locator(".portal-static__back").getAttribute("aria-label"), "Retour au tableau de bord");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
