@@ -19,7 +19,7 @@ export async function expectedRevisions(root = process.cwd()) {
 const VARIANT_COOKIES = { customer: 'ndahi_portal_ui=v2', admin: 'ndahi_admin_ui=v2' };
 
 export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', apiUrl, allowBootstrap = false, expectedProvider = 'mesomb', expectAuthenticatorRetired = false, extended = Boolean(storeUrl), request = fetch, attempts = 4, retryDelayMs = 5000,
-  expectedRelease = null, releaseWaitMs = 900000, releasePollMs = 15000 }) {
+  expectedRelease = null, releaseWaitMs = 900000, releasePollMs = 15000, isAncestor = gitIsAncestor, notices = [] }) {
   const rawUrls = storeUrl ? [customerUrl, adminUrl, apiUrl, storeUrl] : [customerUrl, adminUrl, apiUrl];
   const bases = rawUrls.map(value => {
     const url = new URL(value);
@@ -56,8 +56,10 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
   // below test it. `expectedRelease`: { revisions: { customer, admin, store }, commit }.
   if (expectedRelease) {
     const deadline = Date.now() + releaseWaitMs, targets = [[customer, 'customer'], [admin, 'admin'], ...(store ? [[store, 'store']] : [])];
+    let undeployed = false;
     for (;;) {
       const behind = [];
+      let served = '';
       for (const [base, kind] of targets) {
         const want = expectedRelease.revisions?.[kind];
         if (!want?.length) continue;
@@ -67,13 +69,26 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
       if (expectedRelease.commit) {
         // The API names its commit once deployed with it (RENDER_GIT_COMMIT); an API without the field is not checked.
         const { release } = await (await get(api, '/api/health')).json();
+        served = release || '';
         if (release && !String(expectedRelease.commit).startsWith(release) && !release.startsWith(String(expectedRelease.commit))) behind.push(`api serves ${release}, expected ${expectedRelease.commit}`);
       }
       if (!behind.length) break;
+      // Back-to-back merges (#584): Render may deploy the earlier commit and record the
+      // deployment against the later one. When the wait ends with the API on an
+      // ancestor of this commit, this commit was never deployed. Say so and check
+      // what is served; failing here would stop Render deploying it at all
+      // (autoDeployTrigger: checksPass).
+      if (Date.now() >= deadline && served && expectedRelease.commit && await isAncestor(served, expectedRelease.commit)) {
+        notices.push(`This commit (${String(expectedRelease.commit).slice(0, 8)}) was not deployed: the API serves ${served.slice(0, 8)}, an earlier commit on the same branch. ` +
+          'Nothing is wrong with this commit. Deploy it by hand in Render (Manual Deploy → Deploy latest commit on each service), or let the next merge carry it.');
+        passed.push('This commit was not deployed; the checks below ran against the earlier release that is live');
+        undeployed = true;
+        break;
+      }
       if (Date.now() >= deadline) assert.fail(`Not serving this release after ${Math.round(releaseWaitMs / 1000)} s: ${behind.join('; ')}`);
       await new Promise(resolve => setTimeout(resolve, releasePollMs));
     }
-    passed.push('Every service serves this release');
+    if (!undeployed) passed.push('Every service serves this release');
   }
   const health = await (await get(api, '/api/health')).json();
   assert.ok(health.status === 'ready' || (allowBootstrap && health.status === 'bootstrap'), 'API must be ready; bootstrap requires explicit opt-in');
@@ -163,8 +178,18 @@ export async function checkDeployment({ customerUrl, adminUrl, storeUrl = '', ap
   return passed;
 }
 
+// Whether `older` is an earlier commit on the way to `newer`, from this checkout's
+// history. An unknown commit (a shallow checkout that does not reach it) is not one.
+export async function gitIsAncestor(older, newer, root = process.cwd()) {
+  if (!/^[0-9a-f]{7,40}$/.test(String(older)) || !/^[0-9a-f]{7,40}$/.test(String(newer))) return false;
+  if (String(newer).startsWith(older) || String(older).startsWith(newer)) return false;
+  const { execFile } = await import('node:child_process');
+  return new Promise(resolve => execFile('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root }, error => resolve(!error)));
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
+    const notices = [];
     // After a deploy (SMOKE_EXPECT_RELEASE=true), the checked-out commit is the release to wait for.
     const expectedRelease = process.env.SMOKE_EXPECT_RELEASE === 'true'
       ? { revisions: await expectedRevisions(), commit: process.env.SMOKE_EXPECTED_COMMIT || '' } : null;
@@ -176,10 +201,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       allowBootstrap: process.env.SMOKE_ALLOW_BOOTSTRAP === 'true',
       expectAuthenticatorRetired: process.env.SMOKE_EXPECT_AUTHENTICATOR_RETIRED === 'true',
       expectedProvider: process.env.SMOKE_PAYMENT_PROVIDER || 'mesomb',
-      expectedRelease,
+      expectedRelease, notices,
       ...(Number(process.env.SMOKE_RELEASE_WAIT_MS) > 0 ? { releaseWaitMs: Number(process.env.SMOKE_RELEASE_WAIT_MS) } : {}),
     });
     for (const check of checks) console.log(`PASS ${check}`);
+    // Shown on the run's summary page in GitHub Actions.
+    for (const notice of notices) console.log(`::warning title=Commit not deployed::${notice}`);
   } catch (error) {
     console.error(`Deployment smoke check failed: ${error instanceof assert.AssertionError || /^GET \S+ failed after/.test(error.message) ? error.message : 'Request failed or service URL is invalid'}`);
     process.exitCode = 1;
