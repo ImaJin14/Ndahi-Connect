@@ -122,10 +122,11 @@ test("a customer buys bundles for three kinds of number", { timeout: 240000 }, a
   await context.close();
 });
 
-// The Unlimited catalogue (#364): every offer is a card ("Unlimited · 7 days ·
-// 2 devices"), Home WISP only while Home is on (owner), and without a verified
-// fee rule the foot shows the price and says the fee is in the operator prompt.
-test("buying for someone else lists the Unlimited offers as cards", { timeout: 180000 }, async (t) => {
+// The Unlimited catalogue: Buy a bundle's picker (owner, 2 Dec): How long?, How
+// many devices? and the selected bundle, its lines about the recipient. Home
+// WISP is a tab only while Home is on (owner, #364), and without a verified fee
+// rule the foot shows the price and says the fee is in the operator prompt.
+test("buying for someone else picks the Unlimited bundle as on Buy a bundle", { timeout: 180000 }, async (t) => {
   const secret = "redesign-gift-unlimited", store = createStore({ persistent: false });
   await store.transaction((s) => {
     seedCatalogue(s, new Date()); s.catalogue.mode = "unlimited";
@@ -158,21 +159,40 @@ test("buying for someone else lists the Unlimited offers as cards", { timeout: 1
     return { context, page, errors };
   };
 
-  // Home is off: the 19 Personal offers, each with its device count.
+  // Home is off: no tabs; How long? and How many devices?, 7 days for 2 devices to start with.
   const { context, page, errors } = await open();
-  const cards = page.getByRole("radio");
-  assert.equal(await cards.count(), 19);
-  assert.equal(await text(cards.first()), "Personal Unlimited Unlimited · 5 h · 1 device 250 XAF");
-  assert.equal(await text(page.locator('[data-plan="unlimited-24h-1"]')), "Personal Unlimited Unlimited · 24 h · 1 device 500 XAF");
-  await page.locator('[data-plan="unlimited-7d-2"]').click();
-  assert.equal(await page.locator('[data-plan="unlimited-7d-2"]').getAttribute("aria-checked"), "true");
-  assert.equal(await text(page.locator('[data-plan="unlimited-7d-2"]')), "Personal Unlimited Unlimited · 7 days · 2 devices 4,000 XAF");
-  assert.equal(await page.getByText("Home WISP Unlimited").count(), 0, "Home WISP is hidden while Home is off");
+  const chips = (name) => page.getByRole("group", { name }).getByRole("button");
+  const card = page.getByRole("region", { name: "Selected bundle" });
+  assert.equal(await page.getByRole("tab").count(), 0, "Home WISP is hidden while Home is off");
+  assert.deepEqual(await chips("How long?").allInnerTexts(), ["5 hours", "24 hours", "7 days", "30 days"]);
+  assert.equal(await page.getByRole("button", { name: "7 days" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.getByRole("button", { name: "2 devices, 4,000 XAF" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await text(card), "Personal Unlimited · 7 days · 2 devices 4,000 XAF Unlimited data 2 device slots, tied to their devices when they sign in Restricts sharing: hotspot and router sharing won’t work Time starts when they first connect");
+  assert.equal(await page.getByRole("radio").count(), 0, "no list of cards");
+  // 5 hours is sold for 1 device only: the others say Not offered and can't be picked.
+  await page.getByRole("button", { name: "5 hours" }).click();
+  assert.equal(await page.getByRole("button", { name: "5 hours" }).evaluate((el) => el === document.activeElement), true, "the chip keeps focus");
+  assert.equal(await text(card.locator(".buy-phone__card-head")), "Personal Unlimited · 5 hours · 1 device 250 XAF");
+  assert.equal(await page.getByRole("button", { name: "2 devices, Not offered" }).isDisabled(), true);
+  // 24 hours for 1 device, then 7 days keeps the device count, then 2 devices.
+  await page.getByRole("button", { name: "24 hours" }).click();
+  assert.equal(await text(card.locator(".buy-phone__card-head")), "Personal Unlimited · 24 hours · 1 device 500 XAF");
+  await page.getByRole("button", { name: "7 days" }).click();
+  assert.equal(await text(card.locator(".buy-phone__card-head")), "Personal Unlimited · 7 days · 1 device 2,500 XAF");
+  await page.getByLabel("Add a note (optional)").fill("For the week");
+  await page.getByRole("button", { name: "2 devices, 4,000 XAF" }).click();
+  assert.equal(await page.getByLabel("Add a note (optional)").inputValue(), "For the week", "the note stays while choosing");
   // No verified fee: the price, the fee in the operator prompt, and the notice without a total.
   assert.equal(await text(page.locator(".gift__cost")), "Bundle Price 4,000 XAF The Mobile Money fee will appear in the operator prompt, before you approve.");
   assert.equal(await text(page.locator(".gift__notice")), "Ensure your MTN MoMo wallet covers 4,000 XAF plus the fee shown in the operator prompt. Keep your screen unlocked to enter your PIN.");
   assert.deepEqual(await lowContrastText(page), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // The picker looks as on Buy a bundle: the same chip and card styles.
+  assert.deepEqual(await page.evaluate(() => {
+    const css = (selector, props) => { const style = getComputedStyle(document.querySelector(selector)); return props.map((prop) => style[prop]); };
+    return [css('[aria-pressed="true"].buy-phone__chip', ["minHeight", "borderTopWidth", "borderTopLeftRadius", "fontSize", "fontWeight"]), css(".buy-phone__card", ["borderTopLeftRadius", "paddingTop"])];
+  }), [["46px", "2px", "12px", "14px", "600"], ["16px", "14px"]]);
+  await page.screenshot({ path: "/tmp/ndahi-gift-purchase/unlimited-plan.png", fullPage: true });
   await page.getByRole("button", { name: "Pay Now" }).click();
   await page.getByRole("heading", { name: "Approve on your phone" }).waitFor();
   const payment = (await store.snapshot()).payments.find((p) => p.gift);
@@ -184,16 +204,24 @@ test("buying for someone else lists the Unlimited offers as cards", { timeout: 1
   assert.deepEqual(errors, []);
   await context.close();
 
-  // Home is on: Home WISP is the last card.
+  // Home is on: the two tabs; Home WISP has no How long? or devices.
   const home = await open({ home: true });
-  assert.equal(await home.page.getByRole("radio").count(), 20);
-  assert.equal(await text(home.page.getByRole("radio").last()), "Home WISP Unlimited Unlimited · 30 days · household sharing 50,000 XAF");
+  assert.deepEqual(await home.page.getByRole("tab").allInnerTexts(), ["Personal Unlimited", "Home WISP Unlimited"]);
+  await home.page.getByRole("tab", { name: "Home WISP Unlimited" }).click();
+  assert.equal(await home.page.getByRole("tab", { name: "Home WISP Unlimited" }).getAttribute("aria-selected"), "true");
+  assert.equal(await home.page.getByRole("group", { name: "How long?" }).count(), 0);
+  assert.equal(await text(home.page.getByRole("region", { name: "Selected bundle" })), "Home WISP Unlimited · 30 days 50,000 XAF Unlimited data for 30 days They share it with their household through a supported WISP router They register their router after claiming it Time starts when they first connect");
+  // The arrow keys move between the tabs.
+  await home.page.keyboard.press("ArrowLeft");
+  assert.equal(await home.page.getByRole("tab", { name: "Personal Unlimited" }).getAttribute("aria-selected"), "true");
+  assert.deepEqual(home.errors, []);
   await home.context.close();
 
   // French.
   const fr = await open({ lang: "fr" });
-  assert.equal(await text(fr.page.locator('[data-plan="unlimited-30d-4"]')), "Personal Unlimited Illimité · 30 jours · 4 appareils 20 000 XAF");
-  await fr.page.locator('[data-plan="unlimited-30d-4"]').click();
+  await fr.page.getByRole("button", { name: "30 jours" }).click();
+  await fr.page.getByRole("button", { name: "4 appareils, 20 000 XAF" }).click();
+  assert.equal(await text(fr.page.locator(".buy-phone__card")), "Personal Unlimited · 30 jours · 4 appareils 20 000 XAF Données illimitées 4 appareils, liés à leurs appareils quand ils se connectent Partage limité : le partage de connexion et les routeurs ne fonctionnent pas Le temps démarre à leur première connexion");
   assert.equal(await fr.page.getByRole("button", { name: "Payer maintenant" }).count(), 1);
   assert.deepEqual(fr.errors, []);
   await fr.context.close();

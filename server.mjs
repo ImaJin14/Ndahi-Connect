@@ -1,4 +1,5 @@
 import { createVoucherQrRoutes } from "./lib/api/voucher-qr.mjs";
+import { createWorkerSchedule } from "./lib/worker-schedule.mjs";
 import { withTiming, serverTimingValue } from "./lib/server-timing.mjs";
 import { createVoucherPrintRoutes } from "./lib/api/voucher-print.mjs";
 import { createStoreRoutes } from './lib/api/store.mjs';
@@ -165,6 +166,7 @@ export function createHandler(opts = {}) {
   handler.devicePlacesEnabled = devicePlacesEnabled(env);
   handler.metricsRegistry = context.performanceMetrics.registry;
   handler.monitoringEnabled = context.serviceMetrics.enabled;
+  handler.serviceMetrics = context.serviceMetrics;
   handler.logger = logger;
   handler.billingEnabled = env.BILLING_WORKER_ENABLED !== "false";
   handler.securityAlerts = securityAlerts;
@@ -240,23 +242,13 @@ export function createHandler(opts = {}) {
 export const createServer = (opts) => {
   const handler = createHandler(opts),
     server = http.createServer(handler);
-  let timer,
-    webhookTimer,
-    routerTimer,
-    routerReconciliationTimer,
-    usageSyncTimer,
-    usageAlertTimer,
-    billingTimer,
-    securityAlertsTimer,
-    networkSetupTimer,
-    monitorTimer,
-    healthTimer,
-    placesTimer,
-    housekeepingTimer,
-    routerBackupTimer,
-    storeTimer;
+  // Billing and its emails ran in one tick; each now has its own (#675).
   const runBilling = () =>
-    Promise.all([handler.billing.run(), handler.transactionalEmails.run()]).catch((error) => {
+    handler.billing.run().catch((error) => {
+      handler.logger.error("billing.worker_failed", databaseDiagnostic(error));
+    });
+  const runEmails = () =>
+    handler.transactionalEmails.run().catch((error) => {
       handler.logger.error("billing.worker_failed", databaseDiagnostic(error));
     });
   const runSecurityAlerts = () =>
@@ -272,7 +264,6 @@ export const createServer = (opts) => {
       handler.logger.error("payment.reconciliation_failed", databaseDiagnostic(error));
     });
   const runHome = () => handler.homeService.run().catch(() => handler.logger.error("home.worker_failed"));
-  let homeTimer;
   const runRouterQueue = () =>
     handler.routerProcessor.run().catch((error) => {
       handler.logger.error("network.command_worker_failed", databaseDiagnostic(error));
@@ -293,102 +284,60 @@ export const createServer = (opts) => {
     handler.networkSetup.handle("status", {}, "system").catch(() => {
       handler.logger.error("network.setup_worker_failed");
     });
+  // Each worker's timer starts at its own moment (#675), so no two fire in the
+  // same instant; each pass reports its time and the longest pause it caused.
+  const workers = createWorkerSchedule({ metrics: handler.serviceMetrics, logger: handler.logger });
   server.on("listening", () => {
-    if (handler.housekeepingEnabled) {
-      housekeepingTimer = setInterval(() => {
-        void handler.housekeeping().catch((error) => handler.logger.error("housekeeping.worker_failed", databaseDiagnostic(error)));
-      }, handler.housekeepingIntervalMs);
-      housekeepingTimer.unref();
-    }
-    storeTimer = setInterval(() => { void handler.storeCommerce.run().catch(error => handler.logger.error("store.worker_failed", databaseDiagnostic(error))); }, 15000);
-    storeTimer.unref();
+    if (handler.housekeepingEnabled) workers.every("housekeeping", () => handler.housekeeping().catch((error) => handler.logger.error("housekeeping.worker_failed", databaseDiagnostic(error))), handler.housekeepingIntervalMs);
+    workers.every("store", () => handler.storeCommerce.run().catch(error => handler.logger.error("store.worker_failed", databaseDiagnostic(error))), 15000);
     if (handler.homeWorkerEnabled) {
       void runHome();
-      homeTimer = setInterval(runHome, 5000);
-      homeTimer.unref();
+      workers.every("home", runHome, 5000);
     }
     if (handler.monitoringEnabled) {
       void handler.serviceMonitor.run();
-      monitorTimer = setInterval(() => handler.serviceMonitor.run(), 60000);
-      monitorTimer.unref();
+      workers.every("service_monitor", () => handler.serviceMonitor.run(), 60000);
     }
     if (handler.serviceHealthEnabled) {
       void handler.serviceHealth.run();
-      healthTimer = setInterval(() => handler.serviceHealth.run(), 60000);
-      healthTimer.unref();
+      workers.every("service_health", () => handler.serviceHealth.run(), 60000);
     }
-    if (handler.devicePlacesEnabled) {
-      placesTimer = setInterval(() => handler.devicePlaces.run(), 60000);
-      placesTimer.unref();
-    }
+    if (handler.devicePlacesEnabled) workers.every("device_places", () => handler.devicePlaces.run(), 60000);
     if (handler.networkSetupEnabled) {
       void resumeNetworkSetup();
-      networkSetupTimer = setInterval(resumeNetworkSetup, 30000);
-      networkSetupTimer.unref();
+      workers.every("network_setup", resumeNetworkSetup, 30000);
     }
     if (handler.billingEnabled) {
-      billingTimer = setInterval(runBilling, 30000);
-      billingTimer.unref();
+      workers.every("billing", runBilling, 30000);
+      workers.every("emails", runEmails, 30000);
     }
-    if (handler.securityAlertsEnabled) {
-      securityAlertsTimer = setInterval(runSecurityAlerts, 30000);
-      securityAlertsTimer.unref();
-    }
+    if (handler.securityAlertsEnabled) workers.every("security_alerts", runSecurityAlerts, 30000);
     if (handler.webhookReplayEnabled) {
       void runWebhooks();
-      webhookTimer = setInterval(runWebhooks, 30000);
-      webhookTimer.unref();
+      workers.every("payment_webhooks", runWebhooks, 30000);
     }
     if (handler.routerQueueEnabled) {
       void runRouterQueue();
-      routerTimer = setInterval(runRouterQueue, handler.routerQueueIntervalMs);
-      routerTimer.unref();
+      workers.every("router_queue", runRouterQueue, handler.routerQueueIntervalMs);
     }
     if (handler.routerQueueEnabled && handler.routerUsageSyncConfig.enabled) {
       void runUsageSync();
-      usageSyncTimer = setInterval(runUsageSync, handler.routerUsageSyncConfig.intervalMs);
-      usageSyncTimer.unref();
+      workers.every("usage_sync", runUsageSync, handler.routerUsageSyncConfig.intervalMs);
     }
     // The same durable worker also dispatches opted-in email fallback. It must
     // keep running when Web Push is unconfigured; each channel checks its own
     // configuration and consent before delivery.
-    usageAlertTimer = setInterval(runUsageAlerts, 15000);
-    usageAlertTimer.unref();
+    workers.every("usage_alerts", runUsageAlerts, 15000);
     if (handler.routerReconciliationConfig.enabled) {
-      routerBackupTimer = setInterval(() => {
-        void handler.scheduleRouterBackup().catch((error) => handler.logger.error("network.backup_schedule_failed", databaseDiagnostic(error)));
-      }, 36e5);
-      routerBackupTimer.unref();
+      workers.every("router_backup", () => handler.scheduleRouterBackup().catch((error) => handler.logger.error("network.backup_schedule_failed", databaseDiagnostic(error))), 36e5);
       void runRouterReconciliation();
-      routerReconciliationTimer = setInterval(
-        runRouterReconciliation,
-        handler.routerReconciliationConfig.intervalMs,
-      );
-      routerReconciliationTimer.unref();
+      workers.every("router_reconciliation", runRouterReconciliation, handler.routerReconciliationConfig.intervalMs);
     }
     if (!handler.reconciliationConfig.enabled) return;
     void run();
-    timer = setInterval(run, handler.reconciliationConfig.intervalMs);
-    timer.unref();
+    workers.every("payment_reconciliation", run, handler.reconciliationConfig.intervalMs);
   });
-  server.on("close", () => {
-    clearInterval(housekeepingTimer);
-    clearInterval(routerBackupTimer);
-    clearInterval(storeTimer);
-    clearInterval(networkSetupTimer);
-    clearInterval(billingTimer);
-    clearInterval(timer);
-    clearInterval(webhookTimer);
-    clearInterval(routerTimer);
-    clearInterval(routerReconciliationTimer);
-    clearInterval(homeTimer);
-    clearInterval(usageSyncTimer);
-    clearInterval(usageAlertTimer);
-    clearInterval(securityAlertsTimer);
-    clearInterval(monitorTimer);
-    clearInterval(healthTimer);
-    clearInterval(placesTimer);
-  });
+  server.on("close", () => workers.stop());
   return server;
 };
 const main = process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1]);

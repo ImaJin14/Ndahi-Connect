@@ -50,7 +50,10 @@ try {
     await scenario(`active dashboard hides every customer renewal/switch/quick-renew control at ${width}px`, async (page) => {
       await page.goto(portal + "/dashboard"); await page.locator("#dataBalance").waitFor();
       assert.equal(await page.locator("[data-quick-renew]").count(), 0);
-      assert.equal(await page.locator('a[href^="/onboarding.html"]').count(), 0);
+      // No renewal or switch link. v2's See bundles and prices opens Buy a bundle as it is
+      // (owner, 2 Dec), where the deep links below show checkout can't open.
+      assert.equal(await page.locator('a[href^="/onboarding.html?"]').count(), 0);
+      assert.deepEqual(await page.locator('a[href^="/onboarding.html"]').evaluateAll((links) => links.map((link) => link.getAttribute("href"))), uiV2 ? ["/onboarding.html"] : []);
       await page.locator(portalTab("bundles")).click();
       // v2 shows the canvas's short buy-next note (the full rule is on Package rules).
       await page.locator("#managePlan").getByText(uiV2 ? /You can buy your next bundle once this one ends|cannot be stacked, renewed or switched/ : /cannot be stacked, renewed or switched/).filter({ visible: true }).first().waitFor();

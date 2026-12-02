@@ -12,7 +12,7 @@ import { freeMonthCard, bindFreeMonth } from "./promo.js";
 import { mountDeviceControls } from "./device-controls.js";
 import { mountInstallCard } from "./install.js";
 import { activePortalView, mountPortalNavigation } from "./portal-nav.js";
-import { profileCard, vouchersCard, bundleCatalogue, voucherAction, homeQuickActions, homeRecentActivity, homeShopItems } from "./portal-content.js";
+import { profileCard, vouchersCard, voucherAction, homeQuickActions, homeRecentActivity, homeShopItems } from "./portal-content.js";
 import { currentLanguage, localize } from "/shared/ui/dom.js";
 import { mountProfileEdit, mountEmailLink } from "./profile.js";
 import { paymentClock, mountPaymentTimers, ussdInstructions } from "./payment-timing.js";
@@ -388,7 +388,6 @@ async function load() {
     ${internetSwitch({ usage: usageShown })}
     ${internetBundle({ result, active, current, canPurchase })}
     ${usageShown ? usageHosts() : ""}
-    ${active?.accessMode === "home" ? "" : `<details class="portal-catalogue full" data-portal-view="bundles" data-internet-group="bundles" id="bundlesCatalogue"><summary>${h(t("portalBundlesAndPrices", currentLanguage()))}</summary>${bundleCatalogue(result)}</details>`}
     <div class="account-layout full" data-portal-view="account">
       ${accountHub(result.customer, security, { homeRegistered: result.homeRouter?.registered === true })}
       ${profileCard(result.customer)}
@@ -464,9 +463,7 @@ async function load() {
   const quickRedeem = $("[data-quick-redeem]");
   if (quickRedeem) quickRedeem.onsubmit = (event) => { event.preventDefault(); void redeemCode(quickRedeem, quickRedeem.querySelector("[data-quick-redeem-message]")); };
   const redeemPhone = $("#redeem [name=phone]");
-  if (redeemPhone && !redeemPhone.value) redeemPhone.value = result.customer.phone || "";  const openCatalogue = $("[data-open-catalogue]"), catalogue = $("#bundlesCatalogue");
-  if (openCatalogue && catalogue) openCatalogue.onclick = (event) => { event.preventDefault(); catalogue.open = true; catalogue.scrollIntoView({ block: "start" }); catalogue.querySelector("summary")?.focus(); };
-  else if (openCatalogue) openCatalogue.hidden = true;
+  if (redeemPhone && !redeemPhone.value) redeemPhone.value = result.customer.phone || "";
   $("#manageNotificationSettings").onclick = () => notifications.open({ category: "usage", settings: true });
   if ($("#manageDevices")) $("#manageDevices").ontoggle = () => { if ($("#manageDevices").open) watchWifiDevices(); else clearTimeout(devicePoll); };
   if (hotspot && active) watchWifiDevices();

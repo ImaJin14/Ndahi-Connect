@@ -46,6 +46,14 @@ Render production environments `main - ndahi-api`, `main - ndahi-customer` and
 deployments do not trigger checks. Record the event and smoke-run IDs when verifying
 automatic execution; a smoke pass alone does not identify the deployed commit.
 
+When two merges land close together, Render may deploy the earlier commit and
+record the deployment against the later one (#584). The smoke check on the later
+commit then waits its 15 minutes, finds the API on an earlier commit of the same
+branch, and passes with the warning **Commit not deployed** on the run's summary
+instead of failing. The commit is fine; it was not deployed. Deploy it by hand in
+Render (Manual Deploy → Deploy latest commit, on each service) or let the next
+merge carry it. A release from another branch, or a rollback, still fails the check.
+
 ### Recover a missing main-branch CI run
 
 Production services use `autoDeployTrigger: checksPass`. Render does not start an

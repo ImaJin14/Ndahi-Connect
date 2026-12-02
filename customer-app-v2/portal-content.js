@@ -3,8 +3,6 @@ import { downloadVoucherPdf } from "./voucher-delivery.js";
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { showError, responseError } from "./errors.js";
 import { runButton } from "/shared/pending.js";
-import { durationLabel } from "./plan-presentation.js";
-import { speedText } from "../shared-app/bundle-speed.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { activityDay, activityMethod } from "./portal-activity.js";
@@ -86,13 +84,6 @@ export function profileCard(customer) {
   <dialog id="profilePinDialog" class="portal-pin-dialog" aria-labelledby="profilePinTitle"><form id="profilePinForm"><h2 id="profilePinTitle">${h(L("profilePinTitle"))}</h2><p id="profilePinLede"></p><label>${h(L("profilePinLabel"))}<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="current-password" required></label><p id="profilePinMessage" class="portal-pin-dialog__message" role="alert"></p><button type="submit" class="nd-btn nd-btn--block">${h(L("profilePinConfirm"))}</button>${customer.passkeys ? `<button type="button" id="profileEditPasskey" class="nd-btn nd-btn--secondary nd-btn--block">${h(L("profileUsePasskey"))}</button>` : ""}<button type="button" id="profilePinCancel" class="nd-btn nd-btn--quiet nd-btn--block">${h(L("profileCancel"))}</button></form></dialog></section>`;
 }
 export { vouchersCard } from "./voucher-history.js";
-export function bundleCatalogue(result) {
-  const current = result.currentPlan, blocked = Boolean(result.activeBundle) || result.subscriptionPurchaseAccess?.allowed === false;
-  return `<section class="surface full" data-portal-view="bundles"><h2>Available packages</h2>${blocked ? `<p role="status">${h(result.subscriptionPurchaseAccess?.message || "Use your existing bundle. You can buy again after expiry or data exhaustion.")}</p>` : ""}<div class="voucher-grid">${(result.availablePlans || []).filter((plan) => !plan.discontinued).map((plan) => {
-    const renew = current && current.planId === plan.id;
-    return `<article class="voucher-card"><h3>${h(plan.name)}</h3><p><strong>${h(plan.price.toLocaleString())} FCFA</strong><br>${plan.quotaGb === null ? "Unlimited data (fair use applies)" : `${h(plan.quotaGb)} GB data`} · ${h(durationLabel(plan.validityHours))}<br>${h(plan.deviceLimit)} simultaneous device${plan.deviceLimit === 1 ? "" : "s"}${speedText(plan, { devices: plan.deviceLimit }) ? `<br>${h(speedText(plan, { devices: plan.deviceLimit }))}` : ""}</p>${blocked ? "" : `<a class="button secondary-action" href="/onboarding.html?action=${renew ? "renew" : "switch"}&amp;plan=${h(encodeURIComponent(plan.id))}">${renew ? "Review renewal" : "Review package"}</a>`}</article>`;
-  }).join("")}</div></section>`;
-}
 function showQrModal(data) {
   let dialog = document.getElementById("voucherQrDialog");
   if (!dialog) {
