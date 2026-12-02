@@ -163,15 +163,24 @@ for (const [name, { skip, make }] of Object.entries(stores)) {
     assert.equal(store.stats.fullFallbacks, before, "appended without the whole state");
     assert.deepEqual((await store.snapshot()).routerCommands.map((c) => c.id),
       ["router:sync_voucher:v1", "router:sync_voucher:v4", "router:disconnect_voucher:v1"]);
-    // A new bundle in a partly loaded vouchers collection: its place is unknown.
+    // A new bundle always goes first (#679), so a partly loaded vouchers collection places it without the whole state.
     let runs = 0;
     await store.transaction((s) => {
       runs++;
       s.vouchers.unshift({ id: "v5", customerId: "c1", status: "available", code: "NC-AAAA-AAA5" });
     }, { load: [{ rows: { vouchers: { customerId: ["c1"] } } }] });
+    assert.equal(runs, 1);
+    assert.equal(store.stats.fullFallbacks, before);
+    assert.deepEqual((await store.snapshot()).vouchers.map((v) => v.id), ["v5", "v1", "v2", "v3", "v4"]);
+    // A plan added to a partly loaded catalogue: its place among the plans not loaded is unknown.
+    runs = 0;
+    await store.transaction((s) => {
+      runs++;
+      s.bundles.push({ id: "plan-new", name: "New plan", price: 100 });
+    }, { load: [{ rows: { bundles: { id: ["no-such-plan"] } } }] });
     assert.equal(runs, 2);
     assert.equal(store.stats.fullFallbacks, before + 1);
-    assert.deepEqual((await store.snapshot()).vouchers.map((v) => v.id), ["v5", "v1", "v2", "v3", "v4"]);
+    assert.equal((await store.snapshot()).bundles.at(-1).id, "plan-new");
   });
 }
 

@@ -299,14 +299,14 @@ test("a targeted transaction that adds rows or writes outside its load reruns on
   assert.deepEqual(seen, [1], "one run, on the customer's own payments");
   assert.deepEqual((await store.snapshot()).payments.map(({ id }) => id), ["p3", "p1", "p2"], "the new row is placed as on the full state");
   assert.equal(store.stats.fullFallbacks, 0);
-  // A bundle's place among bundles that were not loaded is unknown: that reruns on the whole state.
-  const bundles = [];
+  // A plan's place among plans that were not loaded is unknown: that reruns on the whole state.
+  const plans = [];
   await store.transaction((s) => {
-    bundles.push(s.vouchers.length);
-    s.vouchers.push({ id: "v-new", customerId: "c1", status: "available" });
-  }, { load: [{ rows: { vouchers: { customerId: ["c1"] } } }] });
-  assert.equal(bundles.length, 2, "the second run saw every bundle");
-  assert.equal((await store.snapshot()).vouchers.at(-1).id, "v-new");
+    plans.push(s.bundles.length);
+    s.bundles.push({ id: "plan-new", name: "New plan", price: 100 });
+  }, { load: [{ rows: { bundles: { id: ["no-such-plan"] } } }] });
+  assert.equal(plans.length, 2, "the second run saw every plan");
+  assert.equal((await store.snapshot()).bundles.at(-1).id, "plan-new");
   await store.transaction((s) => { s.events.push({ id: "e2", type: "log" }); }, { load: [{ rows: { payments: { id: ["p1"] } } }] });
   await store.transaction((s) => { s.zone.status = "degraded"; }, { load: [{ rows: { payments: { id: ["p1"] } } }] });
   const state = await store.snapshot();
