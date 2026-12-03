@@ -91,4 +91,37 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
   assert.equal(await entry.evaluate((element) => element.open), true);
   await entry.getByText(/point it at the QR on your voucher slip/).waitFor();
   await context.close();
+
+  // Where the browser reads QR codes, "Scan the QR instead" opens the camera
+  // and the scanned voucher link opens here; elsewhere it goes to the help.
+  for (const camera of [true, false]) {
+    const scanning = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    await scanning.route("**/*", (route) => [api, portal].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort("blockedbyclient"));
+    if (camera) await scanning.addInitScript(() => {
+      let reads = 0;
+      window.BarcodeDetector = class { static async getSupportedFormats() { return ["qr_code"]; } async detect() {
+        reads += 1;
+        if (reads === 1) return [{ rawValue: "https://example.com/not-ndahi" }];
+        return reads < 3 ? [] : [{ rawValue: "https://portal.ndahiconnect.net/voucher-connect.html#qr=" + "a".repeat(43) }];
+      } };
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
+        const draw = () => { canvas.getContext("2d").fillRect(0, 0, 64, 64); requestAnimationFrame(draw); };
+        draw();
+        return canvas.captureStream(10);
+      };
+    });
+    const scanPage = await scanning.newPage(), errors = [];
+    scanPage.on("pageerror", (error) => errors.push(error.message));
+    await scanPage.goto(`${portal}/voucher-entry.html`);
+    await scanPage.getByRole("link", { name: "Scan the QR instead" }).click();
+    if (camera) {
+      await scanPage.getByRole("dialog", { name: "Scan the voucher QR" }).waitFor();
+      await scanPage.waitForURL((url) => url.pathname === "/voucher-connect.html" && url.hash === "#qr=" + "a".repeat(43));
+    } else {
+      await scanPage.waitForURL((url) => url.pathname === "/help" && url.hash === "#scan-qr");
+    }
+    assert.deepEqual(errors, []);
+    await scanning.close();
+  }
 });

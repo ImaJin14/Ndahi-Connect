@@ -10,6 +10,7 @@ import { format, getPreferredLanguage } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { fetchConnectivity } from "./connectivity.js";
 import { withWifiHint } from "./hotspot-path.js";
+import "./qr-scan.js";
 import { wifiHint } from "./wifi-pairing.js";
 import { routerLoginUrl } from "./wifi-completion.js";
 

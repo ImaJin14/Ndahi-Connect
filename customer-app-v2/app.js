@@ -1,3 +1,4 @@
+import "./qr-scan.js";
 import { mountConnectivityBanner } from "./connectivity.js";
 import { ApiError, responseError, saveReturnPath, showError } from "./errors.js";
 import { applyNetworkStatus, networkBannerState } from "./network-status.js";
