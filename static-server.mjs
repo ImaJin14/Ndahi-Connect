@@ -79,9 +79,21 @@ export function createStaticServer(
         "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
       } : {}),
     };
+  // The variants a new visitor can get. Render's health check (/healthz) builds
+  // their files, so a release that can't serve its pages (a vendor file missing
+  // from the production install, #714) fails its deploy and the previous one
+  // keeps serving, instead of going live answering 503.
+  const servedVariants = !rollout || rollout.off ? ["v1"] : rollout.defaultVariant === "v2" ? ["v2"] : ["v1", "v2"];
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (url.pathname === "/healthz") {
+      try {
+        await Promise.all(servedVariants.map((variant) => getAssets(variant)));
+      } catch (error) {
+        logger.error("static.assets_unavailable", { ...errorFields(error), health: true });
+        res.writeHead(503, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+        return res.end("assets unavailable");
+      }
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       return res.end("ok");
     }
