@@ -282,3 +282,9 @@ body.portal-page .portal-bundle a.portal-bundle__see-usage, body.portal-page .po
 /* Buy for someone else (#668; canvas PhoneInternet): one quiet link under See bundles and prices. */
 .portal-internet__gift { align-self: center; display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: -8px; color: #003b2b; font-size: 14px; font-weight: 700; }
 @media (min-width: 768px) { .portal-internet__gift { display: none; } }
+
+/* A bundle that hasn't started (owner, 3 Dec; canvas PhoneInternet, state
+   waiting): when it starts under the figure, soft on the forest card. */
+.portal-bundle__starts { margin: 8px 0 0; color: #c8d8d0; font-size: 13px; line-height: 1.45; }
+.portal-internet__wait-message { margin: -6px 0 0; }
+.portal-internet__wait-message a { font-weight: 700; }

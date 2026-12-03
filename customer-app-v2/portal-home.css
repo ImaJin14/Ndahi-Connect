@@ -277,6 +277,22 @@ body[data-current-tab="home"] .network-state-banner-active .network-banner-indic
 body[data-current-tab="home"]:not([data-portal-sub]) .portal-head__notices > .home-outage-line { margin-top: -10px; margin-bottom: -2px; font-size: 13px; line-height: normal; }
 .home-unl__pill.home-unl__pill--off { background: #eef0ee; color: #3d4a44; }
 @media (min-width: 768px) { .home-unl__pill.home-unl__pill--off { background: rgba(255, 255, 255, .12); color: #dce8e2; } }
+/* A bundle waiting for its first connection (owner, 3 Dec; canvas PhoneHome,
+   state waiting): the light card at every width, no meter, the note under the
+   legend, and Connect this device a little wider than Bundle details. */
+.home-unl--waiting .home-unl__legend { margin-top: 12px; }
+.home-unl--waiting .home-unl__top { gap: 6px; }
+.home-unl--waiting .home-unl__pill { flex-shrink: 0; white-space: nowrap; }
+.home-unl__wait { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #eef3e9; color: #3d4a44; font-size: 13px; line-height: 1.45; }
+.home-bundle__actions--waiting { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.home-bundle__wait-message { margin: 0; }
+.home-bundle__wait-message a { font-weight: 700; }
+@media (min-width: 768px) {
+  .home-unl--waiting .home-unl__row { display: block; margin-top: 10px; }
+  .home-unl--waiting .home-unl__figure { color: var(--nd-ink); font-size: 34px; }
+  .home-unl--waiting .home-unl__unit { color: #5c6963; font-size: 14px; }
+  .home-unl--waiting .home-unl__pill.home-unl__pill--off { background: #eef0ee; color: #3d4a44; }
+}
 
 
 /* Home's usage strip under the bundle card's legend (#622, canvas PhoneHome): "2.9 GB used so far · 420 MB today" and Usage ›. */

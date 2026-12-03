@@ -431,3 +431,13 @@ Owner, 2 Dec, with the NDAHI Connect WhatsApp Business profile: "Use this as the
 - The number lives in Render, not in the code (AGENTS.md: no hard-coded phone numbers): `SUPPORT_PHONE` on ndahi-customer, written as customers should read it. `SUPPORT_EMAIL` sits beside it. Both are declared in `render.yaml` (`sync: false`), and a malformed value stops the deploy (`lib/environment-drift.mjs`) instead of quietly hiding the links.
 - Help's "Still need help?" (Call and WhatsApp) and the error screens' WhatsApp link already read it from `config.js`.
 - **Offline:** the service worker's offline screen adds "Talk to NDAHI support" with Call (a call needs no data or Wi-Fi) and WhatsApp (the app keeps the message until the phone is back online). The customer site writes the number into `/sw.js` when it serves it, so the screen needs no cache; a changed number changes the worker's etag and browsers pick it up. Without a valid number the screen shows no support links.
+
+## A bundle that hasn't started, and one that ended (owner, 3 Dec)
+
+Owner, 3 Dec: bundles weren't shown as "activated, used up and expired" as expected. In production the checks run (expiry every 30 seconds, router usage every minute, each bundle's router expiry timer, Home refreshing every 15 seconds); the screens were wrong:
+
+- A bundle bought or given and waiting for its first connection read "Status unavailable · Expiry unavailable · router readings are out of date" on Home and "Your current bundle is still active" on Internet. It now reads **Not started**, with its own length, "Starts on first connection" and its device slots, and **Connect this device** (canvas: PhoneHome and PhoneInternet, state `waiting`). The purchase block says "You have a bundle waiting to start" (code `ACTIVE_BUNDLE_EXISTS` unchanged).
+- A running bundle always comes before a waiting one (`activeSubscription`), wherever the rows sit: a gift waiting beside it no longer hides it from Home.
+- Admin's customer page says **Active bundle** only while one runs: **Waiting bundle** (with the last that ended) for one still to start, **Last bundle · Ended** for one that ended (canvas: AdminCustomerDetail, `bundle` waiting and ended).
+- Starting stays a deliberate step (owner's choice, 3 Dec): a waiting bundle starts when the customer connects a device in the app or enters its code, never because a saved device was seen on the Wi-Fi.
+- An ended Personal Unlimited voucher still shows the devices that used it ("1 of 1", #344).

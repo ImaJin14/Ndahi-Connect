@@ -36,7 +36,7 @@ test("each role is given its own menu; an auditor reads and changes nothing; a r
     s.vouchers.push({ id: "v1", code: "NC-HX7D-2KQM", customerId: "c1", planId: plan.id, status: "active", accessType: "personal_unlimited", deviceSlots: 2, deviceLimit: 2, validityHours: 168, quotaBytes: null, usedBytes: 4e9,
       activatedAt: at(-3000), expiresAt: at(7000), createdAt: at(-3000), usageDays: { [new Date(now).toLocaleDateString("en-CA", { timeZone: "Africa/Douala" })]: 4e9 } },
       { id: "v-res", code: "NC-RESL-0001", planId: plan.id, status: "available", assignedResellerId: "reseller", resale: true, generatedByAdmin: true, quotaBytes: null, deviceLimit: 2, createdAt: at(-500) });
-    s.payments.push({ id: "p1", customerId: "c1", planId: plan.id, amount: 4000, fee: 80, total: 4080, status: "paid", provider: "mesomb", network: "mtn", payerPhone: PAYER, phone: PHONE, createdAt: at(-3001), confirmedAt: at(-3000), providerReference: "MP-REF-91827" });
+    s.payments.push({ id: "p1", customerId: "c1", planId: plan.id, amount: 4000, fee: 80, total: 4080, currency: "XAF", status: "paid", provider: "mesomb", network: "mtn", payerPhone: PAYER, phone: PHONE, createdAt: at(-3001), confirmedAt: at(-3000), providerReference: "MP-REF-91827" });
     s.auditLogs.unshift({ id: "a1", action: "customer.suspension_changed", actor: "owner", at: at(-50), meta: { customerId: "c1", status: "active", reason: `called ${PHONE}` } },
       { id: "a2", action: "voucher.resale_batch_generated", actor: "operator", at: at(-40), meta: { quantity: 20, voucherIds: ["v-res"] } });
     s.storeProducts ??= []; s.storeOrders ??= [];

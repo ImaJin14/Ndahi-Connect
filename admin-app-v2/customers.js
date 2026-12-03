@@ -286,7 +286,7 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   });
   if (statusHost) statusHost.innerHTML = statusPill(c);
   const bundle = c.summary && c.summary.bundle, active = bundle && bundle.status === "active";
-  const row = (label, value) => `<div class="admin-row"><span class="admin-row__label">${h(label)}</span><strong>${h(value)}</strong></div>`;
+  const row = (label, value, last = false) => `<div class="admin-row${last ? " admin-row--last" : ""}"><span class="admin-row__label">${h(label)}</span><strong>${h(value)}</strong></div>`;
   // Unlimited (canvas: AdminCustomerDetail, #341): time left, device slots,
   // the end and the Home WISP router. Earlier bundles keep data left and devices.
   const unlimited = active && bundle.accessType, personal = unlimited && bundle.accessType === "personal_unlimited";
@@ -297,6 +297,8 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   // The customers list never carries codes, so the code comes from the voucher's
   // own answer and the row and buttons show once it arrives.
   const printable = Boolean(active && canManage);
+  // Owner, 3 Dec: a bundle still to start, or one that ended, opens its voucher page.
+  const waitingBundle = Boolean(bundle && !active && bundle.waiting), endedBundle = Boolean(bundle && !active && !waitingBundle && ["expired", "exhausted"].includes(bundle.status) && c.status !== "suspended");
   const codeRow = printable ? `<div class="admin-row admin-row--code" data-voucher-code hidden><span class="admin-row__label">${h(L("adminVoucherCodeRow"))}</span><strong class="admin-customer__code"></strong></div>` : "";
   const rows = (unlimited ? [
     row(L("adminActiveBundle"), bundle.name || "—"),
@@ -307,14 +309,27 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
     bundle.expiresAt ? row(L("adminEnds"), when(bundle.expiresAt)) : "",
     row(L("adminHomeWispRouter"), router && router.registered ? [router.name, router.mac].filter(Boolean).join(" · ") : L("adminNoneRegistered")),
     printable ? codeRow : "",
+  ] : waitingBundle ? [
+    // A bundle still to start (owner, 3 Dec; canvas AdminCustomerDetail, bundle
+    // waiting): its length, when it starts, its slots and the last that ended.
+    row(L("adminWaitingBundle"), [bundle.name || "—", bundleLength(bundle.validityHours)].filter(Boolean).join(" · ")),
+    row(L("adminStarts"), L("adminStartsFirstConnection")),
+    bundle.accessType === "personal_unlimited" ? row(L("adminDeviceSlotsRow"), String(bundle.deviceSlots ?? "—"), !c.summary.lastBundle) : "",
+    c.summary.lastBundle ? row(L("adminLastBundle"), `${c.summary.lastBundle.name || "—"} · ${L("adminEndedWhen", { when: when(c.summary.lastBundle.endedAt) })}`, true) : "",
+  ] : endedBundle ? [
+    // One that ended (canvas AdminCustomerDetail, bundle ended): never "Active bundle".
+    row(L("adminLastBundle"), bundle.name || "—"),
+    row(L("adminEndedRow"), when(bundle.endedAt)),
+    row(L("adminUsedThisBundle"), gb(bundle.usedBytes), true),
   ] : [
-    row(L("adminActiveBundle"), active ? bundle.name || "—" : bundleText(c.summary)),
+    row(L(active || !bundle ? "adminActiveBundle" : "adminLastBundle"), active ? bundle.name || "—" : bundleText(c.summary)),
     active ? row(L("adminDataLeftLabel"), bundle.remainingBytes == null ? L("adminUnlimited") : L("adminDataOf", { left: gb(bundle.remainingBytes), total: gb(bundle.quotaBytes) })) : "",
     active && bundle.expiresAt ? row(L("adminEnds"), day(bundle.expiresAt)) : "",
     active ? row(L("adminColDevices"), devicesText(c.summary)) : "",
     printable ? codeRow : "",
   ]).join("") + (printable ? `<div class="admin-customer__voucher" data-voucher-code hidden><button type="button" class="nd-btn" data-print-voucher>${h(L("adminPrintVoucher"))}</button><a class="nd-btn nd-btn--secondary" href="/dashboard#voucher/${encodeURIComponent(bundle.id)}">${h(L("adminOpenVoucher"))}</a></div>
-<p class="nd-meta admin-customer__voucher-note" data-voucher-code hidden>${h(L("adminPrintVoucherNote"))}</p>` : "");
+<p class="nd-meta admin-customer__voucher-note" data-voucher-code hidden>${h(L("adminPrintVoucherNote"))}</p>` : "")
+    + (waitingBundle || endedBundle ? `<div class="admin-customer__voucher"><a class="nd-btn nd-btn--secondary" href="/dashboard#voucher/${encodeURIComponent(bundle.id)}">${h(L("adminOpenVoucher"))}</a></div><p class="nd-meta admin-customer__voucher-note">${h(L(waitingBundle ? "adminWaitingNote" : "adminEndedNote"))}</p>` : "");
   // Support actions as drawn (owner, 26 Nov, #341): Send PIN reset email,
   // Remove lost passkeys (owners; with none it says so), Give a voucher,
   // Revoke current subscription and Suspend. Each confirms and is audited.

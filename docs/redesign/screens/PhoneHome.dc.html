@@ -26,6 +26,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </header>
 
   <main style="flex: 1; overflow: hidden; padding: 0 16px; margin-top: -54px; display: flex; flex-direction: column; gap: 16px">
+    <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
     <section aria-label="Active bundle" style="background: #fffef9; border: 1px solid #dfe5dc; border-radius: 18px; padding: 18px; box-shadow: 0 16px 40px rgba(4,42,31,.12)">
       <div style="display: flex; justify-content: space-between; align-items: center">
         <p style="margin: 0; color: #4d6b00; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Personal Unlimited · 7 days</p>
@@ -40,6 +41,22 @@ a{color:#003b2b}a:hover{color:#062a20}
         <a href="PhoneDevices.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; border: 1px solid #b8c7bd; color: #003b2b; font-weight: 700; font-size: 15px; text-decoration: none">Devices</a>
       </div>
     </section>
+    </sc-if>
+    <sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+    <section aria-label="Your bundle" style="background: #fffef9; border: 1px solid #dfe5dc; border-radius: 18px; padding: 18px; box-shadow: 0 16px 40px rgba(4,42,31,.12)">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <p style="margin: 0; color: #4d6b00; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Personal Unlimited · 5 hours</p>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700">Not started</span>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em">5 hours <span style="font-size: 14px; font-weight: 500; color: #5c6963">ready · unlimited data</span></p>
+      <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 13px; color: #5c6963"><span>Starts on first connection</span><span>1 device slot</span></div>
+      <p style="margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #eef3e9; font-size: 13px; line-height: 1.45; color: #3d4a44">Its time starts when you first connect a device to NDAHI Wi-Fi, not before.</p>
+      <div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; margin-top: 16px">
+        <a href="PhoneHotspot.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 8px; border-radius: 10px; background: #b9ee2e; color: #15210c; font-weight: 700; font-size: 15px; text-align: center; text-decoration: none">Connect this device</a>
+        <a href="PhoneInternet.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; border: 1px solid #b8c7bd; color: #003b2b; font-weight: 700; font-size: 15px; text-decoration: none">Bundle details</a>
+      </div>
+    </section>
+    </sc-if>
 
     <section aria-label="Quick actions" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
       <a class="qa" href="PhoneVoucher.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#003b2b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Zm12 0v14"></path></svg>Enter voucher</a>
@@ -62,9 +79,11 @@ a{color:#003b2b}a:hover{color:#062a20}
   <dc-import name="TabBar" current="home" hint-size="390px,74px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["running","waiting"],"default":"running"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  // state: "waiting" — a bundle bought or given that hasn't started yet
+  // (owner, 3 Dec): it starts when a device first connects.
+  renderVals() { const waiting = this.props.state === 'waiting'; return { waiting, running: !waiting }; }
 }
 </script>
 </body>

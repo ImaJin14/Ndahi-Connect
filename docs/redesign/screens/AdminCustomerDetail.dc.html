@@ -42,6 +42,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 
     <sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start">
+        <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
         <section aria-label="Bundle" class="panel">
           <div class="row"><span style="color: #5c6963">Active bundle</span><strong>[PLAN 2]</strong></div>
           <div class="row"><span style="color: #5c6963">Time left</span><strong>2 days 14 h</strong></div><div class="row"><span style="color: #5c6963">Used this bundle</span><strong>2.9 GB · 420 MB today</strong></div><div class="row"><span style="color: #5c6963">Device slots</span><strong>2 of 2 used</strong></div>
@@ -54,6 +55,30 @@ a{color:#003b2b}a:hover{color:#062a20}
           </div>
           <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">For a customer who lost the code or wants to connect another device.</p>
         </section>
+        </sc-if>
+        <sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Bundle" class="panel">
+          <div class="row"><span style="color: #5c6963">Waiting bundle</span><strong>Personal Unlimited · 5 hours</strong></div>
+          <div class="row"><span style="color: #5c6963">Starts</span><strong>On first connection</strong></div>
+          <div class="row"><span style="color: #5c6963">Device slots</span><strong>1</strong></div>
+          <div class="row" style="border-bottom: 0"><span style="color: #5c6963">Last bundle</span><strong>Personal Unlimited · ended 2 Dec · 16:57</strong></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px">
+            <a class="go2" href="AdminVoucherDetail.dc.html" style="display: flex; align-items: center; text-decoration: none">Open voucher</a>
+          </div>
+          <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">Its time starts when the customer first connects a device or enters its code.</p>
+        </section>
+        </sc-if>
+        <sc-if value="{{ended}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Bundle" class="panel">
+          <div class="row"><span style="color: #5c6963">Last bundle</span><strong>Personal Unlimited</strong></div>
+          <div class="row"><span style="color: #5c6963">Ended</span><strong>2 Dec · 16:57</strong></div>
+          <div class="row" style="border-bottom: 0"><span style="color: #5c6963">Used this bundle</span><strong>1.1 GB</strong></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px">
+            <a class="go2" href="AdminVoucherDetail.dc.html" style="display: flex; align-items: center; text-decoration: none">Open voucher</a>
+          </div>
+          <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">No bundle running. The customer can buy one, or you can give one.</p>
+        </section>
+        </sc-if>
         <section aria-label="Support actions" class="panel" style="display: flex; flex-direction: column; gap: 10px">
           <h2 style="margin: 0 0 4px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">Support actions</h2>
           <button type="button" class="go2">Send PIN reset email</button>
@@ -192,11 +217,14 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","usage","points","money","devices"],"default":"overview"},"print":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","usage","points","money","devices"],"default":"overview"},"print":{"editor":"enum","options":["closed","open"],"default":"closed"},"bundle":{"editor":"enum","options":["running","waiting","ended"],"default":"running"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { tab: props.tab ?? 'overview', print: (props.print ?? 'closed') === 'open', paper: 58, printed: false, corrected: false }; }
   renderVals() {
     const t = this.state.tab;
+    // bundle (owner, 3 Dec): "Active bundle" only while one runs; a bundle
+    // still to start reads "Waiting bundle", one that ended "Last bundle".
+    const bundle = this.props.bundle ?? 'running';
     const base = 'min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: 700 14px "DM Sans", sans-serif; cursor: pointer; margin-bottom: -1px; ';
     const tabs = [['overview', 'Overview'], ['usage', 'Usage'], ['points', 'Points'], ['money', 'Payments & orders'], ['devices', 'Devices']].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
     // 25 Oct to today (23 Nov), MB; null where there was no bundle. Earlier
@@ -221,7 +249,7 @@ class Component extends DCLogic {
     const papers = [[58, 'Receipt printer · 58 mm'], [80, 'Receipt printer · 80 mm']].map(([id, label]) => ({ label, pressed: this.state.paper === id ? 'true' : 'false',
       style: pb + (this.state.paper === id ? 'border: 2px solid #003b2b; background: #f3f9e8; color: #003b2b;' : 'border: 1px solid #b8c7bd; background: #fffef9; color: #3d4a44;'),
       pick: () => this.setState({ paper: id }) }));
-    return { tabs, isOverview: t === 'overview', isUsage: t === 'usage', isPoints: t === 'points', isMoney: t === 'money', isDevices: t === 'devices',
+    return { running: bundle === 'running', waiting: bundle === 'waiting', ended: bundle === 'ended', tabs, isOverview: t === 'overview', isUsage: t === 'usage', isPoints: t === 'points', isMoney: t === 'money', isDevices: t === 'devices',
       history, friends, papers, isPrint: this.state.print,
       toPoints: () => this.setState({ tab: 'points' }),
       openPrint: () => this.setState({ print: true, printed: false }), closePrint: () => this.setState({ print: false }),
