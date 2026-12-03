@@ -22,6 +22,7 @@ import { mountNotifications } from "/shared/notifications.js";
 import { t } from "/shared/i18n.js";
 import { activeBundleContent, bundlePurchaseContent } from "./active-bundle.js";
 import { mountDataBalance } from "./data-balance.js";
+import { startWaitingHere } from "./start-waiting.js";
 import { renewalExtras, showRenewal } from "./renewal.js";
 import { mountVoucherHistory } from "./voucher-history.js";
 import { outageBanner, outageLine } from "./outage.js";
@@ -369,7 +370,10 @@ async function load() {
   setOutage(result.outage);
   // The running Unlimited card sizes its section on desktop (#354; no :has(), the kit floor).
   const bundleCard = activeBundleContent(result.bundleStatus);
-  const bundleLinks = active ? `<div class="home-bundle__actions"><a class="nd-btn nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#devices"><span class="nd-narrow-only">${h(t("homeDevices", lang))}</span><span class="nd-wide-only">${h(t("homeManageDevices", lang))}</span></a></div>` : "";
+  // Not started yet (owner, 3 Dec; canvas PhoneHome, state waiting): Connect
+  // this device starts it on NDAHI Wi-Fi; Bundle details opens Internet.
+  const waiting = !active && result.bundleStatus?.bundle?.waiting === true;
+  const bundleLinks = waiting ? `<div class="home-bundle__actions home-bundle__actions--waiting"><button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(t("connectDevice", lang))}</button><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a></div><p class="nd-meta home-bundle__wait-message" data-waiting-message role="status" hidden></p>` : active ? `<div class="home-bundle__actions"><a class="nd-btn nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#devices"><span class="nd-narrow-only">${h(t("homeDevices", lang))}</span><span class="nd-wide-only">${h(t("homeManageDevices", lang))}</span></a></div>` : "";
   $("#dashboard").innerHTML = `<div class="dashboard-grid"><div class="home-view full" data-portal-view="home">
     ${outageBanner(result.outage)}
     <div class="full home-promo" id="homeFreeMonth" hidden></div>
@@ -434,6 +438,8 @@ async function load() {
   loadHomeShop();
   showRenewal(result.bundleStatus, { payments: result.payments, plans: result.availablePlans, call });
   mountDataBalance({ call, initial: result.bundleStatus, onSnapshot: snapshot => {
+    // A waiting bundle that has started (on another device too) redraws Home with it running.
+    if (waiting && snapshot?.bundle && !snapshot.bundle.waiting) { void load(); return; }
     showRenewal(snapshot, { payments: result.payments, plans: result.availablePlans, call });
     const actions = $("#bundlePurchaseActions");
     const markup = bundlePurchaseContent(snapshot);
@@ -763,4 +769,9 @@ setInterval(() => {
 }, 15000);
 window.addEventListener("online", () => { void refreshPaymentRecords().catch(() => {}); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) void refreshPaymentRecords().catch(() => {}); });
+// Connect this device on a bundle that hasn't started (owner, 3 Dec): Home and Internet.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-start-waiting]");
+  if (button) void startWaitingHere(button, button.closest("section")?.querySelector("[data-waiting-message]"));
+});
 startUpdates({ isBusy: () => Boolean(document.querySelector("[data-sensitive-output]")) });

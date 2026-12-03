@@ -9,7 +9,7 @@ import { formatDataBalance } from "/shared/data-usage.js";
 import { dataAmount } from "./data-amount.js";
 // Data as every page writes it (#597); "Unlimited" and "Unavailable" keep their words.
 const dataText = (bytes) => (bytes === null || !Number.isFinite(Number(bytes)) ? formatDataBalance(bytes) : dataAmount(bytes));
-import { unlimitedLeft, unlimitedDay, isUnlimited, compactBytes as compact } from "./active-bundle.js";
+import { unlimitedLeft, unlimitedDay, isUnlimited, compactBytes as compact, bundleLength } from "./active-bundle.js";
 import { usageCardLine } from "./usage-view.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
@@ -33,6 +33,8 @@ export function internetSwitch({ usage = false } = {}) {
 // and a meter, with the buy-next note below it; from 768px the card titles the
 // plan and holds the note. The bundle's facts are in its history row.
 export function internetBundle({ result, active, current, canPurchase }) {
+  // Not started yet (owner, 3 Dec; canvas PhoneInternet, state waiting).
+  if (!active && result.bundleStatus?.bundle?.waiting === true) return waitingBundle(result);
   const plan = current && current.plan;
   const remaining = active ? left(active) : null, quota = active ? active.quotaBytes : null;
   const percent = active && quota ? Math.max(0, Math.min(100, Math.round((remaining / quota) * 100))) : 100;
@@ -59,6 +61,27 @@ export function internetBundle({ result, active, current, canPurchase }) {
   <a class="nd-btn nd-btn--block portal-internet__see" href="/onboarding.html">${h(L("portalSeeBundles"))}</a>
   <a class="portal-internet__gift" href="/gift.html">${h(L("giftLink"))}<span aria-hidden="true">›</span></a>
   ${earlierBundles(result.vouchers || [], active)}
+</section>`;
+}
+
+// A bundle bought or given that hasn't started (owner, 3 Dec; canvas
+// PhoneInternet, state waiting): "Not started · plan", its length ready, when
+// it starts and its device slots on the forest card; the buy-next note; then
+// Connect this device in place of See bundles and prices (nothing can be
+// bought meanwhile), Buy for someone else and earlier bundles.
+function waitingBundle(result) {
+  const v = result.bundleStatus.bundle, slots = Number(v.deviceSlots) || Number(v.devices?.limit) || 1;
+  return `<section class="portal-internet__bundle full" data-portal-view="bundles" data-internet-group="bundles" id="managePlan" aria-labelledby="internetBundleTitle">
+  <div class="nd-card nd-card--forest nd-on-forest portal-bundle portal-bundle--time portal-bundle--waiting">
+    <div class="portal-bundle__head"><div class="portal-bundle__name"><p class="nd-eyebrow" id="internetBundleTitle">${h(L("portalWaitEyebrow", { plan: v.plan?.name || "" }))}</p></div></div>
+    <p class="portal-bundle__amount portal-bundle__amount--time">${h(bundleLength(Number(v.validityHours ?? v.plan?.validityHours)))} <span class="portal-bundle__unit">${h(L("homeWaitReady"))}</span></p>
+    <p class="portal-bundle__starts">${h(L("portalWaitStarts", { slots: L(slots === 1 ? "homeWaitOneSlot" : "homeWaitSlots", { count: slots }) }))}</p>
+  </div>
+  <p class="portal-internet__note" role="status">${h(L("portalWaitNote"))} <a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>
+  <button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(L("connectDevice"))}</button>
+  <p class="nd-meta portal-internet__wait-message" data-waiting-message role="status" hidden></p>
+  <a class="portal-internet__gift" href="/gift.html">${h(L("giftLink"))}<span aria-hidden="true">›</span></a>
+  ${earlierBundles(result.vouchers || [], null)}
 </section>`;
 }
 

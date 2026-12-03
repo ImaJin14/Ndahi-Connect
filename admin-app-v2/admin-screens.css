@@ -263,7 +263,9 @@ body[data-admin-view="voucher-print"] .nd-pagehead > div:first-child { flex: 1 1
 .admin-customer__code { font-family: var(--nd-font-mono); letter-spacing: 0.06em; }
 .admin-customer__voucher { display: flex; flex-wrap: wrap; gap: var(--nd-space-10); margin-top: var(--nd-space-8); }
 .admin-customer__voucher .nd-btn { min-height: 46px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
-.admin-customer__voucher .nd-btn:first-child { padding: 0 18px; border: 0; }
+.admin-customer__voucher .nd-btn:first-child:not(.nd-btn--secondary) { padding: 0 18px; border: 0; }
+/* A bundle still to start or one that ended (owner, 3 Dec): its last row closes the list, as drawn. */
+.admin-row.admin-row--last { border-bottom: 0; }
 .admin-customer__voucher-note { margin: var(--nd-space-10) 0 0; }
 /* Print voucher (print="open"): the slip at 0.8 beside the paper width and who to hand it to. */
 .admin-print-dialog { box-sizing: border-box; width: 840px; max-width: calc(100% - 48px); margin: 64px auto auto; padding: 26px; border: 0; border-radius: 18px; background: var(--nd-paper); color: var(--nd-ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }

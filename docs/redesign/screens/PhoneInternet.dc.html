@@ -33,6 +33,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 
   <sc-if value="{{isBundles}}" hint-placeholder-val="{{ true }}">
     <main style="flex: 1; overflow: hidden; padding: 12px 18px; display: flex; flex-direction: column; gap: 14px">
+      <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
       <section aria-label="Active bundle" style="padding: 18px; border-radius: 16px; background: #003b2b; color: #ffffff">
         <div style="display: flex; justify-content: space-between; align-items: center"><p style="margin: 0; color: #b9ee2e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Active · [PLAN 2]</p><span style="font-size: 13px; color: #c8d8d0">Ends Wed 25 Nov</span></div>
         <p style="margin: 10px 0 0; font-size: 30px; font-weight: 700">2 days 14 h <span style="font-size: 14px; font-weight: 500; color: #c8d8d0">left · unlimited data</span></p>
@@ -41,9 +42,20 @@ a{color:#003b2b}a:hover{color:#062a20}
       </section>
       <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9; font-size: 14px; color: #3d4a44; line-height: 1.45">You can buy your next bundle once this one ends. <a href="PhoneBillingTerms.dc.html" style="font-weight: 700">Why?</a></div>
       <a class="btn" href="PhoneBuyBundle.dc.html">See bundles and prices</a>
+      </sc-if>
+      <sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Your bundle" style="padding: 18px; border-radius: 16px; background: #003b2b; color: #ffffff">
+        <div style="display: flex; justify-content: space-between; align-items: center"><p style="margin: 0; color: #b9ee2e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Not started · Personal Unlimited</p></div>
+        <p style="margin: 10px 0 0; font-size: 30px; font-weight: 700">5 hours <span style="font-size: 14px; font-weight: 500; color: #c8d8d0">ready · unlimited data</span></p>
+        <p style="margin: 8px 0 0; font-size: 13px; color: #c8d8d0">Starts when you first connect a device to NDAHI Wi-Fi · 1 device slot</p>
+      </section>
+      <div style="padding: 12px 14px; border-radius: 12px; background: #eef3e9; font-size: 14px; color: #3d4a44; line-height: 1.45">You can buy your next bundle once this one has started and ended. <a href="PhoneBillingTerms.dc.html" style="font-weight: 700">Why?</a></div>
+      <a class="btn" href="PhoneHotspot.dc.html">Connect this device</a>
+      </sc-if>
       <a href="PhoneBuyForOther.dc.html" style="align-self: center; display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: -8px; font-size: 14px; font-weight: 700">Buy for someone else<span aria-hidden="true">›</span></a>
       <section aria-labelledby="hist">
         <h2 id="hist" style="margin: 4px 0 0; font-size: 15px; font-weight: 700">Earlier bundles</h2>
+        <sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}"><div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">Personal Unlimited</strong><span style="font-size: 13px; color: #5c6963">2 Dec · 1.1 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Expired</span></div></sc-if>
         <div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">[PLAN 2]</strong><span style="font-size: 13px; color: #5c6963">5 – 12 Nov · 1.8 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Finished</span></div>
         <div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">[PLAN 2]</strong><span style="font-size: 13px; color: #5c6963">29 Oct – 5 Nov · 5 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Finished</span></div>
         <div class="row"><span style="flex: 1"><strong style="display: block; font-size: 15px">[PLAN 1]</strong><span style="font-size: 13px; color: #5c6963">28 Oct · 0.6 GB used</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Expired</span></div>
@@ -109,8 +121,10 @@ a{color:#003b2b}a:hover{color:#062a20}
   <dc-import name="TabBar" current="internet" hint-size="390px,74px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["running","waiting"],"default":"running"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
+  // state: "waiting" — a bundle bought or given that hasn't started (owner, 3 Dec):
+  // no Usage tab until it runs, and it starts when a device first connects.
   constructor(props) { super(props); this.state = { tab: 'bundles', qr: false }; }
   renderVals() {
     const s = this.state;
@@ -123,9 +137,10 @@ class Component extends DCLogic {
     const devs = [['This phone', 2.1, '2.1 GB'], ['HP laptop', 0.8, '800 MB']].map(([name, gb, val]) => ({ name, val,
       bar: 'display: block; height: 100%; width: ' + Math.round(gb / 2.9 * 100) + '%; border-radius: 999px; background: #003b2b' }));
     const base = 'flex: 1; min-height: 40px; border: 0; border-radius: 9px; font: 700 14px "DM Sans", sans-serif; cursor: pointer; ';
-    const tabs = [['bundles', 'Bundles'], ['usage', 'Usage'], ['vouchers', 'Vouchers']].map(([id, label]) => ({ label, sel: id === s.tab ? 'true' : 'false', style: base + (id === s.tab ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ tab: id }) }));
+    const waiting = this.props.state === 'waiting';
+    const tabs = [['bundles', 'Bundles'], ...(waiting ? [] : [['usage', 'Usage']]), ['vouchers', 'Vouchers']].map(([id, label]) => ({ label, sel: id === s.tab ? 'true' : 'false', style: base + (id === s.tab ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ tab: id }) }));
     return {
-      tabs, isBundles: s.tab === 'bundles', isUsage: s.tab === 'usage', isVouchers: s.tab === 'vouchers',
+      tabs, waiting, running: !waiting, isBundles: s.tab === 'bundles', isUsage: s.tab === 'usage', isVouchers: s.tab === 'vouchers',
       showUsage: () => this.setState({ tab: 'usage' }),
       days, daysLabel: 'Data used each day of this bundle: ' + days.map((d) => (d.today ? 'today' : d.day) + ' ' + d.val).join(', '),
       devs,

@@ -164,6 +164,23 @@ export function unlimitedLeft(ms) {
     : hh ? L('homeRenewHoursShort', { count: hh }) : L('homeRenewMinutesShort', { count: minutes });
 }
 export const unlimitedDay = (at) => Number.isFinite(at) ? new Date(at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '') : '';
+// A bundle's length: "5 hours", "1 hour" or, from two days, "7 days".
+export function bundleLength(hours) {
+  const days = hours / 24;
+  return !(hours > 0) ? '' : hours > 24 && Number.isInteger(days) ? L('homeRenewDays', { count: days }) : L(hours === 1 ? 'homeRenewOneHour' : 'homeRenewHours', { count: hours });
+}
+// A bundle bought or given, waiting for its first connection (owner, 3 Dec;
+// canvas PhoneHome, state waiting): "Personal Unlimited · 5 hours", Not
+// started, "5 hours ready · unlimited data", when it starts and its device
+// slots, and that its time runs only from then. Connect this device and
+// Bundle details sit under it (app.js).
+function waitingContent(v) {
+  const length = bundleLength(Number(v.validityHours ?? v.plan?.validityHours)), slots = Number(v.deviceSlots) || Number(v.devices?.limit) || 1;
+  return `<div class="home-unl home-unl--waiting"><div class="home-card__top home-unl__top"><div class="home-unl__name"><p class="home-unl__kicker">${h([v.plan?.name || '', length].filter(Boolean).join(' · '))}</p></div><p class="home-unl__pill home-unl__pill--off" data-bundle-status role="status">${h(L('homeWaitNotStarted'))}</p></div>
+    <div class="home-unl__row"><p class="home-unl__figure">${h(length)} <span class="home-unl__unit">${h(L('homeWaitReady'))}</span></p></div>
+    <div class="home-unl__legend"><span>${h(L('homeWaitStarts'))}</span><span>${h(L(slots === 1 ? 'homeWaitOneSlot' : 'homeWaitSlots', { count: slots }))}</span></div>
+    <p class="home-unl__wait">${h(L('homeWaitNote'))}</p></div>`;
+}
 // A running Unlimited bundle (#352, canvas PhoneHome; PhoneHomeFR #353):
 // "Personal Unlimited · 7 days", Connected or Active, "2 days 14 h left ·
 // unlimited data", a bar of the time gone, then "Ends Wed 25 Nov · 18:03" and
@@ -171,8 +188,7 @@ export const unlimitedDay = (at) => Number.isFinite(at) ? new Date(at).toLocaleD
 function unlimitedRunning(snapshot, { now, unavailable, paused, down, restored = false }) {
   const v = snapshot.bundle, ends = Date.parse(v.expiresAt), started = Date.parse(v.activatedAt), fr = currentLanguage() === 'fr';
   const gone = Number.isFinite(started) && ends > started ? Math.min(100, Math.max(0, (now - started) / (ends - started) * 100)) : 0;
-  const hours = Number(v.plan?.validityHours), days = hours / 24;
-  const length = !(hours > 0) ? '' : hours > 24 && Number.isInteger(days) ? L('homeRenewDays', { count: days }) : L(hours === 1 ? 'homeRenewOneHour' : 'homeRenewHours', { count: hours });
+  const length = bundleLength(Number(v.plan?.validityHours));
   const left = unlimitedLeft(ends - now);
   // "Wed 25 Nov · 18:03"; the French board writes "mer. 25 nov." alone.
   const day = unlimitedDay(ends);
@@ -202,6 +218,8 @@ export function activeBundleContent(snapshot, { now = Date.now(), unavailable = 
   if (!v) return unavailable
     ? `${heading(L('homeStatusUnavailableTitle'))}<p class="nd-meta" role="status">${h(L('homeStatusUnavailableBody'))}</p>`
     : `${heading(L('noActiveBundle'))}<p class="nd-meta">${h(L('homeNoBundleBody'))}</p>`;
+  // Not started yet (owner, 3 Dec): never an unknown status, expiry or reading.
+  if (v.waiting) return waitingContent(v);
   const moment = renewalMoment(snapshot, now);
   if (moment) return momentContent(snapshot, moment, { now, unavailable, paused });
   if (v.status === 'expired' && !snapshot.activeId && !unavailable && !paused) {
