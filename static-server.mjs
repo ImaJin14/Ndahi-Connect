@@ -69,7 +69,8 @@ export function createStaticServer(
     securityHeaders = {
       "content-security-policy": csp,
       "referrer-policy": "strict-origin-when-cross-origin",
-      "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(self), publickey-credentials-get=(self)",
+      // The customer portal reads voucher QRs with the camera (qr-scan.js).
+      "permissions-policy": `camera=(${kind === "customer" ? "self" : ""}), microphone=(), geolocation=(), payment=(self), publickey-credentials-get=(self)`,
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "cross-origin-opener-policy": "same-origin",

@@ -16,8 +16,9 @@ import * as rewards from "./i18n/rewards.js";
 import * as invite from "./i18n/invite.js";
 import * as adminRewards from "./i18n/admin-rewards.js";
 import * as voucherEntry from "./i18n/voucher-entry.js";
+import * as qrScan from "./i18n/qr-scan.js";
 
-const AREAS = [common, customer, admin, adminKits, shopKits, promoBuy, rewards, invite, adminRewards, voucherEntry];
+const AREAS = [common, customer, admin, adminKits, shopKits, promoBuy, rewards, invite, adminRewards, voucherEntry, qrScan];
 
 export const TRANSLATIONS = {
   en: Object.assign({}, ...AREAS.map((area) => area.en)),

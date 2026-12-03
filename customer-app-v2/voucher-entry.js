@@ -1,5 +1,6 @@
 import { sessionStore, requestJson, randomId } from "./compat.js";
 import { withWifiHint } from "./hotspot-path.js";
+import "./qr-scan.js";
 import { wifiHint } from "./wifi-pairing.js";
 import { format, getPreferredLanguage } from "/shared/i18n.js";
 import { localize } from "/shared/ui/dom.js";

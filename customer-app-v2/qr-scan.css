@@ -1,0 +1,13 @@
+/* The camera scanner behind "Scan the QR instead" (qr-scan.js). */
+.qr-scan { width: min(100vw - 32px, 420px); max-height: calc(100vh - 32px); padding: 20px; border: 0; border-radius: var(--nd-radius-card, 16px); background: var(--nd-paper, #fff); color: var(--nd-ink, #10201a); display: grid; gap: 14px; font-family: var(--nd-font-body, system-ui, sans-serif); }
+.qr-scan:not([open]) { display: none; }
+.qr-scan::backdrop { background: rgb(0 0 0 / 0.72); }
+.qr-scan__title { margin: 0; font-size: var(--nd-fs-title-sm, 20px); }
+.qr-scan__view { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--nd-radius-panel, 12px); background: var(--nd-forest-deep, #00261c); }
+.qr-scan__view[hidden] { display: none; }
+.qr-scan__video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qr-scan__frame { position: absolute; inset: 18%; border: 3px solid var(--nd-lime, #c6f432); border-radius: var(--nd-radius-control, 10px); box-shadow: 0 0 0 999px rgb(0 0 0 / 0.35); }
+.qr-scan__status { margin: 0; color: var(--nd-muted, #55635c); }
+.qr-scan__help { color: var(--nd-forest, #003b2b); font-weight: 600; }
+.qr-scan__close { min-height: var(--nd-button-height, 48px); border: 1px solid var(--nd-line-strong, #9aa59f); border-radius: var(--nd-radius-pill, 999px); background: transparent; color: var(--nd-ink, #10201a); font: inherit; font-weight: 600; cursor: pointer; }
+.qr-scan__close:focus-visible, .qr-scan__help:focus-visible { outline: var(--nd-focus-width, 3px) solid var(--nd-focus-color, #1d4f86); outline-offset: var(--nd-focus-offset, 2px); }
