@@ -2793,3 +2793,16 @@ Statuses as of 08:15 UTC on 2 December. "Deployed" means production's `/api/heal
   - **These three change locking:** each transaction now holds its own account's lock (and the payment's) instead of running one at a time across the service. `STORE_TARGETED_READS=false` restores the earlier path.
 - [ ] **PERF-683 — The admin overview pages filter and page in the database** ([#683](https://github.com/ImaJin14/Ndahi-Connect/issues/683)): **step 1 only** (PR #707, `e1008bb4`): `docs/operations/admin-overview-reads.md` lists what each page shows and filters on. No page's look needs to change. **Not built.**
   - **For the owner to decide:** how a customer's "stale" state is found (a query over their bundles, or a stored "last bundle ended").
+
+## Portal and store outage (#714, 3 December 2026)
+
+- [x] **DEPLOY-714 — The portal and the store answered 503 on every page after #713** ([#714](https://github.com/ImaJin14/Ndahi-Connect/issues/714); PR #715, `cb140e03`). Down from about 20:52 to 22:29 UTC.
+  - **Cause:** #713 serves the QR reader from `node_modules/jsqr`, but `jsqr` was a dev dependency, and Render's install (`NODE_ENV=production`) leaves those out. The portal and the store went live anyway, because their health check (`/healthz`) never touched the page files. Admin's health check (`/login`) failed, so Render kept the previous admin release.
+  - **Fix:** `jsqr` is a production dependency. `/healthz` now builds the site's files and answers 503 if it can't, so a release like this fails its deploy and the previous one keeps serving. A test holds every file served from `node_modules` to a production dependency.
+  - **Implemented, tested, merged and deployed.** Production serves `cb140e03` on all four services, and the four deployment smoke checks passed. On production, signed out and submitting nothing, I checked:
+    - the start page with its four choices;
+    - the voucher code page with "Scan the QR instead";
+    - a signed-out Dashboard going to the start page;
+    - the 390 px column at 1280 px;
+    - `/vendor/jsqr.js` being served.
+  - **Not yet seen on Render:** a deploy refused by the new `/healthz`.
