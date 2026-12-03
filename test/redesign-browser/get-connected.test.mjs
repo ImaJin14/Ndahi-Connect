@@ -4,6 +4,7 @@ import http from "node:http";
 import { mkdir } from "node:fs/promises";
 import { createServer, createStore } from "../../server.mjs";
 import { createStaticServer } from "../../static-server.mjs";
+import QRCode from "qrcode";
 import { lowContrastText } from "../../scripts/ui-checks.mjs";
 
 // Get connected (#250, canvas: ConnectFlow, PhoneHotspot, PhoneVoucher): the
@@ -92,36 +93,43 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
   await entry.getByText(/point it at the QR on your voucher slip/).waitFor();
   await context.close();
 
-  // Where the browser reads QR codes, "Scan the QR instead" opens the camera
-  // and the scanned voucher link opens here; elsewhere it goes to the help.
-  for (const camera of [true, false]) {
+  // "Scan the QR instead" opens the camera and the scanned voucher link opens
+  // here: read by the browser's BarcodeDetector, or by jsQR from a real QR in
+  // the camera picture. Without a camera API it goes to the help.
+  const voucherLink = "https://portal.ndahiconnect.net/voucher-connect.html#qr=" + "a".repeat(43);
+  const qrPicture = await QRCode.toDataURL(voucherLink, { margin: 4, width: 480 });
+  for (const reader of ["barcode-detector", "jsqr", "none"]) {
     const scanning = await browser.newContext({ viewport: { width: 390, height: 900 } });
     await scanning.route("**/*", (route) => [api, portal].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort("blockedbyclient"));
-    if (camera) await scanning.addInitScript(() => {
+    await scanning.addInitScript(({ reader, link, picture }) => {
+      if (reader === "none") { Object.defineProperty(navigator, "mediaDevices", { value: undefined }); return; }
       let reads = 0;
-      window.BarcodeDetector = class { static async getSupportedFormats() { return ["qr_code"]; } async detect() {
+      if (reader === "barcode-detector") window.BarcodeDetector = class { static async getSupportedFormats() { return ["qr_code"]; } async detect() {
         reads += 1;
         if (reads === 1) return [{ rawValue: "https://example.com/not-ndahi" }];
-        return reads < 3 ? [] : [{ rawValue: "https://portal.ndahiconnect.net/voucher-connect.html#qr=" + "a".repeat(43) }];
+        return reads < 3 ? [] : [{ rawValue: link }];
       } };
+      else delete window.BarcodeDetector;
       navigator.mediaDevices.getUserMedia = async () => {
-        const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
-        const draw = () => { canvas.getContext("2d").fillRect(0, 0, 64, 64); requestAnimationFrame(draw); };
+        const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), image = new Image();
+        image.src = picture;
+        await image.decode();
+        const draw = () => { canvas.getContext("2d").drawImage(image, 0, 0); requestAnimationFrame(draw); };
         draw();
         return canvas.captureStream(10);
       };
-    });
+    }, { reader, link: voucherLink, picture: qrPicture });
     const scanPage = await scanning.newPage(), errors = [];
     scanPage.on("pageerror", (error) => errors.push(error.message));
     await scanPage.goto(`${portal}/voucher-entry.html`);
     await scanPage.getByRole("link", { name: "Scan the QR instead" }).click();
-    if (camera) {
+    if (reader === "none") {
+      await scanPage.waitForURL((url) => url.pathname === "/help" && url.hash === "#scan-qr");
+    } else {
       await scanPage.getByRole("dialog", { name: "Scan the voucher QR" }).waitFor();
       await scanPage.waitForURL((url) => url.pathname === "/voucher-connect.html" && url.hash === "#qr=" + "a".repeat(43));
-    } else {
-      await scanPage.waitForURL((url) => url.pathname === "/help" && url.hash === "#scan-qr");
     }
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors, [], reader);
     await scanning.close();
   }
 });

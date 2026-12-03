@@ -2,24 +2,57 @@ import { format, getPreferredLanguage } from "/shared/i18n.js";
 import { withWifiHint } from "./hotspot-path.js";
 
 // "Scan the QR instead" opens the camera here and reads the voucher QR, then
-// opens the link it holds on this device. A browser that can't read QR codes
-// in the page (no camera API or no BarcodeDetector) follows the link to
-// /help#scan-qr as before, which explains scanning with the camera app.
+// opens the link it holds on this device. The browser's own BarcodeDetector
+// reads it where there is one (Chrome on Android); elsewhere (Safari, Firefox)
+// jsQR does, from /vendor/jsqr.js. A browser with no camera API (or a page not
+// served over HTTPS) follows the link to /help#scan-qr, which explains
+// scanning with the camera app.
 const L = (key) => format(key, {}, getPreferredLanguage());
 const SELECTOR = 'a[data-qr-scan], a[href="/help#scan-qr"]';
 // Printed slips always carry the production portal; staging reads them too.
 const PORTAL_HOSTS = new Set(["portal.ndahiconnect.net"]);
 
-let detectorPromise;
-function qrDetector() {
-  if (!detectorPromise) detectorPromise = (async () => {
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof window.BarcodeDetector !== "function") return null;
+let jsQrPromise;
+function loadJsQr() {
+  if (window.jsQR) return Promise.resolve(window.jsQR);
+  if (!jsQrPromise) jsQrPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    let timer;
+    const failed = () => { clearTimeout(timer); script.remove(); jsQrPromise = null; reject(new Error("jsQR could not load")); };
+    script.src = "/vendor/jsqr.js";
+    script.onload = () => { clearTimeout(timer); if (typeof window.jsQR === "function") resolve(window.jsQR); else failed(); };
+    script.onerror = failed;
+    timer = setTimeout(failed, 15000);
+    document.head.appendChild(script);
+  });
+  return jsQrPromise;
+}
+
+// Something with detect(video) -> [{ rawValue }], or null when this browser can't scan.
+async function qrDetector() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return null;
+  if (typeof window.BarcodeDetector === "function") {
     try {
-      const formats = await window.BarcodeDetector.getSupportedFormats();
-      return formats.includes("qr_code") ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
-    } catch (_) { return null; }
-  })();
-  return detectorPromise;
+      if ((await window.BarcodeDetector.getSupportedFormats()).includes("qr_code")) return new window.BarcodeDetector({ formats: ["qr_code"] });
+    } catch (_) { /* jsQR below. */ }
+  }
+  try {
+    const jsQR = await loadJsQr();
+    const canvas = document.createElement("canvas"), context = canvas.getContext("2d", { willReadFrequently: true });
+    return {
+      async detect(video) {
+        // Scaled down so each read stays quick on older phones.
+        const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        if (!canvas.width || !canvas.height) return [];
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+        return code ? [{ rawValue: code.data }] : [];
+      },
+    };
+  } catch (_) { return null; }
 }
 
 // Only NDAHI links are opened, on this site, keeping the Wi-Fi hint.
