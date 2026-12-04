@@ -2806,6 +2806,9 @@ Statuses as of 08:15 UTC on 2 December. "Deployed" means production's `/api/heal
     - the 390 px column at 1280 px;
     - `/vendor/jsqr.js` being served.
   - **Not yet seen on Render:** a deploy refused by the new `/healthz`.
+
+## Voucher printing on iPhone (#718, 4 December 2026)
+
 - [-] **PRINT-718 — Print on the voucher print page works on iPhone** ([#718](https://github.com/ImaJin14/Ndahi-Connect/issues/718); PR #717, `9f3b39be`).
   - **The problem:** on iPhone and iPad, Print did nothing in a Home Screen app or an in-app browser (WhatsApp, Facebook); Download PDF worked.
   - **The fix:** on iOS, Print now hands the server's PDF to the share sheet, and the customer and admin pages both use it. The share sheet has a Print option. Android and desktop keep the browser's printer picker.
