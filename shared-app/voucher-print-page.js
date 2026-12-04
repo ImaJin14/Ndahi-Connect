@@ -6,6 +6,13 @@ const root = admin ? "/api/admin" : "/api/account",
 const print = document.querySelector("#printNow"),
   download = document.querySelector("#downloadPdf"),
   width = document.querySelector("#paperWidth");
+// iPhone and iPad: window.print() does nothing in a Home Screen app or an in-app
+// browser (WhatsApp, Facebook), where there is no Safari Share button either. Print
+// hands the server's PDF to the share sheet instead, whose Print option works
+// everywhere on iOS. The PDF is fetched once the slips are ready, because the
+// share sheet only opens straight from the tap.
+const ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let pdf = null;
 let csrf = "",
   ids = [],
   ready = false,
@@ -44,6 +51,7 @@ async function call(path, input) {
 async function render() {
   const current = ++sequence;
   ready = false;
+  pdf = null;
   print.disabled = true;
   download.disabled = true;
   surface.replaceChildren();
@@ -69,6 +77,10 @@ async function render() {
     await document.fonts.ready;
     if (current !== sequence) return;
     ready = true;
+    if (ios) {
+      pdf = fetchPdf();
+      pdf.catch(() => {}); // Print and Download PDF report a failure when tapped.
+    }
     print.disabled = false;
     download.disabled = false;
     message.textContent = `${result.count} voucher slip${result.count === 1 ? "" : "s"} ready. Choose Print to select your printer.`;
@@ -77,30 +89,62 @@ async function render() {
   }
 }
 width.onchange = render;
-print.onclick = () => {
-  if (ready) {
-    message.textContent =
-      "If the printer picker does not appear, use your browser’s Share → Print or Download PDF.";
-    window.print();
+async function fetchPdf() {
+  const response = await call("/vouchers/print-pdf", {
+    voucherIds: ids,
+    widthMm: Number(width.value),
+    ...(customerId ? { customerId } : {}),
+  });
+  const blob = await response.blob();
+  if (
+    !(response.headers.get("content-type") || "").startsWith(
+      "application/pdf",
+    ) ||
+    (await blob.slice(0, 5).text()) !== "%PDF-"
+  )
+    throw Error("The PDF is unavailable. Try again.");
+  return blob;
+}
+function pdfFile(blob) {
+  return new File([blob], "ndahi-voucher-slips.pdf", { type: "application/pdf" });
+}
+async function printOnIos() {
+  let file;
+  try {
+    file = pdfFile(await (pdf || (pdf = fetchPdf())));
+  } catch (error) {
+    pdf = null;
+    message.textContent = error.message;
+    return;
   }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    message.textContent = "Choose Print in the share sheet to select your printer.";
+    try {
+      await navigator.share({ files: [file], title: "NDAHI voucher slips" });
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      // The tap expired while the PDF loaded: open the PDF below instead.
+    }
+  }
+  // No share sheet for files: open the PDF; its Share button has Print.
+  location.assign(URL.createObjectURL(file));
+}
+print.onclick = () => {
+  if (!ready) return;
+  if (ios) {
+    void printOnIos();
+    return;
+  }
+  message.textContent =
+    "If the printer picker does not appear, use your browser’s Share → Print or Download PDF.";
+  window.print();
 };
 download.onclick = async () => {
   if (!ready) return;
   download.disabled = true;
   try {
-    const response = await call("/vouchers/print-pdf", {
-      voucherIds: ids,
-      widthMm: Number(width.value),
-      ...(customerId ? { customerId } : {}),
-    });
-    const blob = await response.blob();
-    if (
-      !(response.headers.get("content-type") || "").startsWith(
-        "application/pdf",
-      ) ||
-      (await blob.slice(0, 5).text()) !== "%PDF-"
-    )
-      throw Error("The PDF is unavailable. Try again.");
+    const blob = await (pdf || fetchPdf());
     const url = URL.createObjectURL(blob),
       link = document.createElement("a");
     link.href = url;
@@ -112,6 +156,7 @@ download.onclick = async () => {
     message.textContent =
       "PDF offered to your browser. Open it to print or save; this page cannot confirm it was saved.";
   } catch (error) {
+    if (pdf) pdf = null;
     message.textContent = error.message;
   } finally {
     download.disabled = false;
@@ -125,6 +170,7 @@ else
 // Recheck authorization after browser back/forward restoration; do not retain a private slip in a frozen page.
 window.addEventListener("pagehide", () => {
   ready = false;
+  pdf = null;
   surface.replaceChildren();
   print.disabled = true;
   download.disabled = true;

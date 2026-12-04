@@ -152,6 +152,7 @@ try {
 
     // Dedicated preview opens directly from the tap; native printing stays in its own click handler.
     await page.context().addInitScript(() => { window.printCalls = 0; window.print = () => { window.printCalls++; }; });
+    await page.evaluate(() => { const open = window.open; window.open = (...args) => { window.lastPrintUrl = args[0]; return open.apply(window, args); }; });
     const popupEvent = page.context().waitForEvent("page");
     await page.getByRole("button", { name: printVouchersName(24), exact: true }).click();
     const popup = await popupEvent;
@@ -171,6 +172,25 @@ try {
     assertPaperWidth(data, 80);
     assert.equal((data.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 24);
     await popup.close();
+
+    // iPhone: window.print() does nothing in a Home Screen app or an in-app
+    // browser, so Print hands the server's PDF to the share sheet (its Print option).
+    await page.context().addInitScript(() => {
+      if (location.pathname !== "/voucher-print.html") return;
+      Object.defineProperty(Navigator.prototype, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+      window.shared = [];
+      navigator.canShare = (data) => Boolean(data && data.files && data.files.length);
+      navigator.share = async (data) => { window.shared.push(await Promise.all(data.files.map(async (f) => [f.name, f.type, await f.slice(0, 5).text()]))); };
+    });
+    const iosPopup = await page.context().newPage();
+    await iosPopup.goto(new URL(await page.evaluate(() => window.lastPrintUrl), page.url()).href);
+    await iosPopup.waitForFunction(() => !document.querySelector("#printNow").disabled);
+    await iosPopup.getByRole("button", { name: "Print", exact: true }).click();
+    await iosPopup.waitForFunction(() => window.shared.length === 1);
+    assert.deepEqual(await iosPopup.evaluate(() => window.shared), [[["ndahi-voucher-slips.pdf", "application/pdf", "%PDF-"]]]);
+    assert.equal(await iosPopup.evaluate(() => window.printCalls), 0);
+    await iosPopup.getByText("Choose Print in the share sheet to select your printer.").waitFor();
+    await iosPopup.close();
 
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.locator(".admin-nav").isVisible(), false);
