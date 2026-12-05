@@ -45,10 +45,17 @@ const statusWord = (o) => { const word = L(`portalOrder_${o.status}`); return wo
 let catalogue, account, category = "all", checkout = null, panel, call, api;
 
 function load(force = false) {
-  if (!catalogue || force) catalogue = fetch(api + "/api/store/catalogue", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
-    .then((data) => { if (data) promo.setServerTime(data.serverTime); return data; }).catch(() => null);
+  if (!catalogue || force) {
+    const request = fetch(api + "/api/store/catalogue", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) promo.setServerTime(data.serverTime); return data; }).catch(() => null);
+    catalogue = request;
+    // A failed request must not keep the Shop and Home stuck on a null result.
+    request.then((data) => { if (!data && catalogue === request) catalogue = null; });
+  }
   return catalogue;
 }
+// Home's suggestions, promotion and Shop share the same in-flight response.
+export const loadShopCatalogue = () => api ? load() : Promise.resolve(null);
 // A store promotion (#302) starting or ending: read the catalogue again.
 const refresh = () => { load(true); render(); if (homeHost) void showHomePromo(homeHost); };
 // Store POSTs that need the response body (checkout says whether an order was created).

@@ -118,6 +118,6 @@ export function mountAccountHub(call) {
       if (focusable) focusable.focus({ preventScroll: true });
     };
   });
-  const signOut = document.querySelector("[data-account-signout]"), logout = document.getElementById("logout");
-  if (signOut && logout) signOut.onclick = () => logout.click();
+  const logout = document.getElementById("logout");
+  if (logout) document.querySelectorAll("[data-account-signout]").forEach((signOut) => { signOut.onclick = () => logout.click(); });
 }

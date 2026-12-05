@@ -20,6 +20,8 @@ const days = (n) => new Date(Date.now() + n * 864e5).toISOString();
 
 test("the saved voucher page shows each voucher by its own terms, as drawn", { timeout: 180000 }, async (t) => {
   const secret = "redesign-voucher-ready", store = createStore({ persistent: false });
+  const startBy = days(60), oldEnds = days(2);
+  const shown = (at, locale) => new Date(at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Douala" });
   await store.transaction((s) => {
     seedCatalogue(s, new Date()); s.catalogue.mode = "unlimited";
     const plan = s.bundles.find((b) => b.id === "unlimited-7d-2");
@@ -30,11 +32,11 @@ test("the saved voucher page shows each voucher by its own terms, as drawn", { t
     const pay = (id, customerId, planId, snapshot) => s.payments.push({ id, customerId, status: "paid", amount: snapshot.price, currency: "XAF", provider: "mesomb", network: "mtn", payerPhone: "237670001245",
       planId, planSnapshot: snapshot, createdAt: days(-0.01), confirmedAt: days(-0.01) });
     pay("p-new", "c-new", plan.id, structuredClone(plan));
-    s.vouchers.push({ id: "v-new", customerId: "c-new", paymentId: "p-new", planId: plan.id, code: "NC-QF83-ZK4M", status: "available", startsOnFirstConnection: true, startBy: "2027-02-10T10:00:00.000Z",
+    s.vouchers.push({ id: "v-new", customerId: "c-new", paymentId: "p-new", planId: plan.id, code: "NC-QF83-ZK4M", status: "available", startsOnFirstConnection: true, startBy,
       quotaBytes: null, usedBytes: 0, deviceLimit: 2, accessType: "personal_unlimited", deviceSlots: 2, validityHours: 168, createdAt: days(-0.01) });
     const weekly = { id: "weekly", name: "Weekly", price: 1000, validityHours: 168, quotaGb: 5, deviceLimit: 1 };
     pay("p-old", "c-old", "weekly", weekly);
-    s.vouchers.push({ id: "v-old", customerId: "c-old", paymentId: "p-old", planId: "weekly", code: "NC-WK5G-0001", status: "active", activatedAt: days(-1), expiresAt: "2026-12-04T10:00:00.000Z",
+    s.vouchers.push({ id: "v-old", customerId: "c-old", paymentId: "p-old", planId: "weekly", code: "NC-WK5G-0001", status: "active", activatedAt: days(-1), expiresAt: oldEnds,
       quotaBytes: 5e9, usedBytes: 1e9, deviceLimit: 1 });
   });
   const apiPort = await reservePort(), api = `http://127.0.0.1:${apiPort}`;
@@ -65,7 +67,7 @@ test("the saved voucher page shows each voucher by its own terms, as drawn", { t
     const card = page.getByRole("region", { name: "Voucher" });
     assert.equal(await card.locator(".vready__eyebrow").textContent(), "Personal Unlimited · 7 days · 2 devices");
     assert.equal(await card.locator("[data-voucher-code]").textContent(), "QF83-ZK4M");
-    assert.equal(await card.locator("[data-voucher-usage]").textContent(), "Not used yet · valid until 10 Feb 2027");
+    assert.equal(await card.locator("[data-voucher-usage]").textContent(), `Not used yet · valid until ${shown(startBy, "en-GB")}`);
     await card.getByRole("img", { name: "QR code for voucher QF83-ZK4M" }).waitFor();
     assert.match(await card.getByRole("link", { name: "See what scanning opens →" }).getAttribute("href"), /^http/);
     assert.equal(await page.getByRole("link", { name: "Print slip" }).getAttribute("href"), "/voucher-print.html#ids=v-new&width=58");
@@ -84,7 +86,7 @@ test("the saved voucher page shows each voucher by its own terms, as drawn", { t
   {
     const { context, page, errors } = await open("c-old", "p-old");
     assert.equal(await page.locator(".vready__eyebrow").textContent(), "Weekly · 5 GB · 7 days");
-    assert.equal(await page.locator("[data-voucher-usage]").textContent(), "In use · ends 4 Dec 2026");
+    assert.equal(await page.locator("[data-voucher-usage]").textContent(), `In use · ends ${shown(oldEnds, "en-GB")}`);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -93,7 +95,7 @@ test("the saved voucher page shows each voucher by its own terms, as drawn", { t
     const { context, page, errors } = await open("c-new", "p-new", { lang: "fr" });
     assert.equal(await page.locator("#voucherTitle").textContent(), "Votre ticket enregistré");
     assert.equal(await page.locator(".vready__eyebrow").textContent(), "Personal Unlimited · 7 jours · 2 appareils");
-    assert.equal(await page.locator("[data-voucher-usage]").textContent(), "Pas encore utilisé · valable jusqu’au 10 févr. 2027");
+    assert.equal(await page.locator("[data-voucher-usage]").textContent(), `Pas encore utilisé · valable jusqu’au ${shown(startBy, "fr-FR")}`);
     await page.getByRole("link", { name: "L’utiliser sur cet appareil" }).waitFor();
     assert.deepEqual(errors, []);
     await context.close();

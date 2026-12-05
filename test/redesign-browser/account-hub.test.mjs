@@ -66,6 +66,11 @@ test("the phone Account is drawn with its switches, language control and router 
   await page.getByRole("switch", { name: "Suivi des commandes" }).waitFor();
   assert.equal(await page.locator(".portal-account__panel--home a[href='/home-router.html']").innerText().then((s) => s.replace(/\s+/g, " ").trim()), "Routeur Home WISP Enregistré");
   assert.deepEqual(await lowContrastText(page), []);
+  const logout = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/account/logout" && r.request().method() === "POST");
+  await page.locator("[data-account-signout].nd-narrow-only").click();
+  assert.equal((await logout).status(), 200);
+  await page.waitForURL(/\/hotspot/);
+  assert.equal((await f.call("/api/account/dashboard")).status, 401, "phone Sign out invalidates the account session");
   assert.deepEqual(errors, []);
 });
 
@@ -107,5 +112,10 @@ test("the desktop Account is drawn with Home and help and the Language row", { t
   assert.equal(await english.evaluate((el) => el === document.activeElement), true, "focus moves to the link that switches back");
   await english.click();
   await page.waitForFunction(() => document.documentElement.lang === "en");
+  const logout = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/account/logout" && r.request().method() === "POST");
+  await page.locator(".portal-account__signout--button").click();
+  assert.equal((await logout).status(), 200);
+  await page.waitForURL(/\/hotspot/);
+  assert.equal((await f.call("/api/account/dashboard")).status, 401, "desktop Sign out invalidates the account session");
   assert.deepEqual(errors, []);
 });
