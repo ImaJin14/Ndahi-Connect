@@ -441,3 +441,19 @@ Owner, 3 Dec: bundles weren't shown as "activated, used up and expired" as expec
 - Admin's customer page says **Active bundle** only while one runs: **Waiting bundle** (with the last that ended) for one still to start, **Last bundle · Ended** for one that ended (canvas: AdminCustomerDetail, `bundle` waiting and ended).
 - Starting stays a deliberate step (owner's choice, 3 Dec): a waiting bundle starts when the customer connects a device in the app or enters its code, never because a saved device was seen on the Wi-Fi.
 - An ended Personal Unlimited voucher still shows the devices that used it ("1 of 1", #344).
+
+## Two ways online give Wi-Fi only (owner, 5 Dec)
+
+Owner, 5 Dec, asked how someone joining another person's bundle should reach Home without the owner's account: "Keep Wi-Fi-only access".
+
+- The phone app map's rule 1 (`MobileFlow`) said every way online ends signed in, on Home. It now names the two exceptions the detailed board (`ConnectFlow`) already draws:
+  - a plain voucher code (B1, "online from this screen");
+  - a device joining someone else's bundle (C).
+- Both get Wi-Fi only, with no account session, so the device never sees the owner's payments, PIN or devices.
+- A gift for the customer's own number (B2) is still saved to their account, and every other path ends signed in on Home.
+
+## Back on Help and Package rules (5 Dec)
+
+- Back now goes where the canvas draws it. Help's Back goes to Account (`PhoneHelp`), and Package rules' Back goes to Help, labelled "Back to help" (`PhoneBillingTerms`). Both went to the dashboard before.
+- Package rules is also opened from Internet, Buy a bundle and Home's renewal. From those screens the phone's own back gesture returns to the screen that opened it.
+- Making the on-page Back do the same would differ from the canvas, so it waits for the owner.

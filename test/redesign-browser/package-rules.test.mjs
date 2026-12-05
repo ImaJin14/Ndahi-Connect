@@ -45,6 +45,6 @@ test("Package rules reads as drawn: Unlimited copy, the bar's line, the PIN note
   assert.equal(await page.locator("h1").textContent(), "Paiements et règles des forfaits");
   assert.equal(await page.locator(".portal-rules__pin").textContent(), "NDAHI ne vous demandera jamais votre code PIN Mobile Money.");
   assert.equal(await page.locator('[data-i18n="rulesBuyingStart"]').textContent(), "Les forfaits Illimité commencent à votre première connexion ; les autres commencent dès que votre paiement est confirmé.");
-  assert.equal(await page.locator(".portal-static__back").getAttribute("aria-label"), "Retour au tableau de bord");
+  assert.equal(await page.locator(".portal-static__back").getAttribute("aria-label"), "Retour à l’aide");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
