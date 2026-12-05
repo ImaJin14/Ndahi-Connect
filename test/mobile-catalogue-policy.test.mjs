@@ -164,3 +164,24 @@ test("a retired kit or promotion bonus is not offered, while an existing order k
   assert.equal(sold.bundle.id, id);
   assert.equal(sold.bundle.deprecated, undefined, "an already placed order retains its original terms");
 });
+
+test("deleting a bundle named only by a promotion's free Unlimited bonus archives it instead", async (t) => {
+  const { store, call } = await fixture(t, true);
+  const named = "unlimited-30d-1", unused = "unlimited-30d-2";
+  await store.transaction((s) => {
+    s.storeSettings = { ...(s.storeSettings || {}), promotions: [{ id: "promo", name: "Free month", bonus: { bundleId: named, validityHours: 720, startsAt: "customer_start" } }] };
+  });
+  const before = await store.snapshot();
+  for (const id of [named, unused]) {
+    assert.equal(before.payments.some((p) => p.planId === id) || before.vouchers.some((v) => v.planId === id), false, `${id} has no sales`);
+  }
+  const kept = await call("/api/admin/catalogue/delete", { id: named }, "owner");
+  assert.equal(kept.status, 200, JSON.stringify(kept.body));
+  assert.equal(kept.body.archived, true);
+  const removed = await call("/api/admin/catalogue/delete", { id: unused }, "owner");
+  assert.equal(removed.status, 200, JSON.stringify(removed.body));
+  assert.equal(removed.body.deleted, true);
+  const after = await store.snapshot();
+  assert.equal(after.bundles.find((b) => b.id === named)?.status, "archived", "the promotion still finds its bundle");
+  assert.equal(after.bundles.some((b) => b.id === unused), false);
+});
