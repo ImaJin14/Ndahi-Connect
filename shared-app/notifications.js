@@ -120,14 +120,14 @@ export function mountNotifications({ apiUrl, path, csrf, admin = false, drawn = 
   function close() {
     generation++; dateEditing = false; panel.hidden = true; backdrop.hidden = true; delete panel.dataset.sensitiveOutput;
     document.body.classList.remove("notifications-open");
-    bell.setAttribute("aria-expanded", "false"); (returnFocus?.isConnected ? returnFocus : bell).focus();
+    bell.setAttribute("aria-expanded", "false"); (returnFocus?.isConnected ? returnFocus : bell).focus(); schedule();
   }
   bell.onclick = () => {
     if (!panel.hidden) { close(); return; }
     returnFocus = bell;
     panel.hidden = false; backdrop.hidden = false; panel.dataset.sensitiveOutput = "true";
     document.body.classList.add("notifications-open");
-    bell.setAttribute("aria-expanded", "true"); render(); panel.querySelector("[data-close-notifications]").focus(); void refresh();
+    bell.setAttribute("aria-expanded", "true"); render(); panel.querySelector("[data-close-notifications]").focus(); void refresh(); schedule();
   };
   backdrop.onclick = close; panel.querySelector("[data-close-notifications]").onclick = close;
   panel.onkeydown = (event) => {
@@ -191,9 +191,12 @@ export function mountNotifications({ apiUrl, path, csrf, admin = false, drawn = 
     } catch (error) { output.textContent = error.message || "The notification action failed."; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
-  const startPolling = () => { clearInterval(timer); timer = setInterval(() => { if (!editing) void refresh(); }, 10000); void refresh(); };
+  // An open list is checked every 10 seconds; closed, only the bell's count
+  // shows, so every 30 seconds is enough and spares each open phone's data.
+  function schedule() { clearTimeout(timer); timer = setTimeout(() => { if (!editing) void refresh(); schedule(); }, panel.hidden ? 30000 : 10000); }
+  const startPolling = () => { schedule(); void refresh(); };
   window.addEventListener("pageshow", startPolling);
-  window.addEventListener("pagehide", () => clearInterval(timer));
+  window.addEventListener("pagehide", () => clearTimeout(timer));
   mounted = { refresh, close, open(filters = {}) {
     const opener = document.activeElement;
     // The drawn list has no filters, so it always lists everything (#362).

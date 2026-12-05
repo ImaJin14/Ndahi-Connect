@@ -328,9 +328,11 @@ function pendingPaymentContent(payment) {
 
 async function load() {
   const securityView = securityViewState();
-  const [result, security] = await Promise.all([
-    call("/api/account/dashboard"), call("/api/account/security"),
-  ]);
+  // One account read per load: the email reminder (account-setup.js) waits
+  // for this same response rather than asking the server again.
+  const dashboardRequest = call("/api/account/dashboard");
+  window.ndahiDashboard = dashboardRequest.catch(() => null);
+  const [result, security] = await Promise.all([dashboardRequest, call("/api/account/security")]);
   const active = result.activeBundle,
     current = result.currentPlan,
     dailyPlan = result.availablePlans.find((plan) => plan.id === "daily"),

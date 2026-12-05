@@ -21,8 +21,8 @@ if (digits) {
 }
 
 // "Bring your order code to [PICKUP LOCATION]": the shop's pickup place, when set.
-fetch(api + "/api/store/catalogue", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((data) => {
-  const pickup = data && data.settings && data.settings.pickup;
+fetch(api + "/api/store/pickup", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((data) => {
+  const pickup = data && data.pickup;
   const place = String((pickup && typeof pickup === "object" ? pickup[lang] || pickup.en : pickup) || "").trim().replace(/[\s.]+$/, "");
   if (place) document.getElementById("orderAnswer").textContent = L("helpAOrder", { place });
 }).catch(() => { /* The answer without the place still holds. */ });

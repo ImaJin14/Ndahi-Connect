@@ -202,10 +202,12 @@ async function openSetup(event) {
 async function init() {
   if (!document.querySelector("#dashboard")) return;
   try {
-    dashboard = await call("/api/account/dashboard");
+    // The portal's own account read (app.js) when it has started one.
+    dashboard = await (window.ndahiDashboard || call("/api/account/dashboard"));
   } catch {
     return;
   }
+  if (!dashboard) return;
   if (dashboard.customer.emailLinked) {
     storage.remove(marker);
     return;
