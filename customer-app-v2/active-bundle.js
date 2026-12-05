@@ -175,11 +175,11 @@ export function bundleLength(hours) {
 // slots, and that its time runs only from then. Connect this device and
 // Bundle details sit under it (app.js).
 function waitingContent(v) {
-  const length = bundleLength(Number(v.validityHours ?? v.plan?.validityHours)), slots = Number(v.deviceSlots) || Number(v.devices?.limit) || 1;
+  const review = v.startAvailable === false, length = review ? L('homeValueUnavailable') : bundleLength(Number(v.validityHours ?? v.plan?.validityHours)), slots = Number(v.deviceSlots) || Number(v.devices?.limit) || 1;
   return `<div class="home-unl home-unl--waiting"><div class="home-card__top home-unl__top"><div class="home-unl__name"><p class="home-unl__kicker">${h([v.plan?.name || '', length].filter(Boolean).join(' · '))}</p></div><p class="home-unl__pill home-unl__pill--off" data-bundle-status role="status">${h(L('homeWaitNotStarted'))}</p></div>
-    <div class="home-unl__row"><p class="home-unl__figure">${h(length)} <span class="home-unl__unit">${h(L('homeWaitReady'))}</span></p></div>
-    <div class="home-unl__legend"><span>${h(L('homeWaitStarts'))}</span><span>${h(L(slots === 1 ? 'homeWaitOneSlot' : 'homeWaitSlots', { count: slots }))}</span></div>
-    <p class="home-unl__wait">${h(L('homeWaitNote'))}</p></div>`;
+    <div class="home-unl__row"><p class="home-unl__figure">${h(length)} ${review ? '' : `<span class="home-unl__unit">${h(L('homeWaitReady'))}</span>`}</p></div>
+    <div class="home-unl__legend">${review ? '' : `<span>${h(L('homeWaitStarts'))}</span>`}<span>${h(L(slots === 1 ? 'homeWaitOneSlot' : 'homeWaitSlots', { count: slots }))}</span></div>
+    <p class="home-unl__wait">${h(L(review ? 'homeWaitReview' : 'homeWaitNote'))}</p></div>`;
 }
 // A running Unlimited bundle (#352, canvas PhoneHome; PhoneHomeFR #353):
 // "Personal Unlimited · 7 days", Connected or Active, "2 days 14 h left ·
@@ -268,5 +268,5 @@ export function bundlePurchaseContent(snapshot) {
     return `<a class="nd-btn nd-btn--sm nd-btn--secondary" href="/dashboard#bundles">${h(L('homeAllPlans'))}</a><a class="nd-btn nd-btn--sm nd-btn--secondary" href="/dashboard#vouchers">${h(L('homeViewVoucher'))}</a>`;
   }
   const plan = snapshot.bundle && snapshot.bundle.plan;
-  return `${plan && !plan.discontinued ? `<button type="button" class="nd-btn" data-quick-renew="${h(plan.id)}">${h(L('homeQuickRenew', { plan: plan.name }))}</button>` : ''}<a class="nd-btn nd-btn--secondary" href="/dashboard#bundles">${h(L('homeChooseBundle'))}</a><a class="nd-btn nd-btn--secondary" href="/dashboard#vouchers">${h(L('homeViewVoucher'))}</a>`;
+  return `${plan && !plan.discontinued && plan.onSale !== false ? `<button type="button" class="nd-btn" data-quick-renew="${h(plan.id)}">${h(L('homeQuickRenew', { plan: plan.name }))}</button>` : ''}<a class="nd-btn nd-btn--secondary" href="/dashboard#bundles">${h(L('homeChooseBundle'))}</a><a class="nd-btn nd-btn--secondary" href="/dashboard#vouchers">${h(L('homeViewVoucher'))}</a>`;
 }

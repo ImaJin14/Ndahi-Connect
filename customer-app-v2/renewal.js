@@ -49,7 +49,7 @@ function slotCounts(plans) {
 
 function buyAgain(snapshot, payments, plans) {
   const plan = snapshot.bundle.plan;
-  if (snapshot.purchase.allowed !== true || !plan || plan.discontinued || !Number.isFinite(plan.price)) return bundlePurchaseContent(snapshot);
+  if (snapshot.purchase.allowed !== true || !plan || plan.discontinued || plan.onSale === false || !Number.isFinite(plan.price)) return bundlePurchaseContent(snapshot);
   const paid = lastPayment(payments), price = amount(plan, plans, paid?.network);
   const sub = paid ? L('homeRenewBuySub', { amount: price, method: L(METHODS[paid.network]), number: maskedPayer(paid.payerPhone) }) : price;
   return `<button type="button" class="home-renew__buy" data-quick-renew="${h(plan.id)}"${paid ? ` data-renew-payer="${h(paid.id)}"` : ''}>${h(L('homeRenewBuySame'))}<span>${h(sub)}</span></button>

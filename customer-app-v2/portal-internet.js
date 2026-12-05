@@ -47,7 +47,7 @@ export function internetBundle({ result, active, current, canPurchase }) {
   const gone = Number.isFinite(started) && ends > started ? Math.min(100, Math.max(0, (Date.now() - started) / (ends - started) * 100)) : 0;
   const note = active ? `${h(L(unlimited ? "portalBuyNextLaterUnlimited" : "portalBuyNextLater"))} ` : result.subscriptionPurchaseAccess?.message ? `${h(result.subscriptionPurchaseAccess.message)} ` : "";
   const actions = canPurchase && plan && active?.accessMode !== "home"
-    ? `<div class="plan-actions portal-internet__actions">${plan.discontinued ? `<p class="error">${h(L("portalPlanDiscontinued"))}</p>` : `<a class="nd-btn nd-btn--secondary" href="/onboarding.html?action=renew&amp;plan=${h(plan.id)}">${h(L("portalRenewPlan"))}</a>`}<a class="nd-btn nd-btn--secondary" href="/onboarding.html?action=switch">${h(L("portalSwitchPlan"))}</a></div>`
+    ? `<div class="plan-actions portal-internet__actions">${plan.discontinued || plan.onSale === false ? `<p class="error">${h(L("portalPlanDiscontinued"))}</p>` : `<a class="nd-btn nd-btn--secondary" href="/onboarding.html?action=renew&amp;plan=${h(plan.id)}">${h(L("portalRenewPlan"))}</a>`}<a class="nd-btn nd-btn--secondary" href="/onboarding.html?action=switch">${h(L("portalSwitchPlan"))}</a></div>`
     : active?.accessMode === "home" ? `<p><a class="admin-link" href="/home-router.html">${h(L("portalHomeRouterRenewal"))}</a></p>` : "";
   return `<section class="portal-internet__bundle full${actions ? " portal-internet__bundle--actions" : ""}" data-portal-view="bundles" data-internet-group="bundles" id="managePlan" aria-labelledby="internetBundleTitle">
   <div class="nd-card nd-card--forest nd-on-forest portal-bundle${unlimited ? " portal-bundle--time" : ""}">
@@ -70,15 +70,15 @@ export function internetBundle({ result, active, current, canPurchase }) {
 // Connect this device in place of See bundles and prices (nothing can be
 // bought meanwhile), Buy for someone else and earlier bundles.
 function waitingBundle(result) {
-  const v = result.bundleStatus.bundle, slots = Number(v.deviceSlots) || Number(v.devices?.limit) || 1;
+  const v = result.bundleStatus.bundle, slots = Number(v.deviceSlots) || Number(v.devices?.limit) || 1, review = v.startAvailable === false;
   return `<section class="portal-internet__bundle full" data-portal-view="bundles" data-internet-group="bundles" id="managePlan" aria-labelledby="internetBundleTitle">
   <div class="nd-card nd-card--forest nd-on-forest portal-bundle portal-bundle--time portal-bundle--waiting">
     <div class="portal-bundle__head"><div class="portal-bundle__name"><p class="nd-eyebrow" id="internetBundleTitle">${h(L("portalWaitEyebrow", { plan: v.plan?.name || "" }))}</p></div></div>
-    <p class="portal-bundle__amount portal-bundle__amount--time">${h(bundleLength(Number(v.validityHours ?? v.plan?.validityHours)))} <span class="portal-bundle__unit">${h(L("homeWaitReady"))}</span></p>
-    <p class="portal-bundle__starts">${h(L("portalWaitStarts", { slots: L(slots === 1 ? "homeWaitOneSlot" : "homeWaitSlots", { count: slots }) }))}</p>
+    <p class="portal-bundle__amount portal-bundle__amount--time">${h(review ? L("homeValueUnavailable") : bundleLength(Number(v.validityHours ?? v.plan?.validityHours)))} ${review ? "" : `<span class="portal-bundle__unit">${h(L("homeWaitReady"))}</span>`}</p>
+    ${review ? "" : `<p class="portal-bundle__starts">${h(L("portalWaitStarts", { slots: L(slots === 1 ? "homeWaitOneSlot" : "homeWaitSlots", { count: slots }) }))}</p>`}
   </div>
-  <p class="portal-internet__note" role="status">${h(L("portalWaitNote"))} <a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>
-  <button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(L("connectDevice"))}</button>
+  <p class="portal-internet__note" role="status">${h(L(review ? "homeWaitReview" : "portalWaitNote"))} ${review ? "" : `<a href="/billing-terms.html">${h(L("portalWhy"))}</a>`}</p>
+  ${review ? `<a class="nd-btn nd-btn--block" href="/help.html">${h(L("portalHelpSupport"))}</a>` : `<button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(L("connectDevice"))}</button>`}
   <p class="nd-meta portal-internet__wait-message" data-waiting-message role="status" hidden></p>
   <a class="portal-internet__gift" href="/gift.html">${h(L("giftLink"))}<span aria-hidden="true">›</span></a>
   ${earlierBundles(result.vouchers || [], null)}

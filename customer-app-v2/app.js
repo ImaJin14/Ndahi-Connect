@@ -8,7 +8,7 @@ import { runButton } from "/shared/pending.js";
 import { hotspotPath, withWifiHint } from "./hotspot-path.js";
 import { deviceIcon, wifiDeviceList } from "./wifi-devices.js";
 import { devicesAdd, devicesHead, devicesTip, mountDevicesAdd, updateDevicesCount } from "./portal-devices.js";
-import { mountShop, showHomePromo } from "./portal-shop.js";
+import { mountShop, showHomePromo, loadShopCatalogue } from "./portal-shop.js";
 import { freeMonthCard, bindFreeMonth } from "./promo.js";
 import { mountDeviceControls } from "./device-controls.js";
 import { mountInstallCard } from "./install.js";
@@ -307,14 +307,11 @@ window.addEventListener("hashchange", () => {
   else clearTimeout(devicePoll);
 });
 
-// Home shop suggestion from the public catalogue. Hidden when the store is
-// closed, empty or unreachable; the request is made once per page.
-let shopRequest;
+// Home shop suggestion shares the Shop's current public catalogue request.
 function loadHomeShop() {
   const section = $("#homeShop"), list = $("#homeShopItems");
   if (!section || !list) return;
-  shopRequest = shopRequest || fetch(api + "/api/store/catalogue", { cache: "no-store" }).then((response) => (response.ok ? response.json() : null)).catch(() => null);
-  shopRequest.then((catalogue) => {
+  loadShopCatalogue().then((catalogue) => {
     if (!catalogue || (catalogue.settings && catalogue.settings.open === false) || !section.isConnected) return;
     const markup = homeShopItems(catalogue);
     if (!markup) return;
@@ -374,7 +371,8 @@ async function load() {
   // Not started yet (owner, 3 Dec; canvas PhoneHome, state waiting): Connect
   // this device starts it on NDAHI Wi-Fi; Bundle details opens Internet.
   const waiting = !active && result.bundleStatus?.bundle?.waiting === true;
-  const bundleLinks = waiting ? `<div class="home-bundle__actions home-bundle__actions--waiting"><button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(t("connectDevice", lang))}</button><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a></div><p class="nd-meta home-bundle__wait-message" data-waiting-message role="status" hidden></p>` : active ? `<div class="home-bundle__actions"><a class="nd-btn nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#devices"><span class="nd-narrow-only">${h(t("homeDevices", lang))}</span><span class="nd-wide-only">${h(t("homeManageDevices", lang))}</span></a></div>` : "";
+  const waitingAction = result.bundleStatus?.bundle?.startAvailable === false ? `<a class="nd-btn nd-btn--block" href="/help.html">${h(t("portalHelpSupport", lang))}</a>` : `<button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(t("connectDevice", lang))}</button>`;
+  const bundleLinks = waiting ? `<div class="home-bundle__actions home-bundle__actions--waiting">${waitingAction}<a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a></div><p class="nd-meta home-bundle__wait-message" data-waiting-message role="status" hidden></p>` : active ? `<div class="home-bundle__actions"><a class="nd-btn nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#devices"><span class="nd-narrow-only">${h(t("homeDevices", lang))}</span><span class="nd-wide-only">${h(t("homeManageDevices", lang))}</span></a></div>` : "";
   $("#dashboard").innerHTML = `<div class="dashboard-grid"><div class="home-view full" data-portal-view="home">
     ${outageBanner(result.outage)}
     <div class="full home-promo" id="homeFreeMonth" hidden></div>
@@ -436,7 +434,6 @@ async function load() {
     drawn: { labels: notificationLabels, settingsHref: "/dashboard#account", homeHref: "/dashboard#home", lang: nl } });
   // Security history lives in Notifications (Security, All); Signed-in devices has no button for it (canvas: PhoneSessions, #413).
   if (active) mountInstallCard($("#installApp"));
-  loadHomeShop();
   showRenewal(result.bundleStatus, { payments: result.payments, plans: result.availablePlans, call });
   mountDataBalance({ call, initial: result.bundleStatus, onSnapshot: snapshot => {
     // A waiting bundle that has started (on another device too) redraws Home with it running.
@@ -446,7 +443,9 @@ async function load() {
     const markup = bundlePurchaseContent(snapshot);
     if (actions && actions.innerHTML !== markup) actions.innerHTML = markup;
     const eligible = Boolean(snapshot && snapshot.purchase.allowed === true && !snapshot.activeId);
-    $("#managePlan").querySelectorAll('a[href^="/onboarding"]').forEach(link => { link.hidden = !eligible; });
+    // Browsing current bundles is always available on Internet. Only direct
+    // renew/switch actions depend on fresh evidence that a purchase can start.
+    $("#managePlan").querySelectorAll('.portal-internet__actions a[href^="/onboarding"]').forEach(link => { link.hidden = !eligible; });
     if (latestDashboard) {
       latestDashboard.subscriptionPurchaseAccess = snapshot ? snapshot.purchase : { allowed: false };
       if (snapshot) latestDashboard.activeBundle = snapshot.activeId ? snapshot.bundle : null;
@@ -460,6 +459,7 @@ async function load() {
   mountAccountHub(call);
   mountDevicesAdd(call);
   mountShop({ call, api });
+  loadHomeShop();
   // A promotion's free month waiting to be started (#423), then the store
   // promotion and its countdown on Home (#302).
   const freeMonth = document.getElementById("homeFreeMonth");

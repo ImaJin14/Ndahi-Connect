@@ -170,9 +170,10 @@ async function load() {
   if (adminRole === "reseller") { resellerHome ||= mountResellerHome({ call, logout: signOut }); resellerHome.setView(activeAdminTab); }
   csrfToken = x.csrfToken;
   mountNotifications({ apiUrl: api, path: "/api/admin/notifications", csrf: () => csrfToken, admin: true });
-  const canManagePayments = ["owner", "operator"].includes(x.profile?.role),
+  const issuableBundles = x.issuableBundles || [],
+    canManagePayments = ["owner", "operator"].includes(x.profile?.role),
     bundleOptions = rows(
-      x.bundles,
+      issuableBundles,
       (b) => `<option value="${h(b.id)}">${h(b.name)} · ${h(voucherPlanDetail(b))}</option>`,
     );
   bundleIndex = new Map(x.bundles.map((bundle) => [bundle.id, bundle]));
@@ -371,7 +372,7 @@ ${x.sales || x.cashReport ? `<section class="tab-panel admin-cash" id="panel-cas
     });
   };
   customerVoucher = mountCustomerVoucher($("#customerVoucher"), {
-    call, plans: x.bundles.filter(p => !p.resale && p.discontinued !== true), role: adminRole,
+    call, plans: issuableBundles.filter((p) => !p.resale), role: adminRole,
     // Switching to "For one customer" clears a batch result too.
     onMode: mode => { if (mode === "customer" && lastBatch) { clearPrintContainers(); lastBatch = null; } },
     onReady: result => {
@@ -381,7 +382,7 @@ ${x.sales || x.cashReport ? `<section class="tab-panel admin-cash" id="panel-cas
     },
   });
   void mountNetworkSetup($("#networkSetup"), call);
-  mountRecordViews(canManagePayments, new Map((x.resellerLedger?.resellers || []).map((r) => [r.resellerId, r.displayName || r.username])));
+  mountRecordViews(canManagePayments, new Map((x.resellerLedger?.resellers || []).map((r) => [r.resellerId, r.displayName || r.username])), issuableBundles);
   $("#syncUsage").onclick = async () => {
     await runAction($("#syncUsage"), "Syncing…", async () => {
       const result = await call("/api/admin/integrations/sync-usage", {
@@ -444,12 +445,12 @@ ${x.sales || x.cashReport ? `<section class="tab-panel admin-cash" id="panel-cas
   };
 
 }
-function mountRecordViews(canManagePayments, resellerNames = new Map()) {
+function mountRecordViews(canManagePayments, resellerNames = new Map(), issuableBundles = []) {
   liveDevices = mountLiveDevices($("#liveDevices"), { call, canManage: canManagePayments, refresh: refreshWifiSummary });
   voucherRecords = mountVoucherRecords($("#voucherRecords"), { call, canManagePayments, resellerName: (id) => resellerNames.get(id) || "" });
   if (!canManagePayments) return;
   const date = (value) => (value ? h(new Date(value).toLocaleString()) : "");
-  void mountCustomerRecords($("#customerRecords"), { call, searchHost: $("#customerSearchHost"), filtersHost: $("#customerFilters"), noteHost: $("#customerNote"), api, bundles: [...bundleIndex.values()] });
+  void mountCustomerRecords($("#customerRecords"), { call, searchHost: $("#customerSearchHost"), filtersHost: $("#customerFilters"), noteHost: $("#customerNote"), api, bundles: issuableBundles.filter((p) => !p.resale) });
   void mountRecords($("#sessionRecords"), {
     call,
     collection: "sessions",
