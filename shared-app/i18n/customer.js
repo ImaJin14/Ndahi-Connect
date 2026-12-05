@@ -211,7 +211,7 @@ export const en = {
   rulesReceipts: "Receipts and help",
   rulesReceiptsActivity: "Every confirmed payment has a receipt in Activity.",
   rulesPin: "NDAHI will never ask for your Mobile Money PIN.",
-  rulesBack: "Back to dashboard",
+  rulesBack: "Back to help",
   // Help (#361, canvas PhoneHelp).
   helpBar: "Help",
   helpBack: "Back",
@@ -1792,7 +1792,7 @@ export const fr = {
   rulesReceipts: "Reçus et aide",
   rulesReceiptsActivity: "Chaque paiement confirmé a un reçu dans Activité.",
   rulesPin: "NDAHI ne vous demandera jamais votre code PIN Mobile Money.",
-  rulesBack: "Retour au tableau de bord",
+  rulesBack: "Retour à l’aide",
   // Help (#361, canvas PhoneHelp).
   helpBar: "Aide",
   helpBack: "Retour",
