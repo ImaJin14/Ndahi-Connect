@@ -39,7 +39,7 @@ test("Help reads as drawn: five questions, the three-row check, Call and WhatsAp
   answers = {
     "/api/account/connectivity": { version: 1, account: { state: "authenticated" }, network: { state: "confirmed" }, subscription: { state: "active" }, device: { privateAddress: true } },
     "/api/account/bundle-status": { version: 1, bundle: { status: "active", accessType: "personal_unlimited", expiresAt: ends } },
-    "/api/store/catalogue": { settings: { pickup: "NDAHI Akwa, rue Joss." } },
+    "/api/store/pickup": { pickup: "NDAHI Akwa, rue Joss." },
   };
   let { page, errors } = await open();
   assert.equal(await page.locator("h1").textContent(), "Answers for your connection.");

@@ -44,7 +44,7 @@ function note(place) {
   $("#forgotNote").innerHTML = `<strong>${h(L("forgotNoEmail"))}</strong> ${h(L("forgotNoEmailVisit", { place: place || L("forgotOffice") })).replace("{support}", `<a href="/help#support">${h(L("forgotContactSupport"))}</a>`)}`;
 }
 note("");
-requestJson(api + "/api/store/catalogue", { credentials: "omit" }).then(({ response, body }) => { if (response.ok && body?.settings?.pickup) note(body.settings.pickup); }).catch(() => {});
+requestJson(api + "/api/store/pickup", { credentials: "omit" }).then(({ response, body }) => { if (response.ok && body?.pickup) note(body.pickup); }).catch(() => {});
 
 // The number typed on Sign in comes along when "Forgot PIN?" is chosen there.
 try {
