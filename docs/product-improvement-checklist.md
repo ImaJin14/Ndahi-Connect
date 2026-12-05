@@ -2820,12 +2820,72 @@ Statuses as of 08:15 UTC on 2 December. "Deployed" means production's `/api/heal
 
 ## Phone app map and bundle availability (4–5 December 2026)
 
-- [-] **Phone flow and catalogue consistency:** the latest available app already contains the supplied five-tab and getting-online screens. This local change keeps bundle browsing visible when a customer switches from Home to Internet; the Home shop suggestions, promotion and Shop share one catalogue request and retry after a failure.
-  - **Implemented locally:** discontinued, deprecated and archived bundles are excluded from customer offers, new voucher issuance, bulk gifts, kits and promotion bonuses. Historical bundle terms, existing vouchers and receipts remain available; an in-flight payment can still be recovered after its bundle is archived. Staff may still give a non-retired Unlimited bundle before customer sales are switched over, and can issue unpublished bundles directly. Unlimited bulk gifts retain their access, device-slot and first-connection terms. Home and Internet no longer offer a retired bundle for renewal.
-  - **Gift and kit flow:** Personal Unlimited gifts and collected kits wait for their first connection. Older saved gifts and kits use their original payment or kit snapshot; if those terms cannot be verified, Home and Internet direct the customer to support without guessing or starting another payment. Start deadlines and an existing running bundle are respected, and a Home WISP code starts the selected saved bundle.
-  - **Account sign-out:** the visible desktop button now invokes the same logout action as the phone button. Both variants were tested in a browser through the logout API and verified to invalidate the session; this fix is local and not deployed.
-  - **Button audit:** 71 local browser scenarios passed across the mapped mobile journeys; the phone and desktop sign-out checks also passed after the fix. These scenarios exercise key controls and their API responses, but do not cover every control in every possible state or replace physical phone testing.
-  - **Tested locally:** 1,884 API tests pass with targeted/full-state comparison, with 95 optional tests skipped; the API surface and syntax checks pass. Browser checks cover the map's entry paths, five tabs, purchase, guest shop/checkout/order, devices, gifts, account/security, receipts, vouchers, French, outages and notifications. A saved-voucher test's expired fixed date was made relative and its rerun passes. The scripted two-browser pairing and voucher-code paths pass; the new browser check also verifies one catalogue request and a retry after a failed request.
-  - **Not deployed or physically verified:** the changes are in an isolated local checkout. No real router, Mobile Money payment or phone was tested for this work. Voucher-only connection is controlled by `VOUCHER_CODE_CONNECT`, which is off by default. The public production pairing configuration reported `voucherConnect: true` on 5 December; the status of the on-site checks in `docs/operations/voucher-code-connect.md` has not been established.
-  - **Live catalogue observation, 5 December:** the public plans API returned 20 offers, each reported as published. It does not expose the full admin archive, so this observation does not prove which historical rows exist or their internal flags.
-  - **Owner decision, 5 December:** a device joining someone else's bundle keeps Wi-Fi-only access, with no account session or access to the owner's account. This is the agreed exception to the map's rule that every path ends signed in on Home.
+Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude finished it, at the owner's request. The owner decided three things on 5 Dec:
+- a plain voucher code and a device joining someone else's bundle give Wi-Fi only, with no account;
+- archiving a bundle that a live promotion gives away sends new orders for that promotion to staff review;
+- Claude takes over Codex's files.
+
+- [-] **MOBILE-721 — Retired bundles are kept off every sale path** (PR [#721](https://github.com/ImaJin14/Ndahi-Connect/pull/721), `79ff6355`).
+  - Discontinued, deprecated and archived bundles are left out of:
+    - customer offers;
+    - new vouchers;
+    - bulk gifts;
+    - kits;
+    - promotion bonuses;
+    - renewal on Home and Internet.
+  - These stay available:
+    - the terms of bundles already sold;
+    - existing vouchers and receipts;
+    - recovery of a payment that was in flight when its bundle was archived.
+  - Staff can still give a non-retired Unlimited bundle, and issue unpublished bundles directly.
+  - Personal Unlimited gifts and collected kits wait for their first connection.
+    - An older gift or kit whose terms can't be verified sends the customer to support. It doesn't guess the terms or take another payment.
+    - Start deadlines and a bundle that is already running are respected.
+    - A Home WISP code starts the saved bundle it names.
+  - The Home shop suggestion, the promotion and Shop share one catalogue request, and retry after a failure.
+  - The desktop Sign out button now signs out, like the phone's.
+  - A bundle named only by a promotion's free Unlimited bonus (`bonus.bundleId`) is archived instead of deleted. Before this, deleting it removed the bundle the promotion gives away.
+  - **Two design differences** are listed in [#720](https://github.com/ImaJin14/Ndahi-Connect/issues/720), and the owner went ahead with them:
+    - the support-review state for a gift or kit whose terms can't be verified;
+    - the fallback when a customer's last bundle ended and is now retired.
+  - **Implemented, tested, merged and deployed.** Production served `79ff6355` from 05:24 UTC on 5 Dec. Checked on production, signed out:
+    - the public plan list has 20 bundles, none of them retired;
+    - the portal serves the new scripts;
+    - the start page, the voucher code page, and a signed-out Dashboard work.
+- [-] **MOBILE-722 — Fewer and lighter requests from the phone** (PR [#722](https://github.com/ImaJin14/Ndahi-Connect/pull/722), `2a36e1ce`).
+  - Home reads the account once per load instead of twice.
+  - Help and Forgot PIN read the pickup place from `GET /api/store/pickup` instead of loading the whole store catalogue.
+  - The notification bell checks every 30 seconds while closed. It used to check every 10 seconds.
+  - Measured on a local preview, uncompressed:
+    - Home page load: 60 KB → 41 KB.
+    - Help and Forgot PIN: 10 KB → under 0.1 KB.
+    - Home left open for two minutes: 32 requests → 23.
+  - Not done:
+    - The Wi-Fi page (`hotspot.*`) still loads the catalogue, because the other PC has a pending fix in those files.
+    - The plan list was not trimmed, because production compresses it to under 1 KB.
+  - **Implemented, tested, merged and deployed.** Production served `2a36e1ce` from 05:37 UTC on 5 Dec. On production, `/api/store/pickup` returns the pickup place with `no-store`. Help and Forgot PIN make only that request and show "Bandja Street - Frank Hotel route".
+- [-] **MOBILE-723 — Back on Help and Package rules goes where the boards draw it** (PR [#723](https://github.com/ImaJin14/Ndahi-Connect/pull/723), `2b5280de`).
+  - Help's Back goes to Account.
+  - Package rules' Back goes to Help, and is labelled "Back to help".
+  - The map's rule 1 now names the two ways online that give Wi-Fi only.
+  - `docs/redesign/decisions.md` records both changes.
+  - **Implemented, tested, merged and deployed.** Production served `2b5280de` from 05:49 UTC on 5 Dec. On production, signed out, Help's Back points to Account, and Package rules' Back opens Help. Its label reads "Back to help" in English and "Retour à l’aide" in French.
+  - **For the owner to decide:** Package rules also opens from Internet, Buy a bundle and Home's renewal. Should its Back return to whichever screen opened it? That would differ from the board.
+- **Tested:**
+  - Each PR passed locally before merging:
+    - `npm run check`;
+    - the unit suite (about 1,980 tests, 95 optional ones skipped);
+    - all redesign browser tests;
+    - all 14 v2 journey scripts.
+  - Codex's 71 browser scenarios cover the map's entry paths and five tabs, along with:
+    - buying, the guest shop and checkout;
+    - devices, gifts and account security;
+    - receipts, vouchers, French, outages and notifications.
+  - Claude's own crawl of the local preview pressed 241 controls on 38 phone screens. It found no broken button. The controls that did nothing visible were either by design or a limit of the crawler:
+    - a modal sheet covering the screen behind it;
+    - Home pressed while already on Home;
+    - sign-in checks while signed out;
+    - features the preview leaves off, such as referrals and pairing, which production has on.
+- **Not physically verified:** nothing in this work was tried on a real phone, router or Mobile Money payment.
+  - No router files changed. The captive pages come from `scripts/prepare-hotspot-pages.mjs`, which has not changed since 29 Nov.
+  - Voucher-only connection is controlled by `VOUCHER_CODE_CONNECT`, and production reports it on. The on-site checks in `docs/operations/voucher-code-connect.md` have not been confirmed.
