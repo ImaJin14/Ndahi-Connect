@@ -4,9 +4,12 @@ import { withWifiHint } from "./hotspot-path.js";
 // "Scan the QR instead" opens the camera here and reads the voucher QR, then
 // opens the link it holds on this device. The browser's own BarcodeDetector
 // reads it where there is one (Chrome on Android); elsewhere (Safari, Firefox)
-// jsQR does, from /vendor/jsqr.js. A browser with no camera API (or a page not
-// served over HTTPS) follows the link to /help#scan-qr, which explains
-// scanning with the camera app.
+// jsQR does, from /vendor/jsqr.js. Where there is no camera API (the Wi-Fi
+// sign-in pop-up on iPhone and Android, an old browser, a page not served over
+// HTTPS) the customer stays on the code screen and its message line says to
+// type the code or scan with the camera app (owner, 6 Dec): the link fires a
+// cancelable "qrscanunavailable" event that the page answers. A page that
+// doesn't answer it follows the link to /help#scan-qr.
 const L = (key) => format(key, {}, getPreferredLanguage());
 const SELECTOR = 'a[data-qr-scan], a[href="/help#scan-qr"]';
 // Printed slips always carry the production portal; staging reads them too.
@@ -134,7 +137,8 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   const fallbackHref = link.getAttribute("href") || "/help#scan-qr";
   qrDetector().then((detector) => {
-    if (detector) openScanner(detector, fallbackHref);
-    else location.assign(fallbackHref);
+    if (detector) return openScanner(detector, fallbackHref);
+    const unavailable = new CustomEvent("qrscanunavailable", { bubbles: true, cancelable: true, detail: { message: L("qrScanUnavailable") } });
+    if (link.dispatchEvent(unavailable)) location.assign(fallbackHref);
   });
 });
