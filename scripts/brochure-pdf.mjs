@@ -5,12 +5,19 @@
 // docs/redesign/screens/png), the way the first edition was printed
 // (Chromium's PDF).
 //
-//   node scripts/brochure-pdf.mjs --whatsapp "+237 671 493 902" [--phone "+237 …"] [--out docs/brochure]
+//   node scripts/brochure-pdf.mjs --whatsapp "+237 671 493 902" [--phone "+237 …"] [--api https://api.ndahiconnect.net] [--out docs/brochure]
 //
 // The board keeps its [SUPPORT NUMBER] and [WHATSAPP NUMBER] placeholders;
 // the numbers are filled in at print time, so the board itself never changes.
 // With only a WhatsApp number (owner, 27 Nov), the contact reads "WhatsApp …"
 // and the phone line is left out.
+//
+// Prices always come from the bundles API (owner, 6 Dec): the catalogue on
+// sale, `GET /api/plans` (production by default; --api for another), fills the
+// price table and the Home WISP price in the printed copy. The board's own
+// prices are only sample data. The script stops if a bundle on sale has no
+// place in the guide's table (the board must change first), or if Home WISP
+// isn't on sale.
 import http from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { join, resolve, extname, dirname } from "node:path";
@@ -21,10 +28,40 @@ const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const whatsapp = option("whatsapp") || process.env.BROCHURE_WHATSAPP || "", phone = option("phone") || process.env.BROCHURE_PHONE || "";
 const out = resolve(ROOT, option("out") || "docs/brochure");
+const api = (option("api") || process.env.BROCHURE_API || "https://api.ndahiconnect.net").replace(/\/+$/, "");
 if (!whatsapp && !phone) {
   console.error("Give the support contact: --whatsapp \"+237 …\" and/or --phone \"+237 …\".");
   process.exit(1);
 }
+
+// The catalogue on sale, keyed the way the board's price cells are
+// (data-price): personal-<hours>h-<devices> and home-wisp.
+async function cataloguePrices() {
+  let body;
+  try {
+    const response = await fetch(`${api}/api/plans`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    body = await response.json();
+  } catch (error) {
+    throw new Error(`The bundles API (${api}/api/plans) didn't answer: ${error.message}. Prices come only from the API.`);
+  }
+  const plans = Array.isArray(body?.plans) ? body.plans : [];
+  if (!plans.length) throw new Error(`The bundles API (${api}/api/plans) lists no bundles.`);
+  const prices = {}, problems = [];
+  for (const plan of plans) {
+    const key = plan.accessType === "home_wisp_unlimited" ? "home-wisp"
+      : plan.accessType === "personal_unlimited" ? `personal-${plan.validityHours}h-${plan.deviceSlots}` : null;
+    if (!key) { problems.push(`${plan.name || plan.id} is not an Unlimited bundle`); continue; }
+    if (!Number.isInteger(plan.price) || plan.price <= 0) { problems.push(`${plan.name || plan.id} has no price`); continue; }
+    if (key in prices) { problems.push(`two bundles on sale are ${key}`); continue; }
+    prices[key] = plan.price;
+  }
+  if (!("home-wisp" in prices)) problems.push("Home WISP Unlimited is not on sale");
+  if (problems.length) throw new Error(`The catalogue on sale doesn't fit the guide: ${problems.join("; ")}. Change the Brochure board first.`);
+  return prices;
+}
+const prices = await cataloguePrices();
+console.log(`Prices from ${api}/api/plans (${new Date().toISOString().slice(0, 10)}): ${Object.entries(prices).map(([k, v]) => `${k} ${v}`).join(", ")}`);
 
 const screens = join(ROOT, "docs/redesign/screens"), TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css" };
 const server = http.createServer(async (req, res) => {
@@ -90,6 +127,23 @@ try {
       return !/\[(SUPPORT|WHATSAPP) NUMBER\]/.test(printed.innerHTML);
     }, { whatsapp, phone });
     if (!filled) throw new Error(`The ${lang} board's contact placeholders weren't found or filled.`);
+    // The prices, from the API: every cell of the table (a bundle not on sale
+    // reads "—", as on the board) and Home WISP. Every bundle on sale must land
+    // in a cell.
+    const unplaced = await page.evaluate(({ prices, lang }) => {
+      const group = (n, locale) => n.toLocaleString(locale).replace(/\u202f/g, "\u00a0");
+      const cells = [...document.querySelectorAll("[data-price]")].filter((el) => !el.closest("x-dc"));
+      const placed = new Set();
+      for (const cell of cells) {
+        const key = cell.getAttribute("data-price"), price = prices[key];
+        if (price) placed.add(key);
+        if (key === "home-wisp") { cell.textContent = `${price.toLocaleString("fr-FR").replace(/\s/g, " ")} XAF`; continue; }
+        cell.textContent = price ? group(price, lang === "fr" ? "fr-FR" : "en-US") : "—";
+        cell.classList.toggle("no", !price);
+      }
+      return Object.keys(prices).filter((key) => !placed.has(key));
+    }, { prices, lang });
+    if (unplaced.length) throw new Error(`The guide's price table has no place for: ${unplaced.join(", ")}. Change the Brochure board first.`);
     await page.emulateMedia({ media: "print" });
     await page.pdf({ path: join(out, file), format: "A4", printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 }, preferCSSPageSize: true });
     console.log(`${file}: written`);

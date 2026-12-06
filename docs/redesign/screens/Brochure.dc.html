@@ -68,6 +68,7 @@ td:first-child,th:first-child{text-align:left;font-weight:700;color:#10241c}
         </div>
       </div>
       <div class="warn"><strong>!</strong><span>{{t.official}}</span></div>
+      <div class="warn" style="background: #eef3e9; color: #15210c; margin-top: 10px"><strong>i</strong><span>{{t.power}}</span></div>
     </div>
     <div class="foot"><span>NDAHI Connect · {{t.title}}</span><span>1 / 4</span></div>
   </section>
@@ -84,10 +85,10 @@ td:first-child,th:first-child{text-align:left;font-weight:700;color:#10241c}
             <p class="p" style="font-size: 14px; margin: 4px 0 8px">{{t.puD}}</p>
             <table>
               <thead><tr><th>XAF</th><sc-for list="{{heads}}" as="h" hint-placeholder-count="6"><th>{{h.l}}</th></sc-for></tr></thead>
-              <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td>{{r.l}}</td><sc-for list="{{r.c}}" as="c" hint-placeholder-count="6"><td class="{{c.cls}}">{{c.v}}</td></sc-for></tr></sc-for></tbody>
+              <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td>{{r.l}}</td><sc-for list="{{r.c}}" as="c" hint-placeholder-count="6"><td class="{{c.cls}}" data-price="{{c.k}}">{{c.v}}</td></sc-for></tr></sc-for></tbody>
             </table>
           </div>
-          <div class="card" style="border: 2px solid #003b2b; background: #f3f9e8"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><strong style="font-size: 17px">Home WISP Unlimited</strong><strong style="font-size: 17px; white-space: nowrap">50 000 XAF</strong></div><p class="p" style="font-size: 14px; margin-top: 4px">{{t.wispD}}</p></div>
+          <div class="card" style="border: 2px solid #003b2b; background: #f3f9e8"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><strong style="font-size: 17px">Home WISP Unlimited</strong><strong style="font-size: 17px; white-space: nowrap" data-price="home-wisp">50 000 XAF</strong></div><p class="p" style="font-size: 14px; margin-top: 4px">{{t.wispD}}</p></div>
         </div>
         <div class="phone"><div><dc-import name="PhoneBuyBundle" step="plan" fee="unverified" lang="{{lang}}" hint-size="390px,844px"></dc-import></div></div>
       </div>
@@ -140,7 +141,8 @@ class Component extends DCLogic {
       p1: 'Page 1', p2: 'Page 2', p3: 'Page 3', p4: 'Page 4', quick: 'GUIDE DE DÉMARRAGE', kicker: 'Wi-Fi communautaire prépayé', title: 'Se connecter, payer et naviguer',
       intro: "Tout ce qu'il faut pour vous connecter au Wi-Fi NDAHI, choisir un forfait, payer avec MTN MoMo ou Orange Money et rester en ligne.",
       s1: 'Rejoindre le Wi-Fi officiel NDAHI', scan: 'Scannez pour ouvrir le portail',
-      official: "Connectez-vous uniquement au réseau officiel NDAHI. NDAHI ne vous demandera jamais votre code PIN Mobile Money, ni par appel, ni par SMS, ni sur une page web.",
+      official: "Connectez-vous uniquement au réseau officiel «\u00a0Ndahi\u00a0Connect\u00a0». NDAHI ne vous demandera jamais votre code PIN Mobile Money, ni par appel, ni par SMS, ni sur une page web.",
+      power: "Le service fonctionne tant qu'il y a du courant. Pendant une coupure d'électricité, le réseau «\u00a0Ndahi\u00a0Connect\u00a0» est coupé ; il revient avec le courant.",
       s2: 'Choisir votre forfait', chooseIntro: "Deux types de forfaits, tous avec données illimitées. Le portail affiche toujours les offres en vente et leur prix.",
       puD: "Données illimitées sur vos appareils enregistrés. Chaque appareil prend une place. Le partage de connexion est limité.",
       wispD: "30 jours de données illimitées pour votre foyer, via un routeur WISP compatible enregistré à votre compte.",
@@ -152,7 +154,8 @@ class Component extends DCLogic {
       p1: 'Page 1', p2: 'Page 2', p3: 'Page 3', p4: 'Page 4', quick: 'QUICK-START GUIDE', kicker: 'Prepaid community Wi-Fi', title: 'Connect, Pay & Get Online',
       intro: 'Everything you need to join NDAHI Wi-Fi, choose a bundle, pay with MTN MoMo or Orange Money, and stay online.',
       s1: 'Join the official NDAHI Wi-Fi', scan: 'Scan to open the portal',
-      official: 'Only join the official NDAHI network. NDAHI will never ask for your Mobile Money PIN — not by call, not by text, not on a web page.',
+      official: 'Only join the official network "Ndahi\u00a0Connect". NDAHI will never ask for your Mobile Money PIN — not by call, not by text, not on a web page.',
+      power: 'The service is on as long as there is light (electricity). During a power cut, the "Ndahi\u00a0Connect" network is off; it comes back with the power.',
       s2: 'Choose your bundle', chooseIntro: 'Two kinds of bundle, both with unlimited data. The portal always shows the offers on sale and their prices.',
       puD: 'Unlimited data on your registered devices. Each device takes one slot. Sharing is restricted.',
       wispD: '30 days of unlimited data for your household, through a supported WISP router registered to your account.',
@@ -163,20 +166,20 @@ class Component extends DCLogic {
     };
     const toc = (fr ? ['Rejoindre', 'Choisir', 'Payer', 'Être en ligne', 'Dépannage'] : ['Join', 'Choose', 'Pay', 'Get online', 'Troubleshoot']).map((t, i) => ({ n: i + 1, t }));
     const join = (fr ? [
-      'Activez le Wi-Fi et choisissez le réseau officiel NDAHI.',
+      'Activez le Wi-Fi et choisissez le réseau officiel «\u00a0Ndahi\u00a0Connect\u00a0».',
       "La page de connexion s'ouvre toute seule. Sinon, ouvrez portal.ndahiconnect.net ou scannez le QR code.",
       'Connectez-vous avec votre numéro et votre code, ou achetez votre premier forfait.',
-      "Un code voucher ? Touchez « Utiliser un code voucher »."
+      "Un code voucher ? Touchez « J'ai un code »."
     ] : [
-      'Turn on Wi-Fi and choose the official NDAHI network.',
+      'Turn on Wi-Fi and choose the official network "Ndahi\u00a0Connect".',
       "The sign-in page opens by itself. If it doesn't, open portal.ndahiconnect.net or scan the QR code.",
       'Sign in with your number and PIN for NDAHI, or buy your first bundle.',
-      'Got a voucher code? Tap "Use a voucher code".'
+      'Got a voucher code? Tap "I have a code".'
     ]).map((t, i) => ({ n: i + 1, t }));
     const heads = [1, 2, 3, 4, 5, 6].map((n) => ({ l: fr ? `${n} app.` : `${n} dev.` }));
-    const P = [[fr ? '5 h' : '5 h', [250, null, null, null, null, null]], [fr ? '24 h' : '24 h', [500, 900, 1300, 1700, 2100, 2500]], [fr ? '7 jours' : '7 days', [2500, 4000, 5500, 7000, 8500, 10000]], [fr ? '30 jours' : '30 days', [6000, 10000, 15000, 20000, 25000, 30000]]];
+    const P = [[fr ? '5 h' : '5 h', 5, [250, null, null, null, null, null]], [fr ? '24 h' : '24 h', 24, [500, 900, 1300, 1700, 2100, 2500]], [fr ? '7 jours' : '7 days', 168, [2500, 4000, 5500, 7000, 8500, 10000]], [fr ? '30 jours' : '30 days', 720, [6000, 10000, 15000, 20000, 25000, 30000]]];
     const fmt = (n) => n.toLocaleString(fr ? 'fr-FR' : 'en-US').replace(/ /g, ' ');
-    const rows = P.map(([l, ps]) => ({ l, c: ps.map((p) => ({ v: p ? fmt(p) : '—', cls: p ? '' : 'no' })) }));
+    const rows = P.map(([l, hours, ps]) => ({ l, c: ps.map((p, i) => ({ v: p ? fmt(p) : '—', cls: p ? '' : 'no', k: `personal-${hours}h-${i + 1}` })) }));
     const pay = (fr ? [
       'Choisissez MTN MoMo ou Orange Money et vérifiez votre numéro.',
       "Vérifiez le total à l'écran : prix du forfait plus les frais Mobile Money. Votre compte doit couvrir ce total.",
@@ -193,13 +196,13 @@ class Component extends DCLogic {
     const online = (fr ? [
       ['Reçu et référence :', 'dans Activité. Copiez la référence si vous contactez le support.'],
       ['Temps restant :', "sur l'Accueil du portail."],
-      ['Ajouter un appareil :', "Compte → Appareils. Un forfait Personal Unlimited a un nombre fixe de places ; s'il est plein, remplacez un appareil."],
-      ['Home WISP :', 'après le paiement, réglez votre routeur compatible en mode WISP sur le réseau NDAHI, puis enregistrez-le depuis Compte → Routeur Home WISP.']
+      ['Ajouter un appareil :', "Accueil → Appareils. Un forfait Personal Unlimited a un nombre fixe de places ; s'il est plein, remplacez un appareil."],
+      ['Home WISP :', 'après le paiement, réglez votre routeur compatible en mode WISP sur le réseau Ndahi\u00a0Connect, puis enregistrez-le depuis Compte → Routeur Home WISP.']
     ] : [
       ['Receipt and reference:', 'in Activity. Copy the reference if you contact support.'],
       ['Time left:', 'on the portal Home.'],
-      ['Add a device:', 'Account → Devices. A Personal Unlimited bundle has a set number of slots; when they are full, replace a device.'],
-      ['Home WISP:', 'after paying, set your supported router to WISP mode on the NDAHI network, then register it from Account → Home WISP router.']
+      ['Add a device:', 'Home → Devices. A Personal Unlimited bundle has a set number of slots; when they are full, replace a device.'],
+      ['Home WISP:', 'after paying, set your supported router to WISP mode on the Ndahi\u00a0Connect network, then register it from Account → Home WISP router.']
     ]).map(([h, t]) => ({ h, t }));
     const trouble = (fr ? [
       ['Solde insuffisant', "Aucun argent n'est débité. Rechargez votre compte Mobile Money ou choisissez un forfait moins cher, puis réessayez."],
@@ -209,7 +212,7 @@ class Component extends DCLogic {
       ['Payé mais pas encore connecté', "Le paiement est confirmé et l'activation est en cours : attendez quelques secondes sur le portail. Si cela dure, contactez le support avec votre référence."]
     ] : [
       ['Not enough balance', 'No money is taken. Top up your Mobile Money wallet or pick a cheaper bundle, then try again.'],
-      ['No prompt on my phone', "Keep your screen unlocked. If the request expired, tap Retry to send a new one. Don't pay twice."],
+      ['No prompt on my phone', "Keep your screen unlocked. If the request expired, tap Try again to send a new one. Don't pay twice."],
       ['Payment pending', "Approve the prompt on your phone. The portal keeps checking, and your Wi-Fi activates once it's confirmed. Don't pay again."],
       ['Wrong number or network', 'Fix the number or choose the other network (MTN MoMo / Orange Money), then try again.'],
       ['Paid but not online yet', 'Payment is confirmed and activation is in progress: wait a few seconds on the portal. If it takes longer, contact support with your reference.']
