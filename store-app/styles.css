@@ -205,6 +205,9 @@ textarea { padding: var(--nd-space-10) var(--nd-space-14); }
 .pay-with { margin: 0; padding: 0; border: 0; }
 .pay-with legend { margin-bottom: 6px; padding: 0; color: var(--nd-ink); font-size: var(--nd-fs-meta); font-weight: 600; }
 .pay-with__methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nd-space-10); }
+/* Card on: three methods, 14px (canvas: PhoneGuestCheckout method=card). */
+.pay-with__methods--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pay-with__methods--three .method { font-size: 14px; }
 /* Each method is a radio drawn as the board's button: the dot stays for screen readers only. */
 .method { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius-panel); background: var(--nd-paper); color: var(--nd-ink); font-size: var(--nd-fs-body); font-weight: 600; cursor: pointer; }
 .method:has(input:checked) { border: 2px solid var(--nd-forest); background: #f3f9e8; }

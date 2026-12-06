@@ -10,10 +10,10 @@ import { createStaticServer } from "../static-server.mjs";
 import { seedCatalogue } from "../lib/catalogue.mjs";
 import { publishInitialStoreCatalogue } from "../lib/initial-store-catalogue.mjs";
 
-const apiPort = Number(process.env.CARD_API_PORT || 8298), portalPort = Number(process.env.CARD_PORT || 8297);
-const api = `http://127.0.0.1:${apiPort}`, portal = `http://127.0.0.1:${portalPort}`;
+const apiPort = Number(process.env.CARD_API_PORT || 8298), portalPort = Number(process.env.CARD_PORT || 8297), storePort = Number(process.env.CARD_STORE_PORT || 8296);
+const api = `http://127.0.0.1:${apiPort}`, portal = `http://127.0.0.1:${portalPort}`, storeSite = `http://127.0.0.1:${storePort}`;
 const cardHost = "https://checkout.flutterwave.test";
-const fixtureOrigins = new Set([api, portal]);
+const fixtureOrigins = new Set([api, portal, storeSite]);
 
 const store = createStore({ persistent: false });
 await store.transaction((s) => { seedCatalogue(s); s.catalogue.mode = "unlimited"; });
@@ -35,15 +35,15 @@ const server = createServer({ store, payments: { mesomb, flutterwave }, env: {
   NODE_ENV: "test", LOG_LEVEL: "silent", PAYMENT_MODE: "mesomb", PAYMENT_FEE_MTN: "percent=2", PAYMENT_FEE_ORANGE: "percent=2",
   CARD_PAYMENTS: "on", PAYMENT_FEE_CARD: "percent=3.5,round=up", FLW_SECRET_KEY: "FLWSECK_TEST-local", FLW_SECRET_HASH: "local-hash",
   EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", BILLING_WORKER_ENABLED: "false", SESSION_COOKIE_SECURE: "false",
-  CUSTOMER_APP_URL: portal, STORE_APP_URL: portal, ALLOWED_STORE_ORIGINS: portal,
+  CUSTOMER_APP_URL: portal, STORE_APP_URL: storeSite, ALLOWED_STORE_ORIGINS: storeSite,
 } });
-const website = createStaticServer("customer", { apiUrl: api });
+const website = createStaticServer("customer", { apiUrl: api }), shopSite = createStaticServer("store", { apiUrl: api });
 const listen = (app, port) => new Promise((resolve, reject) => { app.once("error", reject); app.listen(port, "127.0.0.1", resolve); });
 const close = (app) => new Promise((resolve) => { app.close(resolve); app.closeAllConnections(); });
 
 let browser, page;
 try {
-  await listen(server, apiPort); await listen(website, portalPort);
+  await listen(server, apiPort); await listen(website, portalPort); await listen(shopSite, storePort);
   const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
   browser = await chromium.launch({ headless: true, ...(process.env.PLAN_CHROME_PATH ? { executablePath: process.env.PLAN_CHROME_PATH } : {}) });
   const shots = process.env.CARD_SCREENSHOTS || "/tmp/ndahi-card-checks";
@@ -195,6 +195,57 @@ try {
   assert.deepEqual(paidOrder.payment.card, { brand: "Visa", last4: "4242" });
   assert.deepEqual(errors, []);
   console.log("PASS signed in, a store order by card");
+
+  // The store as a guest (canvas: PhoneGuestCheckout method=card), in a fresh browser.
+  const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await guest.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === cardHost) {
+      const id = url.pathname.split("/").pop(), sent = made.find((m) => m.id === id), back = new URL(sent.returnUrl);
+      back.searchParams.set("status", pageAnswer); back.searchParams.set("tx_ref", id);
+      return route.fulfill({ status: 200, contentType: "text/html", body: `<title>Flutterwave</title><a id="back" href="${back.href}">Back</a>` });
+    }
+    return !fixtureOrigins.has(url.origin) ? route.abort("blockedbyclient") : route.continue();
+  });
+  page = await guest.newPage();
+  page.setDefaultTimeout(20000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  cardOutcome = "pending"; pageAnswer = "cancelled";
+  await page.goto(`${storeSite}/#product/${product.id}`);
+  await page.locator("#buy").click();
+  await page.locator("#checkoutGuest").click();
+  await page.locator("#name").fill("Store Guest");
+  await page.locator("#payerPhone").fill("670000777");
+  await page.locator('.method:has(input[value="card"])').click();
+  assert.equal(await page.locator("#payerName").innerText(), "Phone number");
+  assert.match(await page.locator("#emailNote").innerText(), /for your receipt and tracking link/);
+  assert.match(await page.locator("#checkoutCost").innerText(), /Card Payment Fee \(3\.5%\)/);
+  // By card the email is required: nothing is sent without it.
+  const before = made.length;
+  assert.equal(await page.locator("#email").evaluate((input) => input.required), true);
+  await page.locator("#payButton").click();
+  assert.equal(made.length, before);
+  await page.locator("#email").fill("store.guest@example.test");
+  await page.screenshot({ path: `${shots}/store-guest-card.png` });
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#payButton").click()]);
+  assert.match(made.at(-1).returnUrl, new RegExp(`^${storeSite}/\\?card=1$`));
+  await Promise.all([page.waitForURL(`${storeSite}/**`), page.locator("#back").click()]);
+  await page.locator("#checkoutTitle", { hasText: "Pay with your card" }).waitFor();
+  await page.screenshot({ path: `${shots}/store-guest-wait.png` });
+  // Change payment: the unpaid card order is cancelled and the details come back.
+  await page.locator("#changePayment").click();
+  await page.locator("#checkoutForm").waitFor();
+  await page.locator('.method:has(input[value="card"])').click();
+  if (!(await page.locator("#email").inputValue())) await page.locator("#email").fill("store.guest@example.test");
+  pageAnswer = "successful";
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#payButton").click()]);
+  cardOutcome = "paid";
+  await Promise.all([page.waitForURL(`${storeSite}/**`), page.locator("#back").click()]);
+  await page.waitForURL(/#order\//);
+  const guestOrder = (await store.snapshot()).storeOrders.find((o) => o.payment.id === made.at(-1).id);
+  assert.equal(guestOrder.payment.status, "paid");
+  assert.deepEqual(errors, []);
+  console.log("PASS a guest store order by card: card page closed, change payment, then paid");
 } catch (error) {
   if (page) {
     await page.screenshot({ path: "/tmp/ndahi-card-checks/failure.png" }).catch(() => {});
@@ -203,5 +254,5 @@ try {
   throw error;
 } finally {
   await browser?.close();
-  await close(server); await close(website);
+  await close(server); await close(website); await close(shopSite);
 }

@@ -1,5 +1,6 @@
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { createPromo } from "./promo.js";
+import { format } from "/shared/i18n.js";
 const $ = (s) => document.querySelector(s),
   api = window.NDAHI_CONFIG.apiUrl;
 // A product photo's address: the API serves photos by path; a photo saved
@@ -446,6 +447,19 @@ function remember(id, token) {
     ),
   );
 }
+// Card payments through Flutterwave's card page (canvas: PhoneGuestCheckout
+// method=card; strings in shared-app/i18n/card-pay.js). Offered while the
+// server quotes it for this quantity; deals keep Mobile Money (not drawn).
+// The customer goes to the card page in this tab and comes back to
+// ?card=1; this tab remembers which order it sent.
+const C = (key, values) => format(key, values || {}, lang);
+const CARD = "card", CARD_KEY = "ndahi-store-card";
+const cardIcon = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h20v12H2ZM2 10h20M6 15h4"/></svg>';
+const cardOffered = (p, count) => !p.promotion && Boolean(quoteOf(p, CARD, count));
+const cardFeeName = (q) => Number.isFinite(q?.percent) ? C("cardFee", { percent: new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: 4 }).format(q.percent) }) : C("cardFeePlain");
+const boldIn = (text, amount) => h(text).replace(h(amount), `<strong>${h(amount)}</strong>`);
+const payRadios = (network, p, count) => `<div class="pay-with__methods${cardOffered(p, count) ? " pay-with__methods--three" : ""}"><label class="method"><input type="radio" name="network" value="mtn" ${network === "mtn" ? "checked" : ""}><span>MTN MoMo</span></label><label class="method"><input type="radio" name="network" value="orange" ${network === "orange" ? "checked" : ""}><span>Orange Money</span></label>${cardOffered(p, count)
+  ? `<label class="method"><input type="radio" name="network" value="card" ${network === CARD ? "checked" : ""}><span>${h(C("cardChip"))}</span></label>` : ""}</div>`;
 function orderHash(id, token) {
   return `#order/${encodeURIComponent(id)}${token ? "/" + encodeURIComponent(token) : ""}`;
 }
@@ -649,7 +663,7 @@ const buyWho = (name, phone, guest) => [shortName(name), maskedNumber(phone), t(
 function promoCheckoutDetails(c, guest, pending) {
   const network = c.network === "orange" ? "orange" : "mtn", count = checkoutCount, payer = c.payerPhone || c.phone || "";
   $("#checkoutDetail").innerHTML =
-    `<form id="checkoutForm" class="checkout-step"><div class="checkout-main buy-main"><h2 id="checkoutTitle" class="visually-hidden" tabindex="-1">${h(t("checkoutBar"))}</h2>${promo.buyLines(selected, count, quoteOf(selected, network, count), buyLabels())}${promo.buyHow(selected, maskedNumber(payer), !guest)}<div class="collect-box buy-collect"><strong>${h(place() ? t("collectAt").replace("{place}", place()) : t("pickup"))}</strong><span id="buyWho">${h(buyWho(c.name, payer, guest))}</span></div><div class="form-grid buy-fields"><div><label for="name">${h(t("name"))}</label><input id="name" name="name" required maxlength="120" autocomplete="name" value="${h(c.name || "")}"></div><div><label for="payerPhone">${h(t("payer"))} <span class="label-note">${h(t("payerNote"))}</span></label><input id="payerPhone" name="payerPhone" type="tel" required autocomplete="tel" value="${h(payer)}" placeholder="6XXXXXXXX"></div></div><input type="hidden" id="quantity" name="quantity" value="${h(count)}"><fieldset class="pay-with"><legend>${h(t("payWith"))}</legend><div class="pay-with__methods"><label class="method"><input type="radio" name="network" value="mtn" ${network === "mtn" ? "checked" : ""}><span>MTN MoMo</span></label><label class="method"><input type="radio" name="network" value="orange" ${network === "orange" ? "checked" : ""}><span>Orange Money</span></label></div></fieldset>${buyNote(selected, count, network)}</div><div class="checkout-foot"><button type="submit" id="payButton">${h(t("payNow"))}</button><p id="checkoutError" class="error" role="alert"></p></div></form>`;
+    `<form id="checkoutForm" class="checkout-step"><div class="checkout-main buy-main"><h2 id="checkoutTitle" class="visually-hidden" tabindex="-1">${h(t("checkoutBar"))}</h2>${promo.buyLines(selected, count, quoteOf(selected, network, count), buyLabels())}${promo.buyHow(selected, maskedNumber(payer), !guest)}<div class="collect-box buy-collect"><strong>${h(place() ? t("collectAt").replace("{place}", place()) : t("pickup"))}</strong><span id="buyWho">${h(buyWho(c.name, payer, guest))}</span></div><div class="form-grid buy-fields"><div><label for="name">${h(t("name"))}</label><input id="name" name="name" required maxlength="120" autocomplete="name" value="${h(c.name || "")}"></div><div><label for="payerPhone">${h(t("payer"))} <span class="label-note">${h(t("payerNote"))}</span></label><input id="payerPhone" name="payerPhone" type="tel" required autocomplete="tel" value="${h(payer)}" placeholder="6XXXXXXXX"></div></div><input type="hidden" id="quantity" name="quantity" value="${h(count)}"><fieldset class="pay-with"><legend>${h(t("payWith"))}</legend>${payRadios(network, selected, count)}</fieldset>${buyNote(selected, count, network)}</div><div class="checkout-foot"><button type="submit" id="payButton">${h(t("payNow"))}</button><p id="checkoutError" class="error" role="alert"></p></div></form>`;
   const form = $("#checkoutForm");
   // The collect box and the free bundle's words follow the name and number as typed.
   form.oninput = (e) => {
@@ -670,14 +684,24 @@ function checkoutDetails(c) {
   // Back goes to the choice for a guest, otherwise back to the product.
   sheetTitle(guest ? "guestCheckoutBar" : "checkoutBar", guest && !pending ? "backStep" : "backProduct");
   $("#checkoutDialog").dataset.step = "details";
-  const network = c.network === "orange" ? "orange" : "mtn", count = checkoutCount;
+  const count = checkoutCount, network = c.network === "orange" ? "orange" : c.network === CARD && cardOffered(selected, count) ? CARD : "mtn";
   if (selected.promotion) { sheetTitle("checkoutBar", "backProduct"); promoCheckoutDetails(c, guest, pending); }
   else $("#checkoutDetail").innerHTML =
-    `<form id="checkoutForm" class="checkout-step"><div class="checkout-main"><h2 id="checkoutTitle" class="visually-hidden" tabindex="-1">${h(t(guest ? "guestCheckoutBar" : "checkoutBar"))}</h2>${guest ? "" : `<p class="notice notice--quiet">${h(t("signed"))}</p>`}<div class="form-grid"><div><label for="name">${h(t("name"))}</label><input id="name" name="name" required maxlength="120" autocomplete="name" value="${h(c.name || "")}"></div><div><label for="payerPhone">${h(t("payer"))} <span class="label-note">${h(t("payerNote"))}</span></label><input id="payerPhone" name="payerPhone" type="tel" required autocomplete="tel" value="${h(c.payerPhone || c.phone || "")}" placeholder="6XXXXXXXX"></div><div><label for="email">${h(t("emailLabel"))} <span class="label-note">${h(t("emailNote"))}</span></label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${h(c.email || "")}"></div></div><input type="hidden" id="quantity" name="quantity" value="${h(count)}"><div class="collect-box"><strong>${h(place() ? t("collectAt").replace("{place}", place()) : t("pickup"))}</strong><span>${h(t("deliveryLaterShort"))}</span></div><fieldset class="pay-with"><legend>${h(t("payWith"))}</legend><div class="pay-with__methods"><label class="method"><input type="radio" name="network" value="mtn" ${network === "mtn" ? "checked" : ""}><span>MTN MoMo</span></label><label class="method"><input type="radio" name="network" value="orange" ${network === "orange" ? "checked" : ""}><span>Orange Money</span></label></div></fieldset>${promo.checkout(selected, !guest).note}</div><div class="checkout-foot">${checkoutCost(selected, count, network)}<button type="submit" id="payButton">${h(t("payNow"))}</button><p id="checkoutError" class="error" role="alert"></p></div></form>`;
+    `<form id="checkoutForm" class="checkout-step"><div class="checkout-main"><h2 id="checkoutTitle" class="visually-hidden" tabindex="-1">${h(t(guest ? "guestCheckoutBar" : "checkoutBar"))}</h2>${guest ? "" : `<p class="notice notice--quiet">${h(t("signed"))}</p>`}<div class="form-grid"><div><label for="name">${h(t("name"))}</label><input id="name" name="name" required maxlength="120" autocomplete="name" value="${h(c.name || "")}"></div><div><label for="payerPhone"><span id="payerName">${h(t("payer"))}</span> <span class="label-note" id="payerNote">${h(t("payerNote"))}</span></label><input id="payerPhone" name="payerPhone" type="tel" required autocomplete="tel" value="${h(c.payerPhone || c.phone || "")}" placeholder="6XXXXXXXX"></div><div><label for="email">${h(t("emailLabel"))} <span class="label-note" id="emailNote">${h(t("emailNote"))}</span></label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${h(c.email || "")}"></div></div><input type="hidden" id="quantity" name="quantity" value="${h(count)}"><div class="collect-box"><strong>${h(place() ? t("collectAt").replace("{place}", place()) : t("pickup"))}</strong><span>${h(t("deliveryLaterShort"))}</span></div><fieldset class="pay-with"><legend>${h(t("payWith"))}</legend>${payRadios(network, selected, count)}</fieldset>${promo.checkout(selected, !guest).note}</div><div class="checkout-foot">${checkoutCost(selected, count, network)}<button type="submit" id="payButton">${h(t("payNow"))}</button><p id="checkoutError" class="error" role="alert"></p></div></form>`;
   // The breakdown and the wallet note follow the chosen network.
+  // By card the number is the order's contact and the email is needed (the card receipt and tracking link).
+  const cardFields = (card) => {
+    const form = $("#checkoutForm");
+    if (!form?.elements.email) return;
+    $("#payerName").textContent = card ? C("cardPhone") : t("payer");
+    $("#payerNote").textContent = card ? C("cardPhoneHintOrder") : t("payerNote");
+    $("#emailNote").textContent = card ? C("cardEmailHintOrder") : t("emailNote");
+    form.elements.email.required = card;
+  };
   if (!selected.promotion) $("#checkoutForm").querySelectorAll('input[name="network"]').forEach((radio) => {
-    radio.onchange = () => { $("#checkoutCost").outerHTML = checkoutCost(selected, count, radio.value); };
+    radio.onchange = () => { $("#checkoutCost").outerHTML = checkoutCost(selected, count, radio.value); cardFields(radio.value === CARD); };
   });
+  cardFields(network === CARD);
   if (pending && !selected.promotion) $("#checkoutForm").querySelectorAll("input,select").forEach((el) => (el.disabled = true));
   $("#checkoutForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -686,11 +710,20 @@ function checkoutDetails(c) {
         const fields = Object.fromEntries(new FormData(e.target));
         // One number: the paying number is also the contact (owner, 26 Nov).
         const input = pending ? pending.input : { ...fields, phone: fields.payerPhone, quantity: Number(fields.quantity), productId: selected.id, expectedPrice: selected.price, checkoutKey };
+        if (input.network === CARD && !String(input.email || "").trim()) throw Error(C("cardEmailNeeded"));
+        if (input.network === CARD) input.returnUrl = `${location.origin}${location.pathname}?card=1`;
         sessionStorage.setItem("ndahi-store-checkout", JSON.stringify({ input, product: selected, account: pending ? pending.account : account.authenticated }));
         const result = await call((pending ? pending.account : account.authenticated) ? "/api/account/store/checkout" : "/api/store/checkout", input);
         remember(result.order.id, result.token);
         sessionStorage.removeItem("ndahi-store-checkout");
         checkoutPending = null;
+        // By card: Flutterwave's card page in this tab; back here the order's wait screen picks up.
+        if (input.network === CARD && /^https:\/\//i.test(result.order.cardCheckoutUrl || "")) {
+          sessionStorage.setItem(CARD_KEY, JSON.stringify({ id: result.order.id, token: result.token, input, account: !guest, productId: selected.id }));
+          checkoutWait({ order: result.order, token: result.token, input, account: !guest });
+          location.assign(result.order.cardCheckoutUrl);
+          return;
+        }
         checkoutWait({ order: result.order, token: result.token, input, account: !guest });
       } catch (err) {
         if (err.checkoutNotCreated) sessionStorage.removeItem("ndahi-store-checkout");
@@ -705,22 +738,29 @@ function checkoutWait(placed) {
   const o = placed.order, method = METHODS[o.network] || "Mobile Money";
   sheetTitle("waitingBar");
   $("#checkoutDialog").dataset.step = "wait";
+  if (o.network === CARD) {
+    const fee = Number.isFinite(o.fee) && Number.isFinite(o.total), total = money(fee ? o.total : o.amount);
+    const words = fee ? C("cardWaitLineOrder", { amount: total, fee: money(o.fee) }) : C("cardWaitLine", { amount: total });
+    $("#checkoutDetail").innerHTML = `<div class="checkout-main checkout-state"><span class="checkout-state__icon checkout-state__icon--wait" aria-hidden="true">${cardIcon}</span><h2 id="checkoutTitle" tabindex="-1">${h(C("cardWaitTitle"))}</h2><p>${boldIn(words, total)}</p><p id="checkoutError" class="error" role="alert"></p></div><div class="checkout-foot checkout-foot--actions"><button type="button" id="checkStatus">${h(t("checkStatus"))}</button><button type="button" class="secondary" id="changePayment">${h(t("changePayment"))}</button></div>`;
+  } else {
   const words = Number.isFinite(o.fee) && Number.isFinite(o.total)
     ? tf("approveText", { method, total: money(o.total), fee: money(o.fee), number: maskedNumber(placed.input.payerPhone) })
     : tf("approveTextNoFee", { method, price: money(o.amount), number: maskedNumber(placed.input.payerPhone) });
   $("#checkoutDetail").innerHTML = `<div class="checkout-main checkout-state"><span class="checkout-state__icon checkout-state__icon--wait" aria-hidden="true">${ICON.phone}</span><h2 id="checkoutTitle" tabindex="-1">${h(t("approveTitle"))}</h2><p>${h(words).replace(h(money(o.total)), `<strong>${h(money(o.total))}</strong>`)}</p><p id="checkoutError" class="error" role="alert"></p></div><div class="checkout-foot checkout-foot--actions"><button type="button" id="checkStatus">${h(t("checkStatus"))}</button><button type="button" class="secondary" id="changePayment">${h(t("changePayment"))}</button></div>`;
+  }
   $("#checkoutTitle").focus();
   const order = () => ({ orderId: o.id, ...(placed.account ? {} : { token: placed.token }) });
   $("#checkStatus").onclick = (e) => action(e.currentTarget, async () => {
     const result = await call(placed.account ? "/api/account/store/verify" : "/api/store/verify", order());
     const now = result.order;
-    if (now.paymentStatus === "paid") return checkoutDone({ ...placed, order: now });
-    $("#checkoutError").textContent = ["failed", "cancelled", "expired"].includes(now.paymentStatus) ? t("paymentEnded") : t("stillWaiting");
+    if (now.paymentStatus === "paid") { sessionStorage.removeItem(CARD_KEY); return checkoutDone({ ...placed, order: now }); }
+    $("#checkoutError").textContent = ["failed", "cancelled", "expired"].includes(now.paymentStatus) ? t("paymentEnded") : o.network === CARD ? C("cardStillWaiting") : t("stillWaiting");
   });
   // Change payment (owner, 26 Nov; as #397): the unpaid request is cancelled,
   // unless the provider has just confirmed it, then the details come back.
   $("#changePayment").onclick = (e) => action(e.currentTarget, async () => {
     const result = await call(placed.account ? "/api/account/store/cancel" : "/api/store/cancel", order());
+    sessionStorage.removeItem(CARD_KEY);
     if (result.order.paymentStatus === "paid") return checkoutDone({ ...placed, order: result.order });
     checkoutKey = crypto.randomUUID();
     checkoutPlaced = null;
@@ -754,6 +794,7 @@ function openPlacedOrder() {
 // a quote from the server the fee is "shown in your prompt", never worked out here.
 function checkoutCost(p, count, network) {
   const q = quoteOf(p, network, count), price = p.price * count, method = METHODS[network];
+  if (network === CARD && q) return `<div class="checkout-cost" id="checkoutCost"><div class="checkout-cost__row"><span>${h(t("item"))}</span><span>${h(money(price))}</span></div>${promo.checkout(p, account.authenticated).line}<div class="checkout-cost__row"><span>${h(cardFeeName(q))}</span><span>${h(money(q.fee))}</span></div><div class="checkout-summary"><span>${h(t("totalToPay"))}</span><strong id="total">${h(money(q.total))}</strong></div><p class="checkout-cost__balance" role="note">${boldIn(C("cardNotice", { amount: money(q.total) }), money(q.total))}</p></div>`;
   return `<div class="checkout-cost" id="checkoutCost"><div class="checkout-cost__row"><span>${h(t("item"))}</span><span>${h(money(price))}</span></div>${promo.checkout(p, account.authenticated).line}<div class="checkout-cost__row"><span>${h(q ? t("feeLabel") : t("feeLabelPlain"))}</span><span>${h(q ? money(q.fee) : t("feeInPrompt"))}</span></div>${q ? `<div class="checkout-summary"><span>${h(t("totalToPay"))}</span><strong id="total">${h(money(q.total))}</strong></div>` : ""}<p class="checkout-cost__balance" role="note">${q ? h(tf("walletNote", { total: "\u0000", method })).replace("\u0000", `<strong>${h(money(q.total))}</strong>`) : h(tf("walletNoteNoFee", { price: money(price), method }))}</p></div>`;
 }
 // The request that was sent, with the amounts recorded on the order.
@@ -897,10 +938,33 @@ async function reloadCatalogue() {
   promo.setServerTime(data.serverTime);
   await route();
 }
+// Back from Flutterwave's card page: the order this tab sent, checked, on its wait screen.
+async function resumeCardOrder() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("card")) return;
+  history.replaceState(history.state, "", location.pathname + location.hash);
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(CARD_KEY) || "null"); } catch {}
+  if (!saved?.id) return;
+  const product = (data.products || []).find((p) => p.id === saved.productId);
+  const placed = { token: saved.token, input: saved.input, account: saved.account };
+  const result = await call(saved.account ? "/api/account/store/verify" : "/api/store/verify", { orderId: saved.id, ...(saved.account ? {} : { token: saved.token }) });
+  if (!product || result.order.paymentStatus === "paid" || result.order.status !== "awaiting_payment") {
+    sessionStorage.removeItem(CARD_KEY);
+    location.hash = orderHash(saved.id, saved.token);
+    return;
+  }
+  selected = product;
+  checkoutCount = Number(saved.input?.quantity) || 1;
+  checkoutKey = saved.input?.checkoutKey;
+  $("#checkoutDialog").showModal();
+  checkoutWait({ ...placed, order: result.order });
+}
 try {
   [data] = await Promise.all([call("/api/store/catalogue"), refreshAccount()]);
   promo.setServerTime(data.serverTime);
   await route();
+  await resumeCardOrder();
 } catch (e) {
   $("#view").textContent = e.message;
 }
