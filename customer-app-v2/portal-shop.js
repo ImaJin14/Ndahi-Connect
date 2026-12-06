@@ -3,13 +3,14 @@
 // their account details filled in, through the account store API (the same
 // orders, stock and payments as the public store). Routes live in the Shop
 // tab: #shop, #product/<id>, #checkout/<id>/<quantity> and #order/<id>.
+import { openCardPageOnWifi } from "./card-pass.js";
 import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { runButton } from "/shared/pending.js";
 import * as promo from "./promo.js";
 import { setupKits, renderKits } from "./portal-kits.js";
-import { CARD, CARD_ICON, boldAmount, cardFeeLabel, cardNoticeHtml, cardReturnUrl, forgetCardCheckout, openCardPage, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
+import { CARD, CARD_ICON, boldAmount, cardFeeLabel, cardNoticeHtml, cardReturnUrl, forgetCardCheckout, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 // Places are written by staff and may end in a full stop; sentences add their own.
@@ -64,7 +65,7 @@ async function post(path, input) {
   const csrf = (await context()).csrfToken;
   const response = await fetch(api + path, { method: "POST", credentials: "include", cache: "no-store", headers: { "content-type": "application/json", ...(csrf ? { "x-csrf-token": csrf } : {}) }, body: JSON.stringify(input) });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(Error(body.error || L("shopFailed")), { status: response.status, notCreated: body.checkoutNotCreated });
+  if (!response.ok) throw Object.assign(Error(body.error || L("shopFailed")), { status: response.status, code: body.code, notCreated: body.checkoutNotCreated });
   return body;
 }
 async function context() {
@@ -395,7 +396,9 @@ function wireCheckout(p, quantity, who) {
         if (card && result.order.cardCheckoutUrl) {
           rememberCardCheckout("order", { paymentId: result.order.id, orderId: result.order.id, productId: p.id, quantity });
           location.replace(`#checkout/${encodeURIComponent(p.id)}/${quantity}/${encodeURIComponent(result.order.id)}`);
-          openCardPage(result.order.cardCheckoutUrl);
+          // On NDAHI Wi-Fi, after the device's short pass (card-pass.js); a refusal is said on the wait screen.
+          await openCardPageOnWifi(result.order.cardCheckoutUrl, (path, body) => post(path, body), { orderId: result.order.id, account: true })
+            .catch((error) => { if (!error.cardPass) throw error; cardPassNotice = { orderId: result.order.id, text: error.message }; showCardPassNotice(); });
           return;
         }
         // The drawn waiting screen; Back still leads to the product.
@@ -428,6 +431,7 @@ function showPlaced(o, productId, quantity) {
   }, { controls });
   // Back from Flutterwave's card page: checked straight away.
   if (cardBack === o.id) { cardBack = null; check.click(); }
+  showCardPassNotice();
   change.onclick = () => runButton(change, L("shopChanging"), async () => {
     try {
       const { order } = await post("/api/account/store/cancel", { orderId: o.id });
@@ -471,6 +475,15 @@ export async function showHomePromo(host) {
   promo.tick(host, refresh);
 }
 
+// A refused card pass (card-pass.js), said on that order's wait screen.
+let cardPassNotice = null;
+function showCardPassNotice() {
+  const message = document.getElementById("shopCheckoutMessage");
+  if (!cardPassNotice || !message || !panel.querySelector(`[data-shop-check]`)) return;
+  if (!location.hash.endsWith(`/${encodeURIComponent(cardPassNotice.orderId)}`)) return;
+  message.textContent = cardPassNotice.text;
+  cardPassNotice = null;
+}
 // Back from Flutterwave's card page (to /dashboard?card=1): the order this tab sent.
 let cardBack = null;
 function resumeCardOrder() {

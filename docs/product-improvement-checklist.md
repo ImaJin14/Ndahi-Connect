@@ -1826,6 +1826,24 @@ Owner requested all unknown business details remain blank for now. Review this l
   - **Switched on in production.** The API's settings were already in place, so Card is offered from this deploy. `/api/plans` quotes a card price for all 20 plans, with a fee of about 5.724% of the total collected (16 XAF on 250 XAF, 243 XAF on 4,000 XAF).
   - **Not verified against Flutterwave:** no real card has been charged, declined or refunded, and the webhook in Flutterwave's dashboard has not been confirmed.
 
+### Card payment pass on NDAHI Wi-Fi (#733, 6 December 2026)
+
+- [-] **PAY-733 — The card page opens in the Wi-Fi sign-in pop-up through a short payment pass** ([#733](https://github.com/ImaJin14/Ndahi-Connect/issues/733)). This is the owner's choice of 6 Dec. The code was first written in #732, which was replaced by a single-commit PR because of a secret-scan finding in its history.
+  - The problem: on NDAHI Wi-Fi, a phone without a bundle reaches only the portal and the API, so neither Flutterwave's card page nor the bank's 3-D Secure page loaded.
+  - Built:
+    - Before opening the card page, Buy a bundle, Buy for someone else and the store checkout ask the API for a pass for this phone. The card page then opens in the same tab.
+    - The router gives that phone its own HotSpot login (`ndahi-pass-…`) for `CARD_PAYMENT_PASS_MINUTES` (default 10), HTTPS only. It allows one pass per payment and 3 per device an hour.
+    - The pass ends when the payment is paid, declined or cancelled, through the `revoke_card_pass` command; when a bundle connects the phone; or by the router's own scheduler.
+    - A refusal stays on the card wait screen with one of three sentences, in English and French.
+    - `CARD_PAYMENT_PASS=off` opens the card page as before.
+  - Gated on the router: no pass is given until both rules from `docs/operations/card-payment-pass.rsc` are present. Until then, a customer who picks Card on the Wi-Fi is told the card page can't open there.
+  - **Implemented and tested:** `test/card-payment-pass.test.mjs` and the card browser journey, with all 8 flows passing, including the pop-up pass and its refusal.
+  - Design: captures of the three wait screens next to their boards are on the PR. The refusal sentences aren't on the canvas; the owner's go-ahead is [recorded here](https://github.com/ImaJin14/Ndahi-Connect/issues/733#issuecomment-7455012972).
+  - **Not physically verified:**
+    - the router rules haven't been run on the RB5009;
+    - no phone has opened the card page through a pass.
+  - **Open risk:** for up to 10 minutes, a pass lets the phone reach any HTTPS site, not only Flutterwave. At 3 passes an hour per device, that is up to 30 minutes an hour without a bundle, more for a phone that changes its MAC address.
+
 ### Buy for someone else, Unlimited and the 2% fee (#364, batch 14, 27 November 2026)
 
 - [-] **BUY-364 — Buy for someone else, updated for Unlimited and the Mobile Money fee (batch 14)** ([#364](https://github.com/ImaJin14/Ndahi-Connect/issues/364)). Owner decisions: [every offer as a card](https://github.com/ImaJin14/Ndahi-Connect/issues/364#issuecomment-7210693173), [keep #255's wording](https://github.com/ImaJin14/Ndahi-Connect/issues/364#issuecomment-7211152463).
