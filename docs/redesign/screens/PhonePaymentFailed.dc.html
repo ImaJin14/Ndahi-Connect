@@ -40,10 +40,10 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div class="row"><span style="color: #5c6963">{{t.bundle}}</span><strong>Personal Unlimited · 7 {{t.days}} · 2 {{t.devs}}</strong></div>
       <div class="row"><span style="color: #5c6963">{{t.bundlePrice}}</span><strong>{{price}}</strong></div>
       <sc-if value="{{feeKnown}}" hint-placeholder-val="{{ true }}">
-        <div class="row"><span style="color: #5c6963">{{t.feeLabel}}</span><strong>{{fee}}</strong></div>
+        <div class="row"><span style="color: #5c6963">{{feeLabel}}</span><strong>{{fee}}</strong></div>
         <div class="row"><span style="color: #5c6963">{{t.total}}</span><strong>{{total}}</strong></div>
       </sc-if>
-      <div class="row"><span style="color: #5c6963">{{t.payWith}}</span><strong>{{net}} · 6•• •• 12 45</strong></div>
+      <div class="row"><span style="color: #5c6963">{{t.payWith}}</span><strong>{{paidWith}}</strong></div>
       <div class="row" style="border-bottom: 0"><span style="color: #5c6963">{{refLabel}}</span><span style="display: flex; align-items: center; gap: 8px"><strong style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">{{ref}}</strong><button type="button" class="copy" onClick="{{copy}}">{{copyLabel}}</button></span></div>
     </section>
     <sc-if value="{{isPending}}" hint-placeholder-val="{{ false }}">
@@ -67,7 +67,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"reason":{"editor":"enum","options":["lowBalance","expired","cancelled","wrongNetwork","pending","unclear"],"default":"lowBalance"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"reason":{"editor":"enum","options":["lowBalance","expired","cancelled","wrongNetwork","pending","unclear","cardDeclined","cardCancelled"],"default":"lowBalance"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { checks: 3, copied: false }; }
   renderVals() {
@@ -81,9 +81,9 @@ class Component extends DCLogic {
     // closest to the 2 devices asked for (then longer validity, then display order): 7 days · 1 device.
     const cheaper = { name: fr ? 'Personal Unlimited · 7 jours · 1 appareil' : 'Personal Unlimited · 7 days · 1 device', total: 2500 + Math.round(2500 * 0.02) };
     const net = 'MTN MoMo', netShort = 'MTN';
-    const T = fr ? { top: 'Acheter un forfait', help: 'Aide', number: 'Numéro Mobile Money', details: 'Détails du paiement', bundle: 'Forfait', days: 'jours', devs: 'appareils', bundlePrice: 'Prix du forfait', feeLabel: 'Frais de paiement mobile (2 %)', total: 'Total à payer', payWith: 'Payé avec', retry: 'Réessayer', checkAgain: 'Vérifier à nouveau', useOther: 'Payer avec Orange Money', noMoney: "Aucun argent n'a été débité.", dontPay: 'Ne payez pas à nouveau pour le moment : vous pourriez être débité deux fois.', copy: 'Copier', copied: 'Copié', help2: "Obtenir de l'aide pour ce paiement", change: 'Changer de numéro ou de réseau', choose: 'Choisir un autre forfait' }
-                 : { top: 'Buy a bundle', help: 'Help', number: 'Mobile Money number', details: 'Payment details', bundle: 'Bundle', days: 'days', devs: 'devices', bundlePrice: 'Bundle Price', feeLabel: 'Mobile Payment Fee (2%)', total: 'Total to Pay', payWith: 'Paid with', retry: 'Retry', checkAgain: 'Check again', useOther: 'Pay with Orange Money', noMoney: 'No money was taken.', dontPay: "Please don't pay again yet — you could be charged twice.", copy: 'Copy', copied: 'Copied', help2: 'Get help with this payment', change: 'Change number or network', choose: 'Choose another bundle' };
-    const X = 'M18 6 6 18M6 6l12 12', CLOCK = 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', WALLET = 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3ZM3 7l12-4v4M17 13h.01', SIM = 'M6 3h9l4 4v14H6ZM9 12h6v5H9Z', Q = 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z';
+    const T = fr ? { top: 'Acheter un forfait', help: 'Aide', number: 'Numéro Mobile Money', details: 'Détails du paiement', bundle: 'Forfait', days: 'jours', devs: 'appareils', bundlePrice: 'Prix du forfait', feeLabel: 'Frais de paiement mobile (2 %)', total: 'Total à payer', payWith: 'Payé avec', retry: 'Réessayer', checkAgain: 'Vérifier à nouveau', useOther: 'Payer avec Orange Money', cardFee: 'Frais de paiement par carte', momoInstead: 'Payer avec Mobile Money', noMoney: "Aucun argent n'a été débité.", dontPay: 'Ne payez pas à nouveau pour le moment : vous pourriez être débité deux fois.', copy: 'Copier', copied: 'Copié', help2: "Obtenir de l'aide pour ce paiement", change: 'Changer de numéro ou de réseau', choose: 'Choisir un autre forfait' }
+                 : { top: 'Buy a bundle', help: 'Help', number: 'Mobile Money number', details: 'Payment details', bundle: 'Bundle', days: 'days', devs: 'devices', bundlePrice: 'Bundle Price', feeLabel: 'Mobile Payment Fee (2%)', total: 'Total to Pay', payWith: 'Paid with', retry: 'Retry', checkAgain: 'Check again', useOther: 'Pay with Orange Money', cardFee: 'Card Payment Fee', momoInstead: 'Pay with Mobile Money instead', noMoney: 'No money was taken.', dontPay: "Please don't pay again yet — you could be charged twice.", copy: 'Copy', copied: 'Copied', help2: 'Get help with this payment', change: 'Change number or network', choose: 'Choose another bundle' };
+    const X = 'M18 6 6 18M6 6l12 12', CLOCK = 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', WALLET = 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3ZM3 7l12-4v4M17 13h.01', SIM = 'M6 3h9l4 4v14H6ZM9 12h6v5H9Z', Q = 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', CARD = 'M2 6h20v12H2ZM2 10h20M6 15h4';
     const red = ['#fbe4e4', '#8a2a2a'], amber = ['#fff4e0', '#6b3a00'], grey = ['#eef0ee', '#3d4a44'];
     const lowBody = feeKnown
       ? (fr ? ['Solde MoMo/OM insuffisant. Il vous faut au moins ', num(total), ' sur votre compte pour couvrir le forfait + 2 % de frais de paiement.'] : ['Insufficient MoMo/OM balance. You need at least ', num(total), ' in your wallet to cover the bundle + 2% payment fee.'])
@@ -104,7 +104,14 @@ class Component extends DCLogic {
         money: T.dontPay, retry: false, pending: true, sec: [T.help2, 'PhoneHelp.dc.html'] },
       unclear: { tone: grey, path: Q, title: fr ? 'Paiement non confirmé' : "We couldn't confirm this payment",
         body: fr ? [`${netShort} n'a pas donné de réponse claire. Si de l'argent a quitté votre compte, votre forfait s'activera ou le montant vous sera rendu.`, '', ''] : [`${netShort} didn't give a clear answer. If money left your wallet, your bundle will activate or the amount will be returned.`, '', ''],
-        money: T.dontPay, retry: false, pending: true, sec: [T.help2, 'PhoneHelp.dc.html'] }
+        money: T.dontPay, retry: false, pending: true, sec: [T.help2, 'PhoneHelp.dc.html'] },
+      // Card (Flutterwave's card page). The bank's refusal or a closed card page: nothing was charged.
+      cardDeclined: { tone: red, path: CARD, title: fr ? 'Carte refusée' : 'Card declined',
+        body: fr ? ['Votre banque a refusé ce paiement. Vérifiez votre carte ou essayez-en une autre, ou payez avec Mobile Money.', '', ''] : ['Your bank declined this payment. Check your card or try another one, or pay with Mobile Money.', '', ''],
+        money: fr ? "Votre carte n'a pas été débitée." : "Your card wasn't charged.", retry: true, card: true, sec: [T.momoInstead, 'PhoneBuyBundle.dc.html'] },
+      cardCancelled: { tone: amber, path: CARD, title: fr ? 'Paiement par carte non terminé' : 'Card payment not finished',
+        body: fr ? ['La page de paiement par carte a été fermée avant la fin du paiement. Touchez Réessayer pour la rouvrir.', '', ''] : ['The card page was closed before the payment finished. Tap Retry to open it again.', '', ''],
+        money: fr ? "Votre carte n'a pas été débitée." : "Your card wasn't charged.", retry: true, card: true, sec: [T.momoInstead, 'PhoneBuyBundle.dc.html'] }
     }[r];
     const isPending = !!V.pending;
     const hasSwitch = r === 'lowBalance' && feeKnown;
@@ -112,8 +119,9 @@ class Component extends DCLogic {
       t: T, title: V.title, bodyA: V.body[0], bodyAmount: V.body[1], bodyB: V.body[2],
       iconWrap: `width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: ${V.tone[0]}`, iconColor: V.tone[1], iconPath: V.path,
       moneyLine: V.money, moneyStyle: 'margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; ' + (isPending ? 'background: #fff4e0; color: #6b3a00;' : 'background: #eaf6d5; color: #345000;'),
-      price: num(base), fee: num(fee), total: num(total), feeKnown, net,
-      refLabel: fr ? 'Référence' : 'Reference', ref: r === 'wrongNetwork' || r === 'expired' ? 'NC-PAY-2411-0042' : 'MP241124.1432.A7731',
+      price: num(base), fee: V.card ? '[CARD FEE] XAF' : num(fee), total: V.card ? '[TOTAL] XAF' : num(total), feeKnown: feeKnown || !!V.card, net,
+      feeLabel: V.card ? T.cardFee : T.feeLabel, paidWith: V.card ? 'Visa •••• 4242' : `${net} · 6•• •• 12 45`,
+      refLabel: fr ? 'Référence' : 'Reference', ref: V.card ? '8312456790' : r === 'wrongNetwork' || r === 'expired' ? 'NC-PAY-2411-0042' : 'MP241124.1432.A7731',
       copyLabel: this.state.copied ? T.copied : T.copy, copy: () => this.setState({ copied: true }),
       isPending, isWrong: !!V.wrong, hasSwitch, hasRetry: V.retry, retryClass: hasSwitch ? 'btn2' : 'btn',
       switchLabel: fr ? `Passer à ${cheaper.name} (${num(cheaper.total)})` : `Switch to ${cheaper.name} (${num(cheaper.total)})`,

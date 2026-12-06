@@ -457,3 +457,32 @@ Owner, 5 Dec, asked how someone joining another person's bundle should reach Hom
 - Back now goes where the canvas draws it. Help's Back goes to Account (`PhoneHelp`), and Package rules' Back goes to Help, labelled "Back to help" (`PhoneBillingTerms`). Both went to the dashboard before.
 - Package rules is also opened from Internet, Buy a bundle and Home's renewal. From those screens the phone's own back gesture returns to the screen that opened it.
 - Making the on-page Back do the same would differ from the canvas, so it waits for the owner.
+
+## Card payments through Flutterwave (owner, 6 Dec)
+
+Owner, 6 Dec: "let's include card payments using flutterwave". The owner then chose the design first, cards in every place that takes a payment, MeSomb kept for Mobile Money with Flutterwave for cards only, and the card fee paid by the customer and shown before paying.
+
+This adds to "Billing", "Payment fees are shown before paying (19 Nov)", "Public store restyle (23 Nov)" and the 24 Nov fee section. Mobile Money stays the default everywhere, and none of its rules change.
+
+- **Where:** Buy a bundle, Buy for someone else, renewing, the signed-in store checkout, the guest store checkout and Pay in 3 instalments. "Pay with" has three choices: **MTN MoMo · Orange Money · Card** (FR **Carte**). Canvas: `PhoneBuyBundle`, `PhoneBuyForOther`, `PhoneCheckout` and `PhoneGuestCheckout` (prop `method=card`), `PhoneRenew` (`method=card`), `PhonePaymentFailed` (`reason` cardDeclined, cardCancelled), `PhoneReceipt` (`method=card`). `PhoneHotspot`, `Shop` and `ProductDesktop` now say "MTN MoMo, Orange Money or card". `PhonePromoBuy` (Black Friday, ended) is unchanged. The desktop boards wait until desktop mode returns (2 Dec).
+- **How:** card details are never entered on an NDAHI page. **Pay Now** sends the customer to Flutterwave's own secure card page (Flutterwave Standard, card only), and Flutterwave sends them back to the same screen. Visa and Mastercard, in XAF. NDAHI never handles card numbers, which keeps it on the lightest card-security (PCI DSS) level for a redirect to the provider's page.
+- **Confirmation:** as for Mobile Money, only a verified result confirms a payment. That means Flutterwave's signed webhook, or a server-side verify of the transaction, checking the amount, currency and our reference. The return to our page never proves payment, whatever its address says. The waiting screen ("Pay with your card") updates itself, has **Open the card page again**, and links to the failure screen.
+- **Fee:** the customer pays it. It shows before paying as **Card Payment Fee ([CARD %])** with the total, like the Mobile Money fee. `[CARD %]`, `[CARD FEE]` and `[TOTAL]` come from the server (a `PAYMENT_FEE_CARD` rule from the Flutterwave contract, beside `PAYMENT_FEE_MTN` and `PAYMENT_FEE_ORANGE`). Card has no operator prompt to show a fee in, so **Card is offered only while its fee is verified**. With no verified rule, the choice isn't shown.
+- **Email:** Flutterwave needs one for a card payment, so Card asks for it, prefilled from the account. In guest checkout it's required for Card and stays optional for Mobile Money. The phone number is still asked, because it's the account and the order's identity.
+- **Failures:** Card declined (the bank refused) and Card payment not finished (the card page was closed). Both say "Your card wasn't charged", with **Retry** and **Pay with Mobile Money instead**. Pending and unclear results keep their current screens.
+- **Receipts and refunds:** the receipt says "Total charged (confirmed by Flutterwave)", **Card Payment Fee**, "Paid with Visa •••• 4242" (brand and last four from Flutterwave) and Flutterwave's transaction ID as the provider reference. A refund goes back to the card that paid, through Flutterwave's refund API, and the copy says a bank can take up to 15 days to show it.
+- **Renewing** names the last method ("· Card"). A card is never saved, so buying again opens the card page again.
+- **Rules that named Mobile Money:**
+  - A gift reserved for a number is still claimed with the number and its code. Paying by card from an account with that number doesn't claim it automatically. Only Mobile Money proves the number.
+  - Points are earned on card bundle payments too, on the price only, never the fee.
+  - The referral checks use the account's number for a card payment. Many friends paid with one card (same brand, last four and expiry) is held for owner review, like one Mobile Money number.
+  - Pay in 3: each instalment carries its own fee for the method used.
+- **Admin:** Payments, Cash and the customer page show the method (Card · Visa •••• 4242) and the provider (Flutterwave). Card settlements are Flutterwave's, kept apart from MeSomb's.
+- **Server (not a redesign screen task):**
+  - card payments are a switch on the API, `CARD_PAYMENTS` (off unless set), beside `PAYMENT_MODE=mesomb`;
+  - the production check requires `FLW_SECRET_KEY` and `FLW_SECRET_HASH` while it's on;
+  - the existing `/api/webhooks/flutterwave` route takes card events;
+  - the adapter (`lib/payments.mjs`) gains a hosted-checkout create with `payment_options: card` and a return URL;
+  - the purchase routes accept `network: card` only while the switch is on and the fee is verified.
+
+**Still open for the owner:** the card fee rate from the Flutterwave contract, and confirmation that the Flutterwave account may take card payments in XAF (an owner task). Whether the brochure and the invite page mention cards. They still say Mobile Money only.

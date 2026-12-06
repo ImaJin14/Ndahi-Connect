@@ -42,7 +42,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 
       <sc-if value="{{isEnded}}" hint-placeholder-val="{{ false }}">
         <div style="display: flex; flex-direction: column; gap: 10px">
-          <a class="btn" href="PhoneBuyBundle.dc.html">Buy the same bundle again<span style="font-size: 13px; font-weight: 600">[TOTAL] XAF incl. 2% payment fee · MTN MoMo 6•• •• 12 45</span></a>
+          <a class="btn" href="PhoneBuyBundle.dc.html">Buy the same bundle again<span style="font-size: 13px; font-weight: 600">{{againLine}}</span></a>
           <a class="btn2" href="PhoneBuyBundle.dc.html">Choose a different plan</a>
         </div>
       </sc-if>
@@ -64,7 +64,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   <dc-import name="TabBar" current="home" hint-size="390px,74px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"moment":{"editor":"enum","options":["endsSoon","ended"],"default":"endsSoon"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"moment":{"editor":"enum","options":["endsSoon","ended"],"default":"endsSoon"},"method":{"editor":"enum","options":["mtn","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { push: true, remind: true }; }
   renderVals() {
@@ -75,7 +75,7 @@ class Component extends DCLogic {
       endsSoon: { hello: 'Ends tomorrow.', pushT: '[PLAN 2] ends tomorrow at 18:03', pushB: "You'll be able to buy your next bundle in one tap once it ends.",
         pillText: 'Ends tomorrow', pill: amber, big: '1 day 2 h', bigSub: 'left · ends 18:03 tomorrow', w: 88, color: '#c47a00',
         note: 'Data is unlimited until then. Your next bundle can be bought the moment this one ends.',
-        tipTitle: 'Next bundle', tip: "When it ends we'll show a one-tap button to buy [PLAN 2] again with the same Mobile Money number." },
+        tipTitle: 'Next bundle', tip: "When it ends we'll show a one-tap button to buy [PLAN 2] again with the same payment method." },
       ended: { hello: 'Your bundle ended.', pushT: 'Your [PLAN 2] has ended', pushB: 'Tap to buy it again in one step.',
         pillText: 'Ended', pill: grey, big: 'Ended', bigSub: 'today at 18:03', w: 100, color: '#b8c7bd',
         note: "Buy again and you're back online straight away on this device.",
@@ -86,6 +86,8 @@ class Component extends DCLogic {
       pillText: v.pillText, pill: 'padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; ' + v.pill,
       big: v.big, bigSub: v.bigSub, bar: `width: ${v.w}%; height: 100%; border-radius: 999px; background: ${v.color}`,
       note: v.note, tipTitle: v.tipTitle, tip: v.tip,
+      // The way the last bundle was paid. A card payment opens Flutterwave's card page again.
+      againLine: (this.props.method ?? 'mtn') === 'card' ? '[TOTAL] XAF incl. card payment fee · Card' : '[TOTAL] XAF incl. 2% payment fee · MTN MoMo 6•• •• 12 45',
       isEnded: m === 'ended', notEnded: m !== 'ended',
       remind: s.remind, flip: () => this.setState({ remind: !s.remind })
     };

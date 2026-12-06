@@ -51,13 +51,13 @@ a{color:#003b2b}a:hover{color:#062a20}
   <sc-if value="{{isDetails}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; overflow: hidden; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px">
       <div><label class="lbl" for="gn">Full name</label><input class="in" id="gn" value="Paul T." autocomplete="name"></div>
-      <div><label class="lbl" for="gp">Mobile Money number <span style="font-weight: 500; color: #5c6963">— the one that pays</span></label><input class="in" id="gp" type="tel" value="6•• •• 88 02"></div>
-      <div><label class="lbl" for="ge">Email <span style="font-weight: 500; color: #5c6963">— optional, for order updates</span></label><input class="in" id="ge" type="email" placeholder="you@example.com"></div>
+      <div><label class="lbl" for="gp">{{numberLabel}} <span style="font-weight: 500; color: #5c6963">{{numberHint}}</span></label><input class="in" id="gp" type="tel" value="6•• •• 88 02"></div>
+      <div><label class="lbl" for="ge">Email <span style="font-weight: 500; color: #5c6963">{{emailHint}}</span></label><input class="in" id="ge" type="email" value="{{emailValue}}" placeholder="you@example.com"></div>
       <div style="padding: 10px 12px; border-radius: 12px; border: 2px solid #003b2b; background: #fffef9; font-size: 14px"><strong style="display: block">Collect at [PICKUP LOCATION]</strong><span style="color: #5c6963">Delivery comes later</span></div>
       <fieldset style="border: 0; margin: 0; padding: 0">
         <legend style="font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0">Pay with</legend>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-          <sc-for list="{{methods}}" as="m" hint-placeholder-count="2">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{methods}}" as="m" hint-placeholder-count="3">
             <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}}</button>
           </sc-for>
         </div>
@@ -65,18 +65,19 @@ a{color:#003b2b}a:hover{color:#062a20}
     </main>
     <div class="foot">
       <div style="display: flex; justify-content: space-between; font-size: 14px; color: #3d4a44"><span>Item</span><span>[PRICE] FCFA</span></div>
-      <div style="display: flex; justify-content: space-between; font-size: 14px; color: #3d4a44; margin-top: 4px"><span>Mobile Payment Fee (2%)</span><span>[FEE] FCFA</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; color: #3d4a44; margin-top: 4px"><span>{{feeLabel}}</span><span>{{feeAmount}} FCFA</span></div>
       <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 4px; padding-top: 6px; border-top: 1px solid #dfe5dc"><span style="font-weight: 700; font-size: 14px">Total to Pay</span><strong style="font-size: 20px">[TOTAL] FCFA</strong></div>
-      <p role="note" style="margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">Ensure you have at least <strong>[TOTAL] FCFA</strong> in your {{methodName}} wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.</p>
+      <sc-if value="{{isMomo}}" hint-placeholder-val="{{ true }}"><p role="note" style="margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">Ensure you have at least <strong>[TOTAL] FCFA</strong> in your {{methodName}} wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.</p></sc-if>
+      <sc-if value="{{isCard}}" hint-placeholder-val="{{ false }}"><p role="note" style="margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">You'll enter your card on Flutterwave's secure page — NDAHI never sees your card number. Your card is charged <strong>[TOTAL] FCFA</strong> (includes the card payment fee). Your bank may ask you to approve it.</p></sc-if>
       <button type="button" class="btn" onClick="{{toWait}}">Pay Now</button>
     </div>
   </sc-if>
 
   <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
-      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20H5ZM10 18h4M12 7v4l2 2"></path></svg></div>
-      <h1 class="h1">Approve on your phone</h1>
-      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">A {{methodName}} request for <strong>[TOTAL] FCFA</strong> (incl. [FEE] FCFA fee) was sent to 6•• •• 88 02. If this page closes, reopen the store in the same browser to pick up where you left off.</p>
+      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{waitIcon}}"></path></svg></div>
+      <h1 class="h1">{{waitTitle}}</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">{{waitA}}<strong>[TOTAL] FCFA</strong>{{waitB}}</p>
     </main>
     <div class="foot" style="display: flex; flex-direction: column; gap: 10px">
       <button type="button" class="btn" onClick="{{toDone}}">Check status</button>
@@ -103,18 +104,27 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"step":{"editor":"enum","options":["choose","details","wait","done"],"default":"choose"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { step: 'choose', method: 'mtn' }; }
+  constructor(props) { super(props); this.state = { step: props.step ?? 'choose', method: props.method ?? 'mtn' }; }
   renderVals() {
     const s = this.state;
     const go = (step) => () => this.setState({ step });
-    const mBase = 'min-height: 48px; border-radius: 12px; font: 600 15px "DM Sans", sans-serif; color: #10241c; cursor: pointer; ';
-    const methods = [['mtn', 'MTN MoMo'], ['orange', 'Orange Money']].map(([id, label]) => ({ label, pressed: id === s.method ? 'true' : 'false', style: mBase + (id === s.method ? 'border: 2px solid #003b2b; background: #f3f9e8;' : 'border: 1px solid #b8c7bd; background: #fffef9;'), pick: () => this.setState({ method: id }) }));
+    const card = s.method === 'card';
+    const mBase = 'min-height: 48px; border-radius: 12px; padding: 0 4px; font: 600 14px "DM Sans", sans-serif; color: #10241c; cursor: pointer; ';
+    const methods = [['mtn', 'MTN MoMo'], ['orange', 'Orange Money'], ['card', 'Card']].map(([id, label]) => ({ label, pressed: id === s.method ? 'true' : 'false', style: mBase + (id === s.method ? 'border: 2px solid #003b2b; background: #f3f9e8;' : 'border: 1px solid #b8c7bd; background: #fffef9;'), pick: () => this.setState({ method: id }) }));
     return {
       isChoose: s.step === 'choose', isDetails: s.step === 'details', isWait: s.step === 'wait', isDone: s.step === 'done',
       title: { choose: 'Checkout', details: 'Guest checkout', wait: 'Waiting for payment', done: 'Order confirmed' }[s.step],
       methods, methodName: s.method === 'mtn' ? 'MTN MoMo' : 'Orange Money',
+      // Card: Flutterwave's secure card page; offered only while the card fee is verified.
+      isCard: card, isMomo: !card, feeLabel: card ? 'Card Payment Fee ([CARD %])' : 'Mobile Payment Fee (2%)', feeAmount: card ? '[CARD FEE]' : '[FEE]',
+      waitTitle: card ? 'Pay with your card' : 'Approve on your phone', waitIcon: card ? 'M2 6h20v12H2ZM2 10h20M6 15h4' : 'M5 2h14v20H5ZM10 18h4M12 7v4l2 2',
+      // A card payment needs an email (the card receipt and tracking link go there); Mobile Money keeps it optional.
+      numberLabel: card ? 'Phone number' : 'Mobile Money number', numberHint: card ? '— for your order' : '— the one that pays',
+      emailHint: card ? '— for your receipt and tracking link' : '— optional, for order updates', emailValue: card ? 'paul.t@example.com' : '',
+      waitA: card ? "Flutterwave's secure card page opened for " : `A ${s.method === 'mtn' ? 'MTN MoMo' : 'Orange Money'} request for `,
+      waitB: card ? " (incl. [CARD FEE] FCFA fee). When you're done you come back here. If this page closes, reopen the store in the same browser to pick up where you left off." : ' (incl. [FEE] FCFA fee) was sent to 6•• •• 88 02. If this page closes, reopen the store in the same browser to pick up where you left off.',
       toChoose: go('choose'), toDetails: go('details'), toWait: go('wait'), toDone: go('done')
     };
   }

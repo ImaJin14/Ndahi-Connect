@@ -77,23 +77,29 @@ a{color:#003b2b}a:hover{color:#062a20}
         </ul>
       </section>
       <div><label class="lbl" for="msg">Add a note <span style="font-weight: 500; color: #5c6963">(optional)</span></label><input class="in" id="msg" value="For your calls with the family ❤"></div>
+      <fieldset style="border: 0; margin: 0; padding: 0">
+        <legend class="leg">Pay with</legend>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{methods}}" as="m" hint-placeholder-count="3"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}}</button></sc-for>
+        </div>
+      </fieldset>
     </main>
     <div class="foot">
       <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3d4a44">
         <div style="display: flex; justify-content: space-between"><span>Bundle Price</span><span style="color: #10241c">{{priceText}}</span></div>
-        <div style="display: flex; justify-content: space-between"><span>Mobile Payment Fee (2%)</span><span style="color: #10241c">{{feeText}}</span></div>
+        <div style="display: flex; justify-content: space-between"><span>{{feeLabel}}</span><span style="color: #10241c">{{feeText}}</span></div>
         <div style="display: flex; justify-content: space-between; padding-top: 4px; border-top: 1px solid #dfe5dc"><strong style="color: #10241c">Total to Pay</strong><strong style="color: #10241c">{{totalText}}</strong></div>
       </div>
-      <p role="note" style="margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">Ensure you have at least <strong>{{totalText}}</strong> in your MTN MoMo wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.</p>
+      <p role="note" style="margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 12px; line-height: 1.45">{{note1}}<strong>{{totalText}}</strong>{{note2}}</p>
       <button type="button" class="btn" onClick="{{toWait}}">Pay Now</button>
     </div>
   </sc-if>
 
   <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
-      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20H5ZM10 18h4M12 7v4l2 2"></path></svg></div>
-      <h1 class="h1">Approve on your phone</h1>
-      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">An MTN MoMo request for <strong>[TOTAL] XAF</strong> (incl. [FEE] XAF fee) was sent to your number. This screen updates by itself.</p>
+      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{waitIcon}}"></path></svg></div>
+      <h1 class="h1">{{waitTitle}}</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">{{waitA}}<strong>[TOTAL] XAF</strong>{{waitB}}</p>
     </main>
     <div class="foot"><button type="button" class="btn" onClick="{{toDone}}">Check status</button><a class="btn2" href="PhonePaymentFailed.dc.html">Payment didn't go through?</a></div>
   </sc-if>
@@ -118,9 +124,9 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"recipient":{"editor":"enum","options":["noAccount","hasAccount","activeBundle"],"default":"noAccount"},"step":{"editor":"enum","options":["who","plan","wait","done"],"default":"who"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"recipient":{"editor":"enum","options":["noAccount","hasAccount","activeBundle"],"default":"noAccount"},"step":{"editor":"enum","options":["who","plan","wait","done"],"default":"who"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { step: props.step ?? 'who', who: props.recipient ?? 'noAccount', kind: props.kind ?? 'personal', dur: '7d', dev: 2, shared: false }; }
+  constructor(props) { super(props); this.state = { step: props.step ?? 'who', who: props.recipient ?? 'noAccount', kind: props.kind ?? 'personal', dur: '7d', dev: 2, shared: false, method: props.method ?? 'mtn' }; }
   renderVals() {
     const s = this.state;
     const go = (step) => () => this.setState({ step });
@@ -153,13 +159,23 @@ class Component extends DCLogic {
       hasAccount: ['Sent to Mama Ngum', "It's in her account now and she's been notified. The code below is a backup in case she asks."],
       activeBundle: ['Saved for Mama Ngum', "It's waiting in her account and starts when her current bundle ends on 18 Nov. She's been notified."]
     }[s.who];
+    // Card: Flutterwave's secure card page; its fee and total come from the server.
+    const card = s.method === 'card', net = s.method === 'mtn' ? 'MTN MoMo' : 'Orange Money';
+    const mBase = 'min-height: 46px; padding: 0 4px; border-radius: 12px; font: 600 14px "DM Sans", sans-serif; color: #10241c; cursor: pointer; ';
+    const methods = [['mtn', 'MTN MoMo'], ['orange', 'Orange Money'], ['card', 'Card']].map(([id, label]) => ({ label, pressed: id === s.method ? 'true' : 'false', style: mBase + (id === s.method ? 'border: 2px solid #003b2b; background: #f3f9e8;' : 'border: 1px solid #b8c7bd; background: #fffef9;'), pick: () => this.setState({ method: id }) }));
     return {
+      methods, feeLabel: card ? 'Card Payment Fee ([CARD %])' : 'Mobile Payment Fee (2%)',
+      note1: card ? "You'll enter your card on Flutterwave's secure page — NDAHI never sees your card number. Your card is charged " : 'Ensure you have at least ',
+      note2: card ? ' (includes the card payment fee).' : ` in your ${net} wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.`,
+      waitTitle: card ? 'Pay with your card' : 'Approve on your phone', waitIcon: card ? 'M2 6h20v12H2ZM2 10h20M6 15h4' : 'M5 2h14v20H5ZM10 18h4M12 7v4l2 2',
+      waitA: card ? "Flutterwave's secure card page opened for " : `An ${net} request for `,
+      waitB: card ? " (incl. [CARD FEE] XAF fee). When you're done you come back here — this screen updates by itself." : ' (incl. [FEE] XAF fee) was sent to your number. This screen updates by itself.',
       isWho: s.step === 'who', isPlan: s.step === 'plan', isWait: s.step === 'wait', isDone: s.step === 'done',
       stepLabel: { who: 'Step 1 of 3', plan: 'Step 2 of 3', wait: 'Step 3 of 3', done: 'Done' }[s.step],
       cases, toPlan: go('plan'), toWait: go('wait'), toDone: go('done'),
       kinds, durations, devices, perks, isPersonal: !wisp,
       planName: wisp ? 'Home WISP Unlimited · 30 days' : `Personal Unlimited · ${dur[s.dur]} · ${devWord(s.dev)}`,
-      priceText: xaf(price), feeText: xaf(fee), totalText: xaf(price + fee),
+      priceText: xaf(price), feeText: card ? '[CARD FEE] XAF' : xaf(fee), totalText: card ? '[TOTAL] XAF' : xaf(price + fee),
       doneTitle: done[0], doneBody: done[1],
       shareLabel: s.shared ? 'Shared' : (s.who === 'noAccount' ? 'Share code on WhatsApp' : 'Share code anyway'),
       share: () => this.setState({ shared: true })

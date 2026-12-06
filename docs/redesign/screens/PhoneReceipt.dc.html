@@ -46,7 +46,7 @@ a{color:#003b2b}a:hover{color:#062a20}
       <div class="dr"><dt>{{t.fee}}</dt><dd>{{fee}}</dd></div>
       <div class="dr"><dt>{{t.total}}</dt><dd>{{total}}</dd></div>
       <div class="dr"><dt>{{t.validity}}</dt><dd>{{t.validityVal}}</dd></div>
-      <div class="dr"><dt>{{t.paidWith}}</dt><dd>MTN MoMo · 6•• •• 12 45</dd></div>
+      <div class="dr"><dt>{{t.paidWith}}</dt><dd>{{paidWith}}</dd></div>
       <div class="dr" style="border-bottom: 0"><dt>{{refLabel}}</dt><dd style="display: flex; align-items: center; gap: 8px"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">{{ref}}</span><button type="button" class="copy" onClick="{{copy}}">{{copyLabel}}</button></dd></div>
     </dl>
     <p style="margin: 0; color: #5c6963; font-size: 12px; line-height: 1.45">{{t.support}} <a href="PhoneHelp.dc.html" style="font-weight: 700">{{t.contact}}</a>.</p>
@@ -78,7 +78,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"activation":{"editor":"enum","options":["active","activating"],"default":"active"},"ref":{"editor":"enum","options":["provider","ndahi"],"default":"provider"},"refund":{"editor":"enum","options":["none","form","requested"],"default":"none"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"activation":{"editor":"enum","options":["active","activating"],"default":"active"},"ref":{"editor":"enum","options":["provider","ndahi"],"default":"provider"},"refund":{"editor":"enum","options":["none","form","requested"],"default":"none"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"method":{"editor":"enum","options":["mtn","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { shared: false, saved: false, copied: false, refund: props.refund ?? 'none' }; }
   renderVals() {
@@ -101,15 +101,23 @@ class Component extends DCLogic {
         askRefund: 'Request a refund', rfIntro: 'For receipt NC-2411-0457 · 4,080 XAF. NDAHI reviews every request; the money goes back to the number that paid once MTN confirms it.',
         rfLabel: 'What went wrong?', rfExample: 'The bundle never started on my phone.', rfNote: "You'll see the answer on this receipt and in Activity.", cancel: 'Cancel', send: 'Send request',
         reqTitle: 'Refund requested · 25 Nov', reqBody: 'NDAHI is reviewing it. The answer shows here and in Activity; the money goes back to the number that paid once MTN confirms it.' };
+    // Paid by card (Flutterwave): the card's wording, fee and refund route.
+    const card = (this.props.method ?? 'mtn') === 'card';
+    const C = card ? (fr ? { debited: 'Total débité (confirmé par Flutterwave)', fee: 'Frais de paiement par carte',
+        rfIntro: 'Pour le reçu NC-2411-0457 · [TOTAL] XAF. NDAHI examine chaque demande ; l’argent revient sur la carte qui a payé, une fois que Flutterwave le confirme. Votre banque peut mettre jusqu’à 15 jours pour l’afficher.',
+        reqBody: 'NDAHI l’examine. La réponse s’affiche ici et dans Activité ; l’argent revient sur la carte qui a payé, une fois que Flutterwave le confirme.' }
+      : { debited: 'Total charged (confirmed by Flutterwave)', fee: 'Card Payment Fee', total: 'Total charged',
+        rfIntro: 'For receipt NC-2411-0457 · [TOTAL] XAF. NDAHI reviews every request; the money goes back to the card that paid once Flutterwave confirms it. Your bank can take up to 15 days to show it.',
+        reqBody: 'NDAHI is reviewing it. The answer shows here and in Activity; the money goes back to the card that paid once Flutterwave confirms it.' }) : {};
     return {
-      t: T,
+      t: { ...T, ...C }, paidWith: card ? 'Visa •••• 4242' : 'MTN MoMo · 6•• •• 12 45',
       bundle: fr ? 'Personal Unlimited · 7 jours · 2 appareils' : 'Personal Unlimited · 7 days · 2 devices',
-      price: num(4000), fee: num(80), total: num(4080),
+      price: num(4000), fee: card ? '[CARD FEE] XAF' : num(80), total: card ? '[TOTAL] XAF' : num(4080),
       actLine: active ? (fr ? 'Actif depuis 14:33' : 'Active since 14:33') : (fr ? 'Activation en cours…' : 'Activating…'),
       actIcon: active ? '✓' : '…',
       actStyle: active ? 'background: #eaf6d5; color: #345000;' : 'background: #fff4e0; color: #6b3a00;',
       refLabel: provider ? (fr ? 'Référence opérateur' : 'Provider reference') : (fr ? 'ID de paiement NDAHI' : 'NDAHI payment ID'),
-      ref: provider ? 'MP241124.1432.A7731' : 'NC-PAY-2411-0457',
+      ref: provider ? (card ? '8312456790' : 'MP241124.1432.A7731') : 'NC-PAY-2411-0457',
       copyLabel: s.copied ? T.copied : T.copy, copy: () => this.setState({ copied: true }),
       shareLabel: s.shared ? T.shared : T.share, share: () => this.setState({ shared: true }),
       pdfLabel: s.saved ? T.saved : T.pdf, download: () => this.setState({ saved: true }),
