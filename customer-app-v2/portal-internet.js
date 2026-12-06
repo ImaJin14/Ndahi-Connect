@@ -32,7 +32,7 @@ export function internetSwitch({ usage = false } = {}) {
 // The plan card (canvas): phones show "Active · plan", when it ends, data left
 // and a meter, with the buy-next note below it; from 768px the card titles the
 // plan and holds the note. The bundle's facts are in its history row.
-export function internetBundle({ result, active, current, canPurchase }) {
+export function internetBundle({ result, active, current, canPurchase, hotspot = false }) {
   // Not started yet (owner, 3 Dec; canvas PhoneInternet, state waiting).
   if (!active && result.bundleStatus?.bundle?.waiting === true) return waitingBundle(result);
   const plan = current && current.plan;
@@ -57,6 +57,7 @@ export function internetBundle({ result, active, current, canPurchase }) {
     ${note ? `<p class="portal-bundle__note nd-wide-only">${note}<a href="/billing-terms.html">${h(L("portalPackageRules"))}</a></p>` : ""}
   </div>
   ${note ? `<p class="portal-internet__note nd-narrow-only" role="status">${note}<a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>` : ""}
+  ${active && hotspot ? `<div data-connect-active><button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(L("connectDevice"))}</button><p class="nd-meta portal-internet__wait-message" data-waiting-message role="status" hidden></p></div>` : ""}
   ${actions}
   <a class="nd-btn nd-btn--block portal-internet__see" href="/onboarding.html">${h(L("portalSeeBundles"))}</a>
   <a class="portal-internet__gift" href="/gift.html">${h(L("giftLink"))}<span aria-hidden="true">›</span></a>

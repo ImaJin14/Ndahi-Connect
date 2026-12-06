@@ -9,9 +9,10 @@ import { homeWispBundle } from "../lib/home.mjs";
 import { waitingValidityHours } from "../lib/waiting-terms.mjs";
 import { redeemVoucher } from "../lib/domain/vouchers.mjs";
 import { purchasedPlan } from "../lib/api/state.mjs";
+import { pairingVoucher } from "../lib/wifi-pairing.mjs";
 
-async function fixture(t) {
-  const f = await pairingFixture({ env: { NODE_ENV: "test", PAYMENT_MODE: "mock", STORE_TARGETED_READS: "true", LOG_LEVEL: "silent" } });
+async function fixture(t, options = {}) {
+  const f = await pairingFixture({ env: { NODE_ENV: "test", PAYMENT_MODE: "mock", STORE_TARGETED_READS: "true", LOG_LEVEL: "silent" }, ...options });
   t.after(f.close);
   await f.store.transaction((s) => { seedCatalogue(s, f.now()); s.catalogue.mode = "unlimited"; });
   return f;
@@ -27,6 +28,73 @@ async function buyGift(f, phone = "670050002") {
   return { paymentId: made.body.payment.id, voucher: v };
 }
 const ownerConnect = { key: "b".repeat(32), mac: guestMac, address: "10.20.0.30" };
+
+async function preparedGift(t) {
+  const f = await fixture(t, { router: { async syncVoucher() { return { confirmed: true }; } } });
+  const { voucher } = await buyGift(f);
+  const first = await f.call("/api/account/device-management/connect", ownerConnect, { session: "other", controller: "" });
+  assert.deepEqual([first.status, first.body.code], [202, "HOTSPOT_PENDING"]);
+  await f.process(`router:sync_voucher:${voucher.id}`);
+  await f.store.transaction((s) => { const v = s.vouchers.find((item) => item.id === voucher.id); v.wifiDevicesAt = f.now().toISOString(); v.wifiDevices = []; });
+  return { f, voucher };
+}
+
+test("a confirmed gift payment belonging to the giver authorizes the recipient after router sync", async (t) => {
+  const { f, voucher } = await preparedGift(t), before = await f.store.snapshot();
+  const v = before.vouchers.find((item) => item.id === voucher.id), p = before.payments.find((item) => item.id === v.paymentId);
+  assert.equal(p.customerId, "c1"); assert.equal(v.customerId, "c2"); assert.equal(p.gift.voucherId, v.id);
+  // Each payment and gift link is necessary; mismatches and refunds fail closed.
+  for (const tamper of [
+    (s) => { s.payments.find((x) => x.id === p.id).gift.voucherId = "another-voucher"; },
+    (s) => { s.vouchers.find((x) => x.id === v.id).giftedBy = "another-giver"; },
+    (s) => { s.payments.find((x) => x.id === p.id).planId = "another-plan"; },
+    (s) => { s.payments.find((x) => x.id === p.id).confirmedAt = null; },
+    (s) => { s.payments.find((x) => x.id === p.id).status = "refunded"; },
+  ]) {
+    const changed = structuredClone(before); tamper(changed);
+    assert.equal(pairingVoucher(changed, { customerId: "c2", voucherId: v.id }, f.now()), null);
+  }
+  assert.equal(pairingVoucher(before, { customerId: "c1", voucherId: v.id }, f.now()), null, "the buyer does not own the gift");
+  const started = await f.call("/api/account/device-management/connect", ownerConnect, { session: "other", controller: "" });
+  assert.equal(started.status, 202, JSON.stringify(started.body));
+  assert.equal(started.body.request.status, "connecting");
+  const state = await f.store.snapshot(), request = state.wifiPairingRequests.find((x) => x.id === started.body.request.id);
+  await f.process(request.commandId);
+  assert.equal(f.calls.length, 1); assert.equal(f.calls[0].voucherId, v.id);
+  assert.equal((await f.store.snapshot()).wifiPairingRequests.find((x) => x.id === request.id).status, "connected");
+});
+
+test("a gift refunded before router processing is not connected", async (t) => {
+  const { f, voucher } = await preparedGift(t);
+  const started = await f.call("/api/account/device-management/connect", ownerConnect, { session: "other", controller: "" });
+  assert.equal(started.status, 202, JSON.stringify(started.body));
+  const request = (await f.store.snapshot()).wifiPairingRequests.find((x) => x.id === started.body.request.id);
+  await f.store.transaction((s) => { s.payments.find((x) => x.id === voucher.paymentId).status = "refunded"; });
+  await f.process(request.commandId);
+  assert.equal(f.calls.length, 0);
+  assert.equal((await f.store.snapshot()).wifiPairingRequests.find((x) => x.id === request.id).status, "failed");
+});
+
+test("a newly claimed paid gift connects from the recipient's new account", async (t) => {
+  const f = await fixture(t, { router: { async syncVoucher() { return { confirmed: true }; } } });
+  const { voucher } = await buyGift(f, "670009999");
+  const checked = await f.call("/api/account/claim/check", { phone: "670009999", code: voucher.code }, { session: "", controller: "" });
+  const claimed = await f.call("/api/account/claim/complete", { token: checked.body.token, name: "Paul", pin: "2468", confirmPin: "2468" }, { session: "", controller: "" });
+  assert.equal(claimed.status, 200, JSON.stringify(claimed.body));
+  const cookie = claimed.headers.get("set-cookie").split(";")[0].split("=")[1];
+  const dashboard = await f.call("/api/account/dashboard", undefined, { session: cookie, controller: "" });
+  assert.equal(dashboard.status, 200);
+  const options = { session: cookie, controller: "", csrf: dashboard.body.csrfToken };
+  const first = await f.call("/api/account/device-management/connect", ownerConnect, options);
+  assert.deepEqual([first.status, first.body.code], [202, "HOTSPOT_PENDING"]);
+  await f.process(`router:sync_voucher:${voucher.id}`);
+  await f.store.transaction((s) => { const v = s.vouchers.find((x) => x.id === voucher.id); v.wifiDevicesAt = f.now().toISOString(); v.wifiDevices = []; });
+  const second = await f.call("/api/account/device-management/connect", ownerConnect, options);
+  assert.equal(second.status, 202, JSON.stringify(second.body));
+  const request = (await f.store.snapshot()).wifiPairingRequests.find((x) => x.id === second.body.request.id);
+  await f.process(request.commandId);
+  assert.equal(f.calls.length, 1); assert.equal(f.calls[0].voucherId, voucher.id);
+});
 
 test("a paid Personal Unlimited gift appears on the recipient's Home and starts at their deliberate first connection", async (t) => {
   const f = await fixture(t), { voucher } = await buyGift(f);
