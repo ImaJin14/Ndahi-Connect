@@ -152,7 +152,9 @@ test("ending a pass disables its login and removes its session and cookie; a bun
   const paid = fakeRouter();
   await paid.router.grantCardPass({ paymentId: "pay-1", mac: MAC, address: ADDRESS, minutes: 10 });
   paid.tables["ip/hotspot/user/profile"].push({ ".id": "*P2", name: "ndahi-users-1-presence-v1", "shared-users": "1", "keepalive-timeout": "2m", "idle-timeout": "none" });
-  paid.tables["ip/hotspot/user"].push({ ".id": "*U9", name: "NC-AAAA-BBBB", password: "NC-AAAA-BBBB", comment: "ndahi:voucher:v1", server: "ndahi-hotspot", profile: "ndahi-users-1-presence-v1", disabled: "false" });
+  // A voucher's HotSpot login uses its code for both name and password (routerVoucherPayload).
+  const code = "NC-AAAA-BBBB";
+  paid.tables["ip/hotspot/user"].push({ ".id": "*U9", name: code, password: code, comment: "ndahi:voucher:v1", server: "ndahi-hotspot", profile: "ndahi-users-1-presence-v1", disabled: "false" });
   const connected = await paid.router.connectWifiDevice({ mac: MAC, address: ADDRESS, hostId: "*H1", loginAddress: ADDRESS, voucherId: "v1", username: "NC-AAAA-BBBB",
     expiresAt: "2026-12-13T10:00:00Z", deadline: "2026-12-06T10:05:00Z", deviceLimit: 1, quotaBytes: null });
   assert.equal(connected.confirmed, true);
