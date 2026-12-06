@@ -114,8 +114,7 @@ function show(step) {
     body.innerHTML = `<main class="gift__main gift__main--center"><div class="gift__badge gift__badge--wait">${icon(CARD_ICON, "currentColor", 38)}</div>
       <h1 class="gift__h1" id="giftHeading">${h(L("cardWaitTitle"))}</h1><p class="gift__text">${line}</p>
       <p class="gift__alert" id="giftError" role="alert" hidden></p></main>
-    <div class="gift__foot"><button class="gift__btn" type="button" id="giftCheck">${h(L("giftCheck"))}</button>${state.payment.cardCheckoutUrl
-      ? `<button class="gift__btn gift__btn--secondary" type="button" id="giftCardReopen">${h(L("cardReopen"))}</button>` : ""}<button class="gift__btn gift__btn--secondary" type="button" id="giftCardNot">${h(L("giftDidntGo"))}</button></div>`;
+    <div class="gift__foot"><button class="gift__btn" type="button" id="giftCheck">${h(L("giftCheck"))}</button><button class="gift__btn gift__btn--secondary" type="button" id="giftCardNot">${h(L("giftDidntGo"))}</button></div>`;
   } else if (step === "wait") {
     // The total actually requested, from the payment record; bold as on the canvas.
     const paid = amounts(state.payment), method = L(METHODS[state.payment?.network] || METHODS[network()]);
@@ -277,7 +276,6 @@ function bind(step) {
     };
   }
   if (step === "wait") $("#giftCheck").onclick = () => void check(true);
-  if (step === "wait" && $("#giftCardReopen")) $("#giftCardReopen").onclick = () => { try { openCardPage(state.payment.cardCheckoutUrl); } catch (error) { fail(error); } };
   if (step === "wait" && $("#giftCardNot")) $("#giftCardNot").onclick = () => void cardNotThrough();
   if (step === "done") $("#giftShare").onclick = async (event) => {
     const button = event.currentTarget, code = state.result.access.code;

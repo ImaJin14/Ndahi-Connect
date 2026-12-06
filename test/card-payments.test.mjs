@@ -117,6 +117,11 @@ test("a verified card payment carries the card and the fee charged; a declined o
   const failed = await declined.adapter.verifyPayment(cardPayment);
   assert.equal(failed.status, "failed");
   assert.equal(failed.failureCode, "card_declined");
+  assert.equal(failed.card, undefined, "no card reported, none kept");
+  // The card the bank declined is named on Card declined (PhonePaymentFailed reason=cardDeclined).
+  const named = flutterwave(t, () => ({ status: "success", data: { id: 9004, tx_ref: "pay-1", amount: 4160, currency: "XAF", status: "failed", payment_type: "card",
+    card: { last_4digits: "4242", type: "VISA", first_6digits: "418742" } } }));
+  assert.deepEqual((await named.adapter.verifyPayment(cardPayment)).card, { brand: "Visa", last4: "4242" });
   // A "card" payment paid any other way is never confirmed.
   const other = flutterwave(t, () => ({ status: "success", data: { id: 9003, tx_ref: "pay-1", amount: 4160, currency: "XAF", status: "successful", payment_type: "mobilemoneyfranco" } }));
   assert.equal((await other.adapter.verifyPayment(cardPayment)).status, "unconfirmed");
@@ -208,6 +213,19 @@ test("closing the card page closes the checkout, so the customer can retry strai
   assert.equal(back.body.payment.moneyTaken, false);
   const again = await call("/api/purchase", { ...input, requestKey: randomUUID().replaceAll("-", "") });
   assert.equal(again.status, 201, JSON.stringify(again.body));
+});
+
+test("a declined card keeps the card the bank refused, so Card declined can name it", async (t) => {
+  const { call } = await api(t, { verify: (p) => ({ status: "failed", failureCode: "card_declined", providerReference: "9002", transactionReference: p.id,
+    amount: p.chargeAmount, currency: "XAF", card: { brand: "Visa", last4: "4242" } }) });
+  const input = buy({ phone: "670000781" });
+  const started = await call("/api/purchase", input);
+  assert.equal(started.status, 201, JSON.stringify(started.body));
+  const status = await call(`/api/payments/${started.body.payment.id}/status`, null, { "x-checkout-key": input.requestKey });
+  assert.equal(status.body.payment.status, "failed", JSON.stringify(status.body));
+  assert.equal(status.body.payment.failureCode, "card_declined");
+  assert.deepEqual(status.body.payment.card, { brand: "Visa", last4: "4242" });
+  assert.equal(status.body.payment.moneyTaken, false);
 });
 
 test("a store order by card is charged the total and keeps its card page and card", () => {
