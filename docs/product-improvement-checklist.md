@@ -2834,6 +2834,15 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 - archiving a bundle that a live promotion gives away sends new orders for that promotion to staff review;
 - Claude takes over Codex's files.
 
+### Active gift connection recovery (5 December 2026)
+
+- **Reported:** a recipient claimed a gifted bundle, saw it as Active, and could not find a button to connect their phone.
+- **Implemented locally:** Home and Internet offer Connect this device for a running HotSpot bundle until fresh network evidence confirms this phone. The button uses the existing router-verified, account-bound connection flow; it does not start another purchase or disclose the giver's account. Home WISP keeps its own router flow.
+- **Tested locally:** a browser regression first reproduced the absent button, then exercised off-network guidance, pending router preparation, a real local API connection request through a simulated router, and confirmed connection. Related gift and Wi-Fi browser journeys passed.
+- **Not yet deployed or physically verified.** The customer's router and the result of their individual connection have not been inspected.
+- **Incident update:** the user reports that the gift has expired. The original voucher and router status have not been inspected; the API fix will not restore expired time. Review the original terms and any active bundle before issuing a complimentary replacement through the admin gift flow.
+- **Separate issue:** a local API reproduction showed that starting a waiting gift sets its activation and expiry before the router confirms a connection. A router failure can therefore consume bundle time; this frontend recovery does not change that billing behavior. Review the affected gift and its router command separately.
+
 - [-] **MOBILE-721 — Retired bundles are kept off every sale path** (PR [#721](https://github.com/ImaJin14/Ndahi-Connect/pull/721), `79ff6355`).
   - Discontinued, deprecated and archived bundles are left out of:
     - customer offers;
@@ -2898,3 +2907,11 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 - **Not physically verified:** nothing in this work was tried on a real phone, router or Mobile Money payment.
   - No router files changed. The captive pages come from `scripts/prepare-hotspot-pages.mjs`, which has not changed since 29 Nov.
   - Voucher-only connection is controlled by `VOUCHER_CODE_CONNECT`, and production reports it on. The on-site checks in `docs/operations/voucher-code-connect.md` have not been confirmed.
+
+## Paid gift connection authorization (5 December 2026)
+
+- **Reported:** a customer claimed a gift, saw it Active and received "Check the account number and active voucher" when connecting.
+- **Implemented locally:** the device-connection check accepts a confirmed payment belonging to the giver only when its recorded gift, buyer and plan match this exact voucher and the voucher belongs to the recipient. Refunded, unconfirmed or mismatched payments remain blocked, including when the router worker rechecks a queued connection.
+- **Tested locally:** reproduced the reported 401 after router synchronization; API tests cover existing and newly created recipient accounts, tampered links, refunds and worker rechecks. A browser test in the related frontend work connects the gift via a simulated router. A PostgreSQL regression is included for CI; no local PostgreSQL service was available.
+- **Not yet deployed or physically verified.** The actual customer's voucher and router have not been inspected.
+- **Separate issue:** a waiting gift's validity starts on a connection request before the router confirms the phone, so a failure can consume bundle time. This change does not alter that billing behavior.

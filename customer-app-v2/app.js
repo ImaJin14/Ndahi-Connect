@@ -49,6 +49,18 @@ let csrfToken = "", latestDashboard = null, refreshingPayments = false, stopCurr
 let receiptRequest = 0, currentReceipt = null, receiptOpener = null, receiptController = null;
 try { localStorage.setItem("ndahi-device", deviceId); } catch (_) { /* Optional browser storage. */ }
 
+// A bundle can be active before this phone is online. Keep a connection route
+// available until fresh network evidence confirms this device's HotSpot login.
+window.addEventListener("ndahi:device-connected", (event) => {
+  document.querySelectorAll("[data-connect-active]").forEach((element) => {
+    element.hidden = event.detail === true;
+    if (element.hidden) {
+      const message = element.querySelector("[data-waiting-message]");
+      if (message) { message.textContent = ""; message.hidden = true; }
+    }
+  });
+});
+
 async function call(path, options = {}) {
   const { response, body: result } = await requestJson(api + path, { credentials: "include", ...options, headers: { "content-type": "application/json", ...(options.method && options.method !== "GET" && csrfToken ? { "x-csrf-token": csrfToken } : {}), ...(options.headers || {}) } });
   if (response.status === 401 && result.code !== "VERIFICATION_FAILED") {
@@ -374,12 +386,13 @@ async function load() {
   // this device starts it on NDAHI Wi-Fi; Bundle details opens Internet.
   const waiting = !active && result.bundleStatus?.bundle?.waiting === true;
   const waitingAction = result.bundleStatus?.bundle?.startAvailable === false ? `<a class="nd-btn nd-btn--block" href="/help.html">${h(t("portalHelpSupport", lang))}</a>` : `<button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(t("connectDevice", lang))}</button>`;
+  const reconnect = active && hotspot ? `<div data-connect-active><button type="button" class="nd-btn nd-btn--block" data-start-waiting>${h(t("connectDevice", lang))}</button><p class="nd-meta home-bundle__wait-message" data-waiting-message role="status" hidden></p></div>` : "";
   const bundleLinks = waiting ? `<div class="home-bundle__actions home-bundle__actions--waiting">${waitingAction}<a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a></div><p class="nd-meta home-bundle__wait-message" data-waiting-message role="status" hidden></p>` : active ? `<div class="home-bundle__actions"><a class="nd-btn nd-btn--block" href="/dashboard#internet">${h(t("homeBundleDetails", lang))}</a><a class="nd-btn nd-btn--secondary nd-btn--block" href="/dashboard#devices"><span class="nd-narrow-only">${h(t("homeDevices", lang))}</span><span class="nd-wide-only">${h(t("homeManageDevices", lang))}</span></a></div>` : "";
   $("#dashboard").innerHTML = `<div class="dashboard-grid"><div class="home-view full" data-portal-view="home">
     ${outageBanner(result.outage)}
     <div class="full home-promo" id="homeFreeMonth" hidden></div>
     <div class="full home-promo" id="homePromo" hidden></div>
-    <section class="home-bundle${bundleCard.includes('class="home-unl"') ? " home-bundle--unl" : ""}" aria-label="${h(t("activeBundle", lang))}"><div id="dataBalance">${bundleCard}</div>${bundleLinks}<div class="home-renew__actions" id="renewActions"></div></section>
+    <section class="home-bundle${bundleCard.includes('class="home-unl"') ? " home-bundle--unl" : ""}" aria-label="${h(t("activeBundle", lang))}"><div id="dataBalance">${bundleCard}</div>${reconnect}${bundleLinks}<div class="home-renew__actions" id="renewActions"></div></section>
     <section class="full home-pending" id="pendingPayment" aria-labelledby="pendingPaymentTitle" ${pendingPayment ? "" : "hidden"}>${pendingPaymentContent(pendingPayment)}</section>
     ${wifiConnect}
     ${renewalExtras()}
@@ -391,7 +404,7 @@ async function load() {
     <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? result.bundleStatus?.bundle?.slots?.used ?? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
 </div>
     ${internetSwitch({ usage: usageShown })}
-    ${internetBundle({ result, active, current, canPurchase })}
+    ${internetBundle({ result, active, current, canPurchase, hotspot })}
     ${usageShown ? usageHosts() : ""}
     <div class="account-layout full" data-portal-view="account">
       ${accountHub(result.customer, security, { homeRegistered: result.homeRouter?.registered === true })}
@@ -774,7 +787,7 @@ setInterval(() => {
 }, 15000);
 window.addEventListener("online", () => { void refreshPaymentRecords().catch(() => {}); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) void refreshPaymentRecords().catch(() => {}); });
-// Connect this device on a bundle that hasn't started (owner, 3 Dec): Home and Internet.
+// Start a waiting bundle, or reconnect this device to one already running.
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-start-waiting]");
   if (button) void startWaitingHere(button, button.closest("section")?.querySelector("[data-waiting-message]"));
