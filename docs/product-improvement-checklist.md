@@ -1821,8 +1821,10 @@ Owner requested all unknown business details remain blank for now. Review this l
 - [-] **PAY-728 — Pay by card on Flutterwave's card page, beside MTN MoMo and Orange Money** (PR [#728](https://github.com/ImaJin14/Ndahi-Connect/pull/728); owner's request of 6 Dec, rules in `docs/redesign/decisions.md`, "Card payments through Flutterwave").
   - Implemented: a Card choice on Buy a bundle, Buy for someone else, Renew and both store checkouts, with an email for the receipt, a "Card Payment Fee" line and Flutterwave's notice; the "Pay with your card" wait screen; "Card payment not finished" and "Card declined"; the card on the receipt, in Activity and in admin ("Card · Visa •••• 4242"); a card row in the cash report.
   - Off by default: card is offered only with `CARD_PAYMENTS=on`, a valid `PAYMENT_FEE_CARD` rule and `FLW_SECRET_KEY` + `FLW_SECRET_HASH`. Flutterwave's dashboard needs the webhook `<API_URL>/api/webhooks/flutterwave` with the same hash (`docs/operations/billing-experience.md`).
-  - **Implemented and tested:** unit and API tests (`test/card-payments.test.mjs`, payment fee checks) and the card browser journey (`npm run check:card:browser`, five flows on v2). Captures of every card state next to its board, in English and French, are on the PR.
-  - **Not deployed or switched on.** **Not verified against Flutterwave:** no real card has been charged, declined or refunded; the fee rule must come from the Flutterwave contract.
+  - **Implemented and tested:** unit and API tests (`test/card-payments.test.mjs`, payment fee checks) and the card browser journey (`npm run check:card:browser`, seven flows on v2, also run with #725 and #729 merged in). Captures of every card state next to its board, in English and French, are on the PR.
+  - **Merged and deployed** (PR #728, merge `36830761`, served on production from 07:17 UTC on 6 Dec; smoke checks passed).
+  - **Switched on in production.** The API's settings were already in place, so Card is offered from this deploy. `/api/plans` quotes a card price for all 20 plans, with a fee of about 5.724% of the total collected (16 XAF on 250 XAF, 243 XAF on 4,000 XAF).
+  - **Not verified against Flutterwave:** no real card has been charged, declined or refunded, and the webhook in Flutterwave's dashboard has not been confirmed.
 
 ### Buy for someone else, Unlimited and the 2% fee (#364, batch 14, 27 November 2026)
 
@@ -2214,6 +2216,7 @@ Photos stored inside product rows would have added up to about 5 MB per product 
   - Owner decision ([comment](https://github.com/ImaJin14/Ndahi-Connect/issues/727#issuecomment-7450691114)): stay on the code screen and say why in one line.
   - Built: with no camera API, `qr-scan.js` fires a cancelable `qrscanunavailable` event. "Enter your voucher code", the dashboard's code box and Claim a gift answer it in their existing message line: "This window can't use your camera. Type the code above, or scan the QR with your phone's camera app." The text is in English and French. A page that doesn't answer still opens Help.
   - **Implemented and tested.** `get-connected` and `customer-voucher-entry` browser tests check all three screens with no camera API; both fail on the previous code.
+  - **Merged and deployed** (PR #729, merge `63f0db04`, served on production from 07:03 UTC on 6 Dec). On production, in a headless browser with no camera API, "Scan the QR instead" stays on `/voucher-entry.html` and shows the line.
   - **Not physically verified:** the change has not been tried in the pop-up on a real iPhone or Android phone. Android's pop-up may expose a camera API and refuse permission instead; the scanner then opens and says the camera couldn't start, as before.
 
 ### Home WISP router, as drawn (#351, batch 16, 27 November 2026)
@@ -2847,7 +2850,8 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 - **Reported:** a recipient claimed a gifted bundle, saw it as Active, and could not find a button to connect their phone.
 - **Implemented locally:** Home and Internet offer Connect this device for a running HotSpot bundle until fresh network evidence confirms this phone. The button uses the existing router-verified, account-bound connection flow; it does not start another purchase or disclose the giver's account. Home WISP keeps its own router flow.
 - **Tested locally:** a browser regression first reproduced the absent button, then exercised off-network guidance, pending router preparation, a real local API connection request through a simulated router, and confirmed connection. Related gift and Wi-Fi browser journeys passed.
-- **Not yet deployed or physically verified.** The customer's router and the result of their individual connection have not been inspected.
+- **Merged and deployed** (PR #725, merge `1f9bc432`, served on production from 06:49 UTC on 6 Dec; closes #730).
+- **Not physically verified.** The customer's router and the result of their individual connection have not been inspected.
 - **Incident update:** the user reports that the gift has expired. The original voucher and router status have not been inspected; the API fix will not restore expired time. Review the original terms and any active bundle before issuing a complimentary replacement through the admin gift flow.
 - **Separate issue:** a local API reproduction showed that starting a waiting gift sets its activation and expiry before the router confirms a connection. A router failure can therefore consume bundle time; this frontend recovery does not change that billing behavior. Review the affected gift and its router command separately.
 
@@ -2921,5 +2925,6 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 - **Reported:** a customer claimed a gift, saw it Active and received "Check the account number and active voucher" when connecting.
 - **Implemented locally:** the device-connection check accepts a confirmed payment belonging to the giver only when its recorded gift, buyer and plan match this exact voucher and the voucher belongs to the recipient. Refunded, unconfirmed or mismatched payments remain blocked, including when the router worker rechecks a queued connection.
 - **Tested locally:** reproduced the reported 401 after router synchronization; API tests cover existing and newly created recipient accounts, tampered links, refunds and worker rechecks. A browser test in the related frontend work connects the gift via a simulated router. A PostgreSQL regression is included for CI; no local PostgreSQL service was available.
-- **Not yet deployed or physically verified.** The actual customer's voucher and router have not been inspected.
+- **Merged and deployed** with PR #725, which contains PR #726's commits (served on production from 06:49 UTC on 6 Dec).
+- **Not physically verified.** The actual customer's voucher and router have not been inspected.
 - **Separate issue:** a waiting gift's validity starts on a connection request before the router confirms the phone, so a failure can consume bundle time. This change does not alter that billing behavior.
