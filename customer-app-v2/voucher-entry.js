@@ -48,6 +48,8 @@ function say(text, quiet = false) {
   status.classList.toggle("voucher-entry__status--quiet", quiet);
   status.setAttribute("role", quiet ? "status" : "alert");
 }
+// No camera here, e.g. the Wi-Fi sign-in pop-up (qr-scan.js): stay and say so.
+document.addEventListener("qrscanunavailable", (event) => { event.preventDefault(); say(event.detail.message, true); });
 const post = (path, payload, credentials = "omit") => requestJson(api + path, { method: "POST", cache: "no-store", credentials,
   headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

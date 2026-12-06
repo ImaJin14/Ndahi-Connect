@@ -95,7 +95,8 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
 
   // "Scan the QR instead" opens the camera and the scanned voucher link opens
   // here: read by the browser's BarcodeDetector, or by jsQR from a real QR in
-  // the camera picture. Without a camera API it goes to the help.
+  // the camera picture. Without a camera API (the Wi-Fi sign-in pop-up) it
+  // stays on the code screen and its message line says why (owner, 6 Dec).
   const voucherLink = "https://portal.ndahiconnect.net/voucher-connect.html#qr=" + "a".repeat(43);
   const qrPicture = await QRCode.toDataURL(voucherLink, { margin: 4, width: 480 });
   for (const reader of ["barcode-detector", "jsqr", "none"]) {
@@ -124,7 +125,17 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
     await scanPage.goto(`${portal}/voucher-entry.html`);
     await scanPage.getByRole("link", { name: "Scan the QR instead" }).click();
     if (reader === "none") {
-      await scanPage.waitForURL((url) => url.pathname === "/help" && url.hash === "#scan-qr");
+      const noCamera = "This window can't use your camera. Type the code above, or scan the QR with your phone's camera app.";
+      const status = scanPage.locator("#voucherStatus");
+      await status.getByText(noCamera).waitFor();
+      assert.equal(new URL(scanPage.url()).pathname, "/voucher-entry.html");
+      assert.equal(await status.evaluate((element) => element.classList.contains("voucher-entry__status--quiet")), true);
+      assert.equal(await status.getAttribute("role"), "status");
+      // Claim a gift's scan link does the same in its alert line.
+      await scanPage.goto(`${portal}/claim.html`);
+      await scanPage.getByRole("link", { name: "Scan the QR instead" }).click();
+      await scanPage.locator("#claimError").getByText(noCamera).waitFor();
+      assert.equal(new URL(scanPage.url()).pathname, "/claim.html");
     } else {
       await scanPage.getByRole("dialog", { name: "Scan the voucher QR" }).waitFor();
       await scanPage.waitForURL((url) => url.pathname === "/voucher-connect.html" && url.hash === "#qr=" + "a".repeat(43));

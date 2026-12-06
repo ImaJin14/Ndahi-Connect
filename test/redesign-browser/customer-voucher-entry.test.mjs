@@ -47,11 +47,12 @@ test("a signed-in customer uses an Unlimited voucher and sees the drawn done scr
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `overflow: ${label}`);
     await page.screenshot({ path: `${screenshots}/${label}.png` });
   };
-  const open = async (token, { lang } = {}) => {
+  const open = async (token, { lang, noCamera } = {}) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: lang === "fr" ? "fr-FR" : "en-US" });
     await context.route("**/*", (route) => [api, portal].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort("blockedbyclient"));
     await context.addCookies([{ name: "customer_session", value: token, url: `${api}/api/account`, httpOnly: true, sameSite: "Lax" }]);
     if (lang === "fr") await context.addInitScript(() => { try { localStorage.setItem("ndahi-lang", "fr"); } catch {} });
+    if (noCamera) await context.addInitScript(() => { Object.defineProperty(navigator, "mediaDevices", { value: undefined }); });
     const page = await context.newPage(), errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${portal}/dashboard#redeem`);
@@ -95,6 +96,15 @@ test("a signed-in customer uses an Unlimited voucher and sees the drawn done scr
   await check(fr.page, "done-fr");
   assert.deepEqual(fr.errors, []);
   await fr.context.close();
+
+  // No camera API (the Wi-Fi sign-in pop-up): "Scan the QR instead" keeps the
+  // form and says why in its message line (owner, 6 Dec).
+  const popup = await open("amina", { noCamera: true });
+  await popup.page.getByRole("link", { name: "Scan the QR instead" }).click();
+  await popup.page.locator("#redeemMessage").getByText("This window can't use your camera. Type the code above, or scan the QR with your phone's camera app.").waitFor();
+  assert.equal(new URL(popup.page.url()).hash, "#redeem");
+  assert.deepEqual(popup.errors, []);
+  await popup.context.close();
 
   // A fixed-data voucher keeps its own terms.
   const legacy = await open("awa");

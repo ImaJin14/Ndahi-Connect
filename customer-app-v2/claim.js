@@ -119,6 +119,14 @@ const fail = (error) => {
   box.textContent = error && error.message ? error.message : L("claimFailed");
   box.hidden = false;
 };
+// No camera here, e.g. the Wi-Fi sign-in pop-up (qr-scan.js): stay and say so.
+document.addEventListener("qrscanunavailable", (event) => {
+  const box = $("#claimError");
+  if (!box) return;
+  event.preventDefault();
+  box.textContent = event.detail.message;
+  box.hidden = false;
+});
 async function busy(button, work) {
   button.disabled = true;
   try { await work(); } catch (error) { fail(error); } finally { if (button.isConnected) button.disabled = false; }
