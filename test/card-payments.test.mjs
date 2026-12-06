@@ -51,7 +51,7 @@ test("the card fee is quoted only while card is on, and Mobile Money quotes are 
   assert.equal(off.card, undefined);
   assert.equal(paymentQuotes(4000, off).card, undefined, "no card quote while card is off");
   const on = paymentFeeRules({ ...cardEnv, PAYMENT_MODE: "mesomb", PAYMENT_FEE_MTN: "percent=2" });
-  assert.deepEqual(paymentQuotes(4000, on).card, { price: 4000, fee: 160, total: 4160, network: "card" });
+  assert.deepEqual(paymentQuotes(4000, on).card, { price: 4000, fee: 160, total: 4160, network: "card", percent: 4 });
   assert.deepEqual(paymentQuotes(4000, on).mtn, { price: 4000, fee: 80, total: 4080, network: "mtn" });
   // A Flutterwave Mobile Money setup still has no Mobile Money quote, but card has its own.
   const flw = paymentFeeRules({ ...cardEnv, PAYMENT_MODE: "flutterwave" });
