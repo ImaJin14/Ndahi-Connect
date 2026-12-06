@@ -1838,6 +1838,7 @@ Owner requested all unknown business details remain blank for now. Review this l
     - `CARD_PAYMENT_PASS=off` opens the card page as before.
   - Gated on the router: no pass is given until both rules from `docs/operations/card-payment-pass.rsc` are present. Until then, a customer who picks Card on the Wi-Fi is told the card page can't open there.
   - **Implemented and tested:** `test/card-payment-pass.test.mjs` and the card browser journey, with all 8 flows passing, including the pop-up pass and its refusal.
+  - **Merged and deployed** (PR #734, merge `21906b8f`, served on production from 09:44 UTC on 6 Dec; smoke checks passed). On production the pass stays inactive until the router rules are run, so a phone on the Wi-Fi that picks Card is told the card page can't open there.
   - Design: captures of the three wait screens next to their boards are on the PR. The refusal sentences aren't on the canvas; the owner's go-ahead is [recorded here](https://github.com/ImaJin14/Ndahi-Connect/issues/733#issuecomment-7455012972).
   - **Not physically verified:**
     - the router rules haven't been run on the RB5009;
