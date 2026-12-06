@@ -271,6 +271,58 @@ settles through Flutterwave, not MeSomb.
 both store checkouts by card in a browser, with fake providers and a stand-in
 card page.
 
+### The card payment pass (6 December 2026)
+
+Owner, 6 Dec: on NDAHI Wi-Fi a device without a bundle reaches only the
+portal and the API (the walled garden), so Flutterwave's card page and the
+bank's 3-D Secure page could not load in the Wi-Fi sign-in pop-up. The owner
+chose a **short payment pass**, with the card page **kept inside the pop-up**.
+
+What happens (`lib/card-payment-pass.mjs`, `customer-app-v2/card-pass.js`):
+
+1. Pay Now with Card creates the checkout as before. When the portal knows
+   the device is on the Wi-Fi (the hotspot opened it with `mac` and
+   `address`), it first calls `POST /api/payments/card-pass` (guest, with the
+   checkout key) or `/api/account/payments/card-pass` (signed in; a shop
+   order sends `orderId`).
+2. The API checks that the card checkout is still open, that the request
+   comes from NDAHI Wi-Fi (coverage), and asks the router directly. The
+   router checks the device's own HotSpot host row (the same check as
+   assisted connection), then gives it a login of its own: `ndahi-pass-…`,
+   bound to its MAC, on profile `ndahi-card-pass-v1` (one session, 1M/2M, no
+   MAC cookie, address list `ndahi-card-pass`), with `limit-uptime` of
+   `CARD_PAYMENT_PASS_MINUTES` (default 10).
+3. The card page opens in the same tab (never a new tab or window: sign-in
+   pop-ups block them), and Flutterwave brings the customer back there.
+4. The pass ends when the payment is paid (before its bundle is synced, so the
+   device can sign in with it), declined or cancelled, through the
+   `revoke_card_pass` router command; when a bundle connects the device
+   (`connectWifiDevice` removes the pass session first); or at its time, by
+   `limit-uptime` and a router scheduler, even with the API unreachable. The
+   scheduler deletes the login an hour later.
+
+Limits: one device per payment; one pass per payment (an ended one isn't
+opened again); three passes per device an hour (ended logins count until the
+router deletes them). Everything but HTTPS is dropped for the list by the two
+operator rules below.
+
+**Setting it up on a router:** run `docs/operations/card-payment-pass.rsc`
+once (read its notes first). Until both rules are there, the API answers
+`CARD_PASS_UNAVAILABLE` and the portal says "The card page can't open on this
+Wi-Fi right now. Pay with Mobile Money instead, or try again later." on the
+card wait screen; the customer can still close the card checkout and pay by
+Mobile Money.
+
+**Settings (API service):** `CARD_PAYMENT_PASS` is on with card payments
+unless set to `off`; with it off the portal opens the card page as before (for
+an operator who lets the card hosts through another way).
+`CARD_PAYMENT_PASS_MINUTES`, 2 to 20, default 10. Neither needs a
+`render.yaml` change.
+
+**Checking a router:** passes are HotSpot users named `ndahi-pass-…` with the
+comment `ndahi:pass:<payment id>:<MAC>`; their schedulers have the same name.
+`/ip hotspot active print where user~"ndahi-pass-"` lists the passes in use.
+
 ## Payment states, retry and the cheaper bundle (25 November 2026, #433)
 
 From the 24 Nov brief §3, with the canvas PhonePaymentFailed (#409) and PhoneReceipt (#369).
