@@ -18,7 +18,8 @@ import { withWifiHint } from "./hotspot-path.js";
 import { mountThemeToggle } from "./portal-nav.js";
 import { didntGoThroughButton, hidePaymentFailed, maskedNumber, paymentFailedOpen, showPaymentFailed } from "./payment-failed.js";
 import { format } from "/shared/i18n.js";
-import { CARD, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, openCardPage, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
+import { CARD, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
+import { openCardPageOnWifi } from "./card-pass.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { unlimitedCatalogue, deskCatalogue, deskChoiceCard, deskNetworks, deskCost, deskNotice, deskHeader, setDeskNetwork, xaf } from "./buy-desktop.js";
 import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneFriendCode, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
@@ -877,7 +878,19 @@ function showPhoneWait(payment, { mock = false, secure = "", phone } = {}) {
     if (!await checkPayment(payment.id, phone)) $("#message").textContent = L(payment.network === CARD ? "cardStillWaiting" : "phoneBuyStillWaiting");
   }).catch((error) => showError($("#message"), error));
   const reopen = $("#cardReopen");
-  if (reopen) reopen.onclick = () => { try { openCardPage(payment.cardCheckoutUrl); } catch (error) { showError($("#message"), error); } };
+  if (reopen) reopen.onclick = () => runButton(reopen, L("cardOpening"), () => openCardOnWifi(payment)).catch((error) => showError($("#message"), error));
+}
+// Flutterwave's page in this tab; on NDAHI Wi-Fi after the device's short pass
+// (customer-app-v2/card-pass.js). A refused pass leaves the wait screen with its reason.
+async function openCardOnWifi(payment) {
+  const send = (path, body, headers) => call(path, { method: "POST", headers, body: JSON.stringify(body) });
+  try {
+    await openCardPageOnWifi(payment.cardCheckoutUrl, send, { paymentId: payment.id, account: Boolean(account),
+      checkoutKey: account ? undefined : payment.requestKey || savedCheckout()?.requestKey });
+  } catch (error) {
+    if (!error.cardPass) throw error;
+    $("#message").textContent = error.message;
+  }
 }
 // "Payment didn't go through?" by card: the server checks with Flutterwave,
 // then closes the card checkout so it can be tried again (or finds it paid).
@@ -1361,7 +1374,7 @@ $("#purchase").onsubmit = async (event) => {
         phone: purchaseInput.payerPhone || purchaseInput.phone || account?.customer.phone, guestPhone: account ? undefined : purchaseInput.phone, email: purchaseInput.email });
       showPhoneWait({ ...created.payment, cardCheckoutUrl: cardUrl }, { phone: purchaseInput.phone });
       $("#message").textContent = L("cardOpening");
-      openCardPage(cardUrl);
+      await openCardOnWifi({ ...created.payment, cardCheckoutUrl: cardUrl, requestKey: created.payment.requestKey || (action ? undefined : requestKey) });
       return;
     }
     if (phoneMode()) showPhoneWait(created.payment, { mock: created.checkout.mode === "mock", secure: paymentWindow ? "" : created.checkout.url, phone: purchaseInput.payerPhone || purchaseInput.phone });

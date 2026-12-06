@@ -1,4 +1,5 @@
 import { speedText } from "../shared-app/bundle-speed.js";
+import { openCardPageOnWifi } from "./card-pass.js";
 import { funnelStep } from "./funnel.js";
 // Buy a bundle for someone else's number (#255, canvas: PhoneBuyForOther).
 // Step 1: their number (and name); the matching case shows under it. Step 2:
@@ -17,7 +18,7 @@ import { currentLanguage } from "/shared/ui/dom.js";
 import { suggestedPaymentNetwork } from "/shared/cameroon-phone.js";
 import { xaf, WALLET_NAMES, unlimitedCatalogue } from "./buy-desktop.js";
 import { phoneChoices, phoneKindPlan, planForDuration, planForDevices, defaultPhonePlan, isHomePlan } from "./buy-phone.js";
-import { CARD, CARD_ICON, boldAmount, cardFeeLabel, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, openCardPage, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
+import { CARD, CARD_ICON, boldAmount, cardFeeLabel, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
 
 // The page follows the customer's language choice; gift.html is served as English (#364).
 document.documentElement.lang = getPreferredLanguage();
@@ -265,7 +266,8 @@ function bind(step) {
             amount: made.payment.amount, fee: made.payment.fee, total: made.payment.total, url: cardUrl });
           state.payment = { ...made.payment, cardCheckoutUrl: cardUrl };
           show("wait");
-          openCardPage(cardUrl);
+          // On NDAHI Wi-Fi, after the device's short pass (card-pass.js); a refusal stays on the wait screen.
+          await openCardPageOnWifi(cardUrl, (path, data) => call(path, data), { paymentId: made.payment.id, account: true }).catch((error) => { if (!error.cardPass) throw error; fail(error); });
           return;
         }
         // The provider can refuse straight away (for example, a low balance).

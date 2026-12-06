@@ -9,6 +9,7 @@ import { createServer, createStore } from "../server.mjs";
 import { createStaticServer } from "../static-server.mjs";
 import { seedCatalogue } from "../lib/catalogue.mjs";
 import { publishInitialStoreCatalogue } from "../lib/initial-store-catalogue.mjs";
+import { MockRouterOSAdapter } from "../lib/routeros.mjs";
 
 // Card checkout is drawn only in v2; v1 is frozen without it. The v1 CI lane
 // (CUSTOMER_UI_DEFAULT=v1) skips this journey; the v2 lane and the default run it.
@@ -39,7 +40,17 @@ const flutterwave = { configured: () => true,
     return { status: "pending", providerReference: p.id, transactionReference: p.id, amount: p.chargeAmount, currency: "XAF" };
   } };
 const mesomb = { configured: () => true, async createPayment(p) { return { providerReference: `ms-${p.id}`, status: "pending" }; }, async verifyPayment() { return { status: "pending" }; } };
-const server = createServer({ store, payments: { mesomb, flutterwave }, env: {
+// The router's card payment pass (lib/card-payment-pass.mjs): granted, or refused as a router without its rules would.
+const passes = [];
+let passAnswer = "granted";
+class PassRouter extends MockRouterOSAdapter {
+  async grantCardPass(input) {
+    passes.push(structuredClone(input));
+    if (passAnswer !== "granted") throw Object.assign(Error("Card payments aren't set up on this Wi-Fi yet."), { code: "CARD_PASS_UNAVAILABLE", permanent: true });
+    return { confirmed: true, outcome: "granted", expiresAt: new Date(Date.now() + 600000).toISOString() };
+  }
+}
+const server = createServer({ store, router: new PassRouter(), payments: { mesomb, flutterwave }, env: {
   NODE_ENV: "test", LOG_LEVEL: "silent", PAYMENT_MODE: "mesomb", PAYMENT_FEE_MTN: "percent=2", PAYMENT_FEE_ORANGE: "percent=2",
   CARD_PAYMENTS: "on", PAYMENT_FEE_CARD: "percent=3.5,round=up", FLW_SECRET_KEY: "FLWSECK_TEST-local", FLW_SECRET_HASH: "local-hash",
   EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", BILLING_WORKER_ENABLED: "false", SESSION_COOKIE_SECURE: "false",
@@ -370,6 +381,40 @@ try {
   assert.equal(guestOrder.payment.status, "paid");
   assert.deepEqual(errors, []);
   console.log("PASS a guest store order by card: card page closed, change payment, then paid");
+
+  // In the Wi-Fi sign-in pop-up (the hotspot opens the portal with the device's
+  // MAC and address): the device gets its short pass, then the card page opens
+  // in the same tab. Refused, the customer stays here and is told why.
+  const wifi = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await wifi.route("**/*", cardRoute);
+  const popup = await wifi.newPage();
+  popup.setDefaultTimeout(20000);
+  popup.on("pageerror", (error) => errors.push(error.message));
+  pageAnswer = "cancelled"; cardOutcome = "pending";
+  await popup.goto(`${portal}/onboarding.html?plan=unlimited-7d-2&mac=aa:bb:cc:00:11:22&address=10.5.50.20`);
+  await popup.locator('[data-phone-network="card"]').click();
+  await popup.locator('#purchase [name="phone"]').fill("670000555");
+  await popup.locator('#purchase [name="email"]').fill("popup@example.test");
+  await Promise.all([popup.waitForURL(`${cardHost}/**`), popup.locator("#requestPayment").click()]);
+  const viaPass = made.at(-1);
+  assert.deepEqual(passes.at(-1), { paymentId: viaPass.id, mac: "AA:BB:CC:00:11:22", address: "10.5.50.20", minutes: 10 });
+  assert.equal(wifi.pages().length, 1, "no new tab or window");
+  assert.equal((await store.snapshot()).payments.find((p) => p.id === viaPass.id).cardPass.mac, "AA:BB:CC:00:11:22");
+  await Promise.all([popup.waitForURL(`${portal}/**`), popup.locator("#back").click()]);
+  await popup.locator("#paymentFailed:not([hidden])").waitFor();
+  const ended = await store.snapshot();
+  assert.ok(ended.payments.find((p) => p.id === viaPass.id).cardPass.endedAt, "closing the card page ends the pass");
+  assert.ok(ended.routerCommands.some((c) => c.id === `router:revoke_card_pass:${viaPass.id}`));
+  // Retry while the router refuses: no card page, the reason on the wait screen.
+  passAnswer = "unavailable";
+  await popup.locator("#paymentFailedRetry").click();
+  await popup.locator("#requestPayment").click();
+  await popup.locator("#message", { hasText: "The card page can't open on this Wi-Fi right now" }).waitFor();
+  assert.ok(popup.url().startsWith(portal), "stays in the portal");
+  assert.equal(passes.filter((p) => p.mac === "AA:BB:CC:00:11:22").length, 2, JSON.stringify(passes));
+  await popup.screenshot({ path: `${shots}/card-pass-refused.png` });
+  assert.deepEqual(errors, []);
+  console.log("PASS in the Wi-Fi sign-in pop-up: pass first, card page in the same tab; refused, the customer stays and is told why");
 } catch (error) {
   if (page) {
     await page.screenshot({ path: "/tmp/ndahi-card-checks/failure.png" }).catch(() => {});
