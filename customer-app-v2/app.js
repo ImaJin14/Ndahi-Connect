@@ -526,6 +526,8 @@ async function redeemCode(form, message) {
   } catch (error) { showError(message, error); }
 }
 $("#redeem").onsubmit = (event) => { event.preventDefault(); void redeemCode(event.target, $("#redeemMessage")); };
+// No camera here, e.g. the Wi-Fi sign-in pop-up (qr-scan.js): stay and say so.
+$("#redeem").addEventListener("qrscanunavailable", (event) => { event.preventDefault(); $("#redeemMessage").textContent = event.detail.message; });
 
 // After a code works (#366, canvas: PhoneVoucher "done"): the tick, "You're
 // connected", the voucher's own terms and Start browsing, which signs this

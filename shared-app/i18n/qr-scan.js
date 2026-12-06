@@ -7,6 +7,7 @@ export const en = {
   qrScanBlocked: "The camera couldn't start. Allow camera access for this site, or scan with your phone's camera app.",
   qrScanHelp: "Other ways to scan",
   qrScanCancel: "Cancel",
+  qrScanUnavailable: "This window can't use your camera. Type the code above, or scan the QR with your phone's camera app.",
 };
 
 export const fr = {
@@ -17,4 +18,5 @@ export const fr = {
   qrScanBlocked: "La caméra n'a pas pu démarrer. Autorisez l'accès à la caméra pour ce site, ou scannez avec l'appareil photo de votre téléphone.",
   qrScanHelp: "Autres façons de scanner",
   qrScanCancel: "Annuler",
+  qrScanUnavailable: "Cette fenêtre ne peut pas utiliser votre caméra. Saisissez le code ci-dessus, ou scannez le QR avec l'appareil photo de votre téléphone.",
 };
