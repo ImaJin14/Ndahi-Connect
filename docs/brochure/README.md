@@ -32,6 +32,7 @@ Checked against production on 2 Dec (#569); the three wording differences found 
 - [x] Support contact: WhatsApp +237 671 493 902 only, no phone line. Filled in by the script above.
 - [x] The Unlimited catalogue is on sale, and the guide's wording matches the live portal.
 - [x] Network name: "Ndahi Connect" (owner, 6 Dec), on page 1 (step 1 and the warning) and page 3 (Home WISP).
+- [x] Power note on page 1 (owner, 6 Dec): the service is on as long as there is light (electricity); during a power cut the network is off and comes back with the power.
 - [x] Prices come from the bundles API at print time (owner, 6 Dec). The 6 Dec PDFs: 20 bundles on sale, the same figures as before.
 - [x] The Mobile Money fee is worded "plus the Mobile Money fee", with no figure. A numeric fee may be added once the 2% is verified for MTN and Orange (#432): optional.
 - [x] No short codes (`*126#`, `#150#`) in either edition.
