@@ -10,6 +10,13 @@ import { createStaticServer } from "../static-server.mjs";
 import { seedCatalogue } from "../lib/catalogue.mjs";
 import { publishInitialStoreCatalogue } from "../lib/initial-store-catalogue.mjs";
 
+// Card checkout is drawn only in v2; v1 is frozen without it. The v1 CI lane
+// (CUSTOMER_UI_DEFAULT=v1) skips this journey; the v2 lane and the default run it.
+if (process.env.CUSTOMER_UI_DEFAULT === "v1" && process.env.NDAHI_UI_VARIANT !== "v2") {
+  console.log("SKIP v1: card payments are drawn only in the v2 customer app and store");
+  process.exit(0);
+}
+
 const apiPort = Number(process.env.CARD_API_PORT || 8298), portalPort = Number(process.env.CARD_PORT || 8297), storePort = Number(process.env.CARD_STORE_PORT || 8296);
 const api = `http://127.0.0.1:${apiPort}`, portal = `http://127.0.0.1:${portalPort}`, storeSite = `http://127.0.0.1:${storePort}`;
 const cardHost = "https://checkout.flutterwave.test";
