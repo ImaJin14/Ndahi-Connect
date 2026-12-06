@@ -15,7 +15,9 @@ test("an active gift can connect its owner's phone from Home or Internet", { tim
     router: { async syncVoucher() { return { confirmed: true }; } } });
   await f.store.transaction((s) => {
     seedCatalogue(s, f.now()); s.catalogue.mode = "unlimited";
-    s.vouchers.push({ id: "active-gift", customerId: "c2", giftedBy: "c1", code: "NC-GIFT-1234",
+    s.payments.push({ id: "gift-payment", customerId: "c1", planId: "unlimited-7d-2", status: "paid", confirmedAt: f.now().toISOString(),
+      gift: { recipientPhone: "670050002", voucherId: "active-gift" }, amount: 4000, currency: "XAF" });
+    s.vouchers.push({ id: "active-gift", customerId: "c2", giftedBy: "c1", paymentId: "gift-payment", code: "NC-GIFT-1234",
       planId: "unlimited-7d-2", status: "active", accessType: "personal_unlimited", startsOnFirstConnection: true,
       validityHours: 168, deviceSlots: 2, deviceLimit: 2, quotaBytes: null, usedBytes: 0,
       activatedAt: f.now().toISOString(), expiresAt: new Date(+f.now() + 168 * 36e5).toISOString(),
