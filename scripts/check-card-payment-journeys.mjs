@@ -8,6 +8,7 @@ import { mkdir } from "node:fs/promises";
 import { createServer, createStore } from "../server.mjs";
 import { createStaticServer } from "../static-server.mjs";
 import { seedCatalogue } from "../lib/catalogue.mjs";
+import { publishInitialStoreCatalogue } from "../lib/initial-store-catalogue.mjs";
 
 const apiPort = Number(process.env.CARD_API_PORT || 8298), portalPort = Number(process.env.CARD_PORT || 8297);
 const api = `http://127.0.0.1:${apiPort}`, portal = `http://127.0.0.1:${portalPort}`;
@@ -16,6 +17,10 @@ const fixtureOrigins = new Set([api, portal]);
 
 const store = createStore({ persistent: false });
 await store.transaction((s) => { seedCatalogue(s); s.catalogue.mode = "unlimited"; });
+// One store product on sale, priced, for the store checkouts.
+await publishInitialStoreCatalogue({ store });
+await store.transaction((s) => { s.storeSettings.open = true; s.storeSettings.pickup = "Fixture office"; s.storeProducts[0].price = 25000; });
+const product = (await store.snapshot()).storeProducts[0];
 const made = [];
 let cardOutcome = "pending";
 const flutterwave = { configured: () => true,
@@ -30,7 +35,7 @@ const server = createServer({ store, payments: { mesomb, flutterwave }, env: {
   NODE_ENV: "test", LOG_LEVEL: "silent", PAYMENT_MODE: "mesomb", PAYMENT_FEE_MTN: "percent=2", PAYMENT_FEE_ORANGE: "percent=2",
   CARD_PAYMENTS: "on", PAYMENT_FEE_CARD: "percent=3.5,round=up", FLW_SECRET_KEY: "FLWSECK_TEST-local", FLW_SECRET_HASH: "local-hash",
   EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", BILLING_WORKER_ENABLED: "false", SESSION_COOKIE_SECURE: "false",
-  CUSTOMER_APP_URL: portal,
+  CUSTOMER_APP_URL: portal, STORE_APP_URL: portal, ALLOWED_STORE_ORIGINS: portal,
 } });
 const website = createStaticServer("customer", { apiUrl: api });
 const listen = (app, port) => new Promise((resolve, reject) => { app.once("error", reject); app.listen(port, "127.0.0.1", resolve); });
@@ -165,10 +170,35 @@ try {
   await page.screenshot({ path: `${shots}/receipt-card.png` });
   assert.deepEqual(errors, []);
   console.log("PASS the receipt names the card and Flutterwave's confirmation");
+
+  // The store, signed in (canvas: PhoneCheckout method=card): the email instead of the number, then the card page.
+  cardOutcome = "pending"; pageAnswer = "successful";
+  await page.goto("about:blank");
+  await page.goto(`${portal}/dashboard#checkout/${product.id}/1`);
+  await page.locator("#shopCheckout").waitFor();
+  assert.deepEqual(await page.locator(".portal-shop__method span").allTextContents(), ["MTN MoMo", "Orange Money", "Card"]);
+  await page.locator('.portal-shop__method:has(input[value="card"])').click();
+  assert.ok(await page.locator("#shopEmailField").isVisible());
+  assert.ok(!(await page.locator("#shopPayerField").isVisible()));
+  assert.equal(await page.locator('#shopCheckout [name="email"]').inputValue(), "guest@example.test");
+  assert.match(await page.locator("#shopCost").innerText(), /Card Payment Fee \(3\.5%\)[\s\S]*875 FCFA[\s\S]*25,875 FCFA/);
+  await page.screenshot({ path: `${shots}/shop-card.png` });
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator('#shopCheckout [type="submit"]').click()]);
+  const order = made.at(-1);
+  assert.equal(order.chargeAmount, 25875);
+  assert.match(order.returnUrl, /\/dashboard\?card=1$/);
+  // Flutterwave has confirmed by the time the customer is back: the order checks by itself.
+  cardOutcome = "paid";
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator(".portal-shop__state--done").waitFor();
+  const paidOrder = (await store.snapshot()).storeOrders.find((o) => o.payment.id === order.id);
+  assert.deepEqual(paidOrder.payment.card, { brand: "Visa", last4: "4242" });
+  assert.deepEqual(errors, []);
+  console.log("PASS signed in, a store order by card");
 } catch (error) {
   if (page) {
     await page.screenshot({ path: "/tmp/ndahi-card-checks/failure.png" }).catch(() => {});
-    console.error("At", page.url(), "message:", await page.locator("#message").innerText().catch(() => ""), await page.locator("#planNotice").innerText().catch(() => ""));
+    console.error("At", page.url(), "message:", await page.locator("#message, #shopCheckoutMessage, #shopOrderMessage").allInnerTexts().catch(() => ""));
   }
   throw error;
 } finally {

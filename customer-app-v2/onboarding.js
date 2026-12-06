@@ -874,7 +874,7 @@ function showPhoneWait(payment, { mock = false, secure = "", phone } = {}) {
   mountPhoneStage("wait", phoneWait(payment, { number, extra,
     problem: `<button type="button" class="pay-failed-link buy-phone__problem" data-payment-failed>${h(L("phoneBuyProblem"))}</button>` }));
   $("#phoneCheck").onclick = (event) => runButton(event.currentTarget, L("phoneBuyChecking"), async () => {
-    if (!await checkPayment(payment.id, phone)) $("#message").textContent = L("phoneBuyStillWaiting");
+    if (!await checkPayment(payment.id, phone)) $("#message").textContent = L(payment.network === CARD ? "cardStillWaiting" : "phoneBuyStillWaiting");
   }).catch((error) => showError($("#message"), error));
   const reopen = $("#cardReopen");
   if (reopen) reopen.onclick = () => { try { openCardPage(payment.cardCheckoutUrl); } catch (error) { showError($("#message"), error); } };
@@ -890,7 +890,7 @@ async function cardNotThrough(payment, phone) {
     releaseFailedPayment();
     if (showFailure(result.payment)) return true;
   }
-  $("#message").textContent = result.payment.recoveryMessage || L("phoneBuyStillWaiting");
+  $("#message").textContent = result.payment.recoveryMessage || L("cardStillWaiting");
   return false;
 }
 // Back from Flutterwave's card page (or this tab reloaded meanwhile): the

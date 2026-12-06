@@ -9,6 +9,7 @@ import { currentLanguage } from "/shared/ui/dom.js";
 import { runButton } from "/shared/pending.js";
 import * as promo from "./promo.js";
 import { setupKits, renderKits } from "./portal-kits.js";
+import { CARD, CARD_ICON, boldAmount, cardFeeLabel, cardNoticeHtml, cardReturnUrl, forgetCardCheckout, openCardPage, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 // Places are written by staff and may end in a full stop; sentences add their own.
@@ -148,6 +149,13 @@ function productView(data, p) {
 // is shown in the operator prompt. Paying opens the drawn "Waiting for
 // payment" and "Order placed" screens at #checkout/<id>/<quantity>/<order>.
 export const METHOD_NAMES = { mtn: "MTN MoMo", orange: "Orange Money" };
+// Pay with: MTN MoMo, Orange Money, and Card while the server quotes it for this quantity
+// (canvas: PhoneCheckout method=card). By card the email is asked for instead of the number.
+const payMethods = (p, quantity) => ["mtn", "orange", ...(shopQuote(p, CARD, quantity) ? [CARD] : [])];
+const methodLabel = (value) => (value === CARD ? L("cardChip") : METHOD_NAMES[value]);
+const payFields = (p, quantity, who) => `<fieldset class="portal-shop__pay"><legend>${h(L("shopPayWith"))}</legend><div class="portal-shop__methods${payMethods(p, quantity).length > 2 ? " portal-shop__methods--three" : ""}">${payMethods(p, quantity).map((value, i) => `<label class="portal-shop__method"><input type="radio" name="network" value="${value}" ${i === 0 ? "checked" : ""}><span>${h(methodLabel(value))}</span></label>`).join("")}</div>
+      <label class="portal-shop__field" id="shopPayerField">${h(L("shopPayNumber"))}<span class="portal-shop__payer"><input name="payerPhone" type="tel" inputmode="tel" autocomplete="tel" value="${h(who.phone || "")}" required><span class="portal-shop__mask" id="shopPayerMask" aria-hidden="true"></span></span></label>
+      <label class="portal-shop__field" id="shopEmailField" hidden>${h(L("cardEmail"))} <span class="portal-shop__field-note">${h(L("cardEmailHint"))}</span><input name="email" type="email" autocomplete="email" value="${h(who.email || "")}"></label></fieldset>`;
 const shopQuote = (p, network, quantity) => { const q = p.paymentQuotes && p.paymentQuotes[network] && p.paymentQuotes[network][quantity - 1]; return q && Number.isFinite(q.total) ? q : null; };
 // "Amina N." and "+237 6•• •• 12 45", as drawn: the details are the account's.
 export const shortName = (name) => { const words = String(name || "").trim().split(/\s+/).filter(Boolean); return words.length > 1 ? `${words[0]} ${words.at(-1)[0]}.` : words[0] || ""; };
@@ -157,6 +165,13 @@ export const maskedPhone = (phone, country = true) => { const d = nine(phone); r
 const amount = (value) => (value == null ? L("homePriceTbc") : Number(value).toLocaleString(currentLanguage() === "fr" ? "fr-CM" : "en-CM"));
 function costView(p, quantity, network) {
   const q = shopQuote(p, network, quantity), price = q ? q.price : p.price * quantity;
+  if (network === CARD && q) return `<div class="portal-shop__cost" id="shopCost">
+    <div class="portal-shop__cost-row"><span>${h(L("shopItem"))}</span><span>${h(money(price))}</span></div>
+    ${promo.checkoutExtras(p).line}
+    <div class="portal-shop__cost-row"><span>${h(cardFeeLabel(q))}</span><span>${h(money(q.fee))}</span></div>
+    <div class="portal-shop__total"><span>${h(L("deskBuyTotal"))}</span><strong>${h(money(q.total))}</strong></div>
+    <p class="portal-shop__balance" role="note">${cardNoticeHtml(money(q.total))}</p>
+  </div>`;
   const notice = h(L(q ? "deskBuyNotice" : "deskBuyNoticeNoFee", { amount: "\u0000", wallet: METHOD_NAMES[network] })).replace("\u0000", `<strong>${h(money(q ? q.total : price))}</strong>`);
   return `<div class="portal-shop__cost" id="shopCost">
     <div class="portal-shop__cost-row"><span>${h(L("shopItem"))}</span><span>${h(money(price))}</span></div>
@@ -172,6 +187,7 @@ function costView(p, quantity, network) {
 // the number, the wallet note and Pay Now.
 const promoNote = (p, quantity, network) => {
   const q = shopQuote(p, network, quantity), price = q ? q.price : p.price * quantity;
+  if (network === CARD && q) return `<p class="portal-buy__note" id="shopNote" role="note">${cardNoticeHtml(money(q.total))}</p>`;
   const notice = h(L(q ? "deskBuyNotice" : "deskBuyNoticeNoFee", { amount: "\u0000", wallet: METHOD_NAMES[network] })).replace("\u0000", `<strong>${h(money(q ? q.total : price))}</strong>`);
   return `<p class="portal-buy__note" id="shopNote" role="note">${notice}</p>`;
 };
@@ -183,8 +199,7 @@ function promoCheckoutView(data, p, quantity, who) {
     ${promo.buyOrderLines(p, quantity, shopQuote(p, "mtn", quantity))}
     ${promo.buyHow(p)}
     <div class="portal-buy__collect"><strong>${h(pickup ? L("buyCollectAt", { place: pickup }) : L("shopCollection"))}</strong><span>${h(L("buyWhoAccount", { name: shortName(who.name), phone: maskedPhone(who.phone, false) }))}</span></div>
-    <fieldset class="portal-shop__pay"><legend>${h(L("shopPayWith"))}</legend><div class="portal-shop__methods">${["mtn", "orange"].map((value, i) => `<label class="portal-shop__method"><input type="radio" name="network" value="${value}" ${i === 0 ? "checked" : ""}><span>${METHOD_NAMES[value]}</span></label>`).join("")}</div>
-      <label class="portal-shop__field">${h(L("shopPayNumber"))}<span class="portal-shop__payer"><input name="payerPhone" type="tel" inputmode="tel" autocomplete="tel" value="${h(who.phone || "")}" required><span class="portal-shop__mask" id="shopPayerMask" aria-hidden="true"></span></span></label></fieldset>
+    ${payFields(p, quantity, who)}
     ${promoNote(p, quantity, "mtn")}
     </div>
     <div class="portal-shop__foot portal-buy__pay">
@@ -202,14 +217,13 @@ function checkoutView(data, p, quantity, who) {
     <div class="portal-shop__line">${photo(p, "portal-shop__thumb")}<span><strong>${h(text(p.name))}</strong><span class="nd-meta">${h(L("shopQuantityN", { count: quantity }))}</span></span><strong>${h(amount(p.price * quantity))}</strong></div>
     <section aria-labelledby="shopContact"><div class="portal-shop__section-head"><h3 id="shopContact">${h(L("shopYourDetails"))}</h3><span class="nd-pill nd-pill--success portal-shop__from">${h(L("shopFromAccount"))}</span></div><p>${h([shortName(who.name), maskedPhone(who.phone)].filter(Boolean).join(" · "))}</p></section>
     ${pickup ? `<section aria-labelledby="shopPickup"><h3 id="shopPickup">${h(L("shopCollection"))}</h3><p><strong>${h(pickup)}</strong><span class="nd-meta">${h(L("shopCodeNote"))}</span></p></section>` : ""}
-    <fieldset class="portal-shop__pay"><legend>${h(L("shopPayWith"))}</legend><div class="portal-shop__methods">${["mtn", "orange"].map((value, i) => `<label class="portal-shop__method"><input type="radio" name="network" value="${value}" ${i === 0 ? "checked" : ""}><span>${METHOD_NAMES[value]}</span></label>`).join("")}</div>
-      <label class="portal-shop__field">${h(L("shopPayNumber"))}<span class="portal-shop__payer"><input name="payerPhone" type="tel" inputmode="tel" autocomplete="tel" value="${h(who.phone || "")}" required><span class="portal-shop__mask" id="shopPayerMask" aria-hidden="true"></span></span></label></fieldset>
+    ${payFields(p, quantity, who)}
     </div>
     <div class="portal-shop__foot">
     ${costView(p, quantity, "mtn")}
     ${promo.checkoutExtras(p).note}
     <button type="submit" class="nd-btn nd-btn--block">${h(L("deskBuyPayNow"))}</button>
-    <p class="nd-meta portal-shop__fine">${h(L("shopApproveNote"))}</p>
+    <p class="nd-meta portal-shop__fine" id="shopFine">${h(L("shopApproveNote"))}</p>
     <div id="shopCheckoutMessage" role="alert"></div>
     </div>
   </form>`;
@@ -220,6 +234,12 @@ function checkoutView(data, p, quantity, who) {
 const STATE_ICONS = { wait: "M5 2h14v20H5ZM10 18h4M12 7v4l2 2", done: CHECK };
 const stateBar = (title) => `<div class="portal-shop__bar portal-shop__bar--state"><h2 class="portal-shop__bar-title" id="shopTitle" tabindex="-1">${h(title)}</h2></div>`;
 export function waitView(o) {
+  if (o.network === CARD) {
+    const fee = Number.isFinite(o.total) && Number.isFinite(o.fee), total = money(fee ? o.total : o.amount);
+    return `${stateBar(L("shopWaitingTitle"))}
+  <div class="portal-shop__state portal-shop__state--wait"><span class="portal-shop__state-icon" aria-hidden="true">${icon(CARD_ICON, 38)}</span><h1 class="portal-shop__state-title">${h(L("cardWaitTitle"))}</h1><p>${fee ? boldAmount("cardWaitLineHeld", total, { fee: money(o.fee) }) : boldAmount("cardWaitLine", total)}</p></div>
+  <div class="portal-shop__foot portal-shop__foot--actions"><button type="button" class="nd-btn nd-btn--block" data-shop-check>${h(L("shopCheckStatus"))}</button><button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-shop-change>${h(L("shopChangePayment"))}</button><div id="shopCheckoutMessage" role="status" aria-live="polite"></div></div>`;
+  }
   const method = METHOD_NAMES[o.network] || "Mobile Money", fee = Number.isFinite(o.total) && Number.isFinite(o.fee);
   const body = h(L(fee ? "shopWaitBody" : "shopWaitBodyNoFee", { method, amount: "\u0000", fee: fee ? money(o.fee) : "" })).replace("\u0000", `<strong>${h(money(fee ? o.total : o.amount))}</strong>`);
   return `${stateBar(L("shopWaitingTitle"))}
@@ -340,8 +360,19 @@ function wireCheckout(p, quantity, who) {
   for (const type of ["focus", "blur", "input", "change"]) payer.addEventListener(type, showMask);
   showMask();
   // The breakdown and the wallet notice follow the chosen network.
+  // By card: the email for the receipt instead of the Mobile Money number.
+  const showFields = () => {
+    const card = form.elements.network.value === CARD;
+    document.getElementById("shopPayerField").hidden = card;
+    payer.required = !card;
+    document.getElementById("shopEmailField").hidden = !card;
+    form.elements.email.required = card;
+    const fine = document.getElementById("shopFine");
+    if (fine) fine.textContent = L(card ? "cardPayHint" : "shopApproveNote");
+  };
   form.querySelectorAll('input[name="network"]').forEach((radio) => { radio.onchange = () => {
     const network = form.elements.network.value;
+    showFields();
     if (p.promotion) {
       document.getElementById("shopCost").outerHTML = promo.buyOrderLines(p, quantity, shopQuote(p, network, quantity));
       document.getElementById("shopNote").outerHTML = promoNote(p, quantity, network);
@@ -350,14 +381,23 @@ function wireCheckout(p, quantity, who) {
   form.onsubmit = async (event) => {
     event.preventDefault();
     message.textContent = "";
-    const network = form.elements.network.value, payerPhone = payer.value.trim();
-    if (!payerPhone) { message.textContent = L("shopNeedNumber"); payer.focus(); return; }
+    const network = form.elements.network.value, payerPhone = payer.value.trim(), card = network === CARD, email = form.elements.email.value.trim();
+    if (card && !email) { message.textContent = L("cardEmailNeeded"); form.elements.email.focus(); return; }
+    if (!card && !payerPhone) { message.textContent = L("shopNeedNumber"); payer.focus(); return; }
     try {
       await runButton(form.querySelector('[type="submit"]'), L("shopSending"), async () => {
         const result = await post("/api/account/store/checkout", {
           checkoutKey: checkout.key, productId: p.id, quantity, expectedPrice: p.price,
-          name: who.name || "", phone: who.phone || "", email: who.email || "", payerPhone, network });
+          name: who.name || "", phone: who.phone || "", email: card ? email : who.email || "", payerPhone: card ? who.phone || "" : payerPhone, network,
+          ...(card ? { returnUrl: cardReturnUrl() } : {}) });
         checkout = null; account = null; load(true);
+        // By card: remembered for the way back, then Flutterwave's card page in this tab.
+        if (card && result.order.cardCheckoutUrl) {
+          rememberCardCheckout("order", { paymentId: result.order.id, orderId: result.order.id, productId: p.id, quantity });
+          location.replace(`#checkout/${encodeURIComponent(p.id)}/${quantity}/${encodeURIComponent(result.order.id)}`);
+          openCardPage(result.order.cardCheckoutUrl);
+          return;
+        }
         // The drawn waiting screen; Back still leads to the product.
         location.replace(`#checkout/${encodeURIComponent(p.id)}/${quantity}/${encodeURIComponent(result.order.id)}`);
       }, { controls: Array.from(form.elements) });
@@ -376,16 +416,18 @@ function showPlaced(o, productId, quantity) {
   if (state === "order") { location.replace(`#order/${encodeURIComponent(o.id)}`); return; }
   panel.innerHTML = state === "done" ? doneView(o) : waitView(o);
   document.getElementById("shopTitle")?.focus({ preventScroll: true });
-  if (state !== "wait") return;
+  if (state !== "wait") { forgetCardCheckout(); return; }
   const message = document.getElementById("shopCheckoutMessage"), check = panel.querySelector("[data-shop-check]"), change = panel.querySelector("[data-shop-change]");
   const controls = [check, change];
   check.onclick = () => runButton(check, L("shopChecking"), async () => {
     try {
       const { order } = await call("/api/account/store/verify", { method: "POST", body: JSON.stringify({ orderId: o.id }) });
-      if (placedState(order) === "wait") message.textContent = L("shopStillWaiting");
+      if (placedState(order) === "wait") message.textContent = L(order.network === CARD ? "cardStillWaiting" : "shopStillWaiting");
       else showPlaced(order, productId, quantity);
     } catch (error) { message.textContent = error.message; }
   }, { controls });
+  // Back from Flutterwave's card page: checked straight away.
+  if (cardBack === o.id) { cardBack = null; check.click(); }
   change.onclick = () => runButton(change, L("shopChanging"), async () => {
     try {
       const { order } = await post("/api/account/store/cancel", { orderId: o.id });
@@ -429,9 +471,18 @@ export async function showHomePromo(host) {
   promo.tick(host, refresh);
 }
 
+// Back from Flutterwave's card page (to /dashboard?card=1): the order this tab sent.
+let cardBack = null;
+function resumeCardOrder() {
+  const back = takeCardReturn(), saved = back && savedCardCheckout("order");
+  if (!saved) return;
+  cardBack = saved.orderId;
+  location.replace(`#checkout/${encodeURIComponent(saved.productId)}/${encodeURIComponent(saved.quantity)}/${encodeURIComponent(saved.orderId)}`);
+}
 export function mountShop(options) {
   call = options.call; api = options.api; panel = document.getElementById("shopPanel");
   if (!panel) return;
+  resumeCardOrder();
   setupKits({ call, api, panel, load, post, context, resetContext: () => { account = null; } });
   if (!mountShop.listening) { mountShop.listening = true; window.addEventListener("hashchange", () => { render(); }); }
   render();

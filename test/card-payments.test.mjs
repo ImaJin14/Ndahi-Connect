@@ -226,6 +226,8 @@ test("a store order by card is charged the total and keeps its card page and car
   order.payment.creationState = "created";
   order.payment.checkoutUrl = "https://checkout.flutterwave.test/pay/x";
   assert.equal(orderView(order).cardCheckoutUrl, "https://checkout.flutterwave.test/pay/x");
+  // The card checkout recorded our own id (tx_ref); Flutterwave confirms with its transaction id.
+  order.payment.providerReference = order.payment.id;
   assert.throws(() => settleOrder(s, order, { status: "paid", transactionReference: order.payment.id, amount: 10000, currency: "XAF", providerReference: "77" }, new Date()), /do not match/);
   settleOrder(s, order, { status: "paid", transactionReference: order.payment.id, amount: 10400, currency: "XAF", providerReference: "77", card: { brand: "Visa", last4: "4242" } }, new Date());
   assert.equal(order.payment.status, "paid");
