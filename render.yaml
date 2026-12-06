@@ -304,6 +304,13 @@ services:
         sync: false
       - key: PAYMENT_FEE_ORANGE
         sync: false
+      # Card payments through Flutterwave's card page (lib/card-payments.mjs).
+      # Unset or "off" until the owner sets "on" with the card fee from the
+      # Flutterwave contract, e.g. PAYMENT_FEE_CARD="percent=3.5,on=price,round=up".
+      - key: CARD_PAYMENTS
+        sync: false
+      - key: PAYMENT_FEE_CARD
+        sync: false
       - key: FLW_API_URL
         value: https://api.flutterwave.com/v3
       - key: FLW_SECRET_KEY

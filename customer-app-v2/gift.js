@@ -17,6 +17,7 @@ import { currentLanguage } from "/shared/ui/dom.js";
 import { suggestedPaymentNetwork } from "/shared/cameroon-phone.js";
 import { xaf, WALLET_NAMES, unlimitedCatalogue } from "./buy-desktop.js";
 import { phoneChoices, phoneKindPlan, planForDuration, planForDevices, defaultPhonePlan, isHomePlan } from "./buy-phone.js";
+import { CARD, CARD_ICON, boldAmount, cardFeeLabel, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, openCardPage, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
 
 // The page follows the customer's language choice; gift.html is served as English (#364).
 document.documentElement.lang = getPreferredLanguage();
@@ -31,7 +32,7 @@ const masked = (phone) => {
 };
 const STEPS = { who: "giftStep1", plan: "giftStep2", wait: "giftStep3", done: "giftStepDone" };
 const METHODS = { mtn: "giftMtn", orange: "giftOrange" };
-const state = { phone: "", name: "", case: null, endsAt: null, plans: [], plan: null, lastPersonal: null, note: "", csrf: "", buyer: null, payment: null, result: null, timer: 0 };
+const state = { method: "", phone: "", name: "", case: null, endsAt: null, plans: [], plan: null, lastPersonal: null, note: "", csrf: "", buyer: null, payment: null, result: null, timer: 0 };
 const picker = () => unlimitedCatalogue(state.plans);
 // The catalogue's access types (#333): an Unlimited card reads "Unlimited · 7 days · 2 devices".
 const PERSONAL = "personal_unlimited", HOME = "home_wisp_unlimited";
@@ -57,7 +58,12 @@ function unlimitedDetail(plan) {
 const cardDetail = (p) => [PERSONAL, HOME].includes(p.accessType) ? unlimitedDetail(p) : [data(p), duration(p.validityHours), speed(p)].filter(Boolean).join(" · ");
 // A bundle's speed limit, if it has one (#263).
 const speed = (plan) => speedText(plan, { lang: currentLanguage(), devices: plan.deviceLimit });
-const network = () => suggestedPaymentNetwork(state.buyer.phone) || "mtn";
+// Pay with: the buyer's choice, else the network of their number. Card only while the server quotes it.
+const cardOn = () => Boolean(cardQuote(state.plan?.paymentQuotes));
+const network = () => (state.method === CARD && !cardOn() ? "" : state.method) || suggestedPaymentNetwork(state.buyer.phone) || "mtn";
+const methods = () => `<fieldset class="gift__methods" id="giftMethods"><legend>${h(L("cardPayWith"))}</legend><div class="gift__methods-row">${
+  [["mtn", WALLET_NAMES.mtn], ["orange", WALLET_NAMES.orange], ...(cardOn() ? [[CARD, L("cardChip")]] : [])].map(([id, label]) =>
+    `<button type="button" class="gift__method" data-gift-method="${id}" aria-pressed="${network() === id}">${h(label)}</button>`).join("")}</div></fieldset>`;
 // The bundle's price, Mobile Money fee and total for the buyer's network, from the
 // server (#297): the plan's quote before paying, the payment's record after.
 const quote = (plan) => { const q = plan?.paymentQuotes?.[network()]; return Number.isFinite(q?.total) ? q : null; };
@@ -98,10 +104,18 @@ function show(step) {
       <h1 class="gift__h1" id="giftHeading">${h(state.name ? L("giftPlanTitle", { name: state.name }) : L("giftPlanTitleAnon"))}</h1>
       ${choose}
       <div class="gift__note-field"><label class="gift__label" for="giftNote">${h(L("giftNote"))} <span class="gift__label-note">${h(L("giftOptional"))}</span></label><input class="gift__input" id="giftNote" name="note" maxlength="140" autocomplete="off" value="${h(state.note)}"></div>
+      ${state.plan ? methods() : ""}
       <p class="gift__alert" id="giftError" role="alert" hidden></p>
     </main><div class="gift__foot">${state.plan ? costLine(net) : ""}<button class="gift__btn" type="submit"${state.plan ? "" : " disabled"}>${h(L(state.plan ? "giftPayNow" : "giftChoose"))}</button></div></form>`;
   }
-  if (step === "wait") {
+  if (step === "wait" && state.payment?.network === CARD) {
+    // By card: Flutterwave's page is (or was) open; this screen checks by itself.
+    const paid = amounts(state.payment), line = paid ? boldAmount("cardWaitLineFee", paid.total, { fee: paid.fee }) : boldAmount("cardWaitLine", xaf(state.payment.amount));
+    body.innerHTML = `<main class="gift__main gift__main--center"><div class="gift__badge gift__badge--wait">${icon(CARD_ICON, "currentColor", 38)}</div>
+      <h1 class="gift__h1" id="giftHeading">${h(L("cardWaitTitle"))}</h1><p class="gift__text">${line}</p>
+      <p class="gift__alert" id="giftError" role="alert" hidden></p></main>
+    <div class="gift__foot"><button class="gift__btn" type="button" id="giftCheck">${h(L("giftCheck"))}</button><button class="gift__btn gift__btn--secondary" type="button" id="giftCardNot">${h(L("giftDidntGo"))}</button></div>`;
+  } else if (step === "wait") {
     // The total actually requested, from the payment record; bold as on the canvas.
     const paid = amounts(state.payment), method = L(METHODS[state.payment?.network] || METHODS[network()]);
     const body2 = paid ? h(L("giftWaitBody", { method, total: "\u0000", fee: paid.fee })).replace("\u0000", `<strong>${h(paid.total)}</strong>`)
@@ -133,6 +147,13 @@ function show(step) {
 // notice. A network whose fee isn't verified shows the price and says the fee
 // appears in the operator prompt (#432).
 function costLine(net) {
+  if (net === CARD && cardOn()) {
+    const q = cardQuote(state.plan.paymentQuotes);
+    return `<div class="gift__cost" aria-label="${h(L("giftWhatPay"))}" role="group"><div class="gift__qrow"><span>${h(L("giftBundlePrice"))}</span><span>${h(xaf(q.price))}</span></div>
+      <div class="gift__qrow"><span>${h(cardFeeLabel(q))}</span><span>${h(xaf(q.fee))}</span></div>
+      <div class="gift__qrow gift__qrow--total"><strong>${h(L("giftTotalRow"))}</strong><strong>${h(xaf(q.total))}</strong></div></div>
+    <p class="gift__notice" role="note">${boldAmount("cardNoticeShort", xaf(q.total))}</p>`;
+  }
   const q = quote(state.plan), wallet = WALLET_NAMES[net] || L(METHODS[net]), amount = `<strong>${h(xaf(q ? q.total : state.plan.price))}</strong>`;
   const rows = q ? `<div class="gift__qrow"><span>${h(L("giftBundlePrice"))}</span><span>${h(xaf(q.price))}</span></div>
       <div class="gift__qrow"><span>${h(L("giftFeeRow"))}</span><span>${h(xaf(q.fee))}</span></div>
@@ -146,6 +167,8 @@ function costLine(net) {
 // Why a gift payment did not go through: a balance answer names the total that was asked.
 function failedMessage(payment) {
   const code = payment?.failureCode;
+  if (code === "card_cancelled") return L("cardCancelledBody");
+  if (code === "card_declined" || payment?.network === CARD) return `${L("cardDeclinedBody")} ${L("cardNotCharged")}`;
   if (!["low_balance", "check_balance"].includes(code)) return L("giftPaymentFailed");
   const paid = amounts(payment), key = code === "check_balance" ? "giftPaymentCheckBalance" : "giftPaymentLowBalance";
   return paid ? L(key, paid) : L(key + "NoFee", { price: xaf(payment.amount) });
@@ -185,6 +208,12 @@ function bind(step) {
   }
   if (step === "plan") {
     const form = $("#giftPlan");
+    form.querySelectorAll("[data-gift-method]").forEach((button) => { button.onclick = () => {
+      state.note = form.elements.note.value;
+      state.method = button.dataset.giftMethod;
+      show("plan");
+      $(`[data-gift-method="${state.method}"]`).focus();
+    }; });
     form.querySelectorAll("[data-plan]").forEach((button) => { button.onclick = () => {
       state.note = form.elements.note.value;
       state.plan = state.plans.find((p) => p.id === button.dataset.plan);
@@ -223,10 +252,22 @@ function bind(step) {
       const button = form.querySelector("[type=submit]");
       button.disabled = true;
       try {
+        const card = network() === CARD;
         const made = await call("/api/account/plan/purchase", { action: "gift", planId: state.plan.id, recipientPhone: state.phone, recipientName: state.name, note: state.note,
-          payerPhone: state.buyer.phone, network: network(), requestKey: crypto.randomUUID().replaceAll("-", "") });
+          ...(card ? { email: state.buyer.email || undefined, returnUrl: cardReturnUrl() } : { payerPhone: state.buyer.phone }),
+          network: network(), requestKey: crypto.randomUUID().replaceAll("-", "") });
         state.payment = made.payment;
         funnelStep("payment_started");
+        // By card: remembered for the way back, then Flutterwave's card page in this tab.
+        const cardUrl = card && ["pending", "processing"].includes(made.payment.status) ? made.payment.cardCheckoutUrl || made.checkout?.url : "";
+        if (cardUrl) {
+          rememberCardCheckout("gift", { paymentId: made.payment.id, planId: state.plan.id, phone: state.phone, name: state.name, note: state.note,
+            amount: made.payment.amount, fee: made.payment.fee, total: made.payment.total, url: cardUrl });
+          state.payment = { ...made.payment, cardCheckoutUrl: cardUrl };
+          show("wait");
+          openCardPage(cardUrl);
+          return;
+        }
         // The provider can refuse straight away (for example, a low balance).
         if (["failed", "expired", "cancelled"].includes(made.payment.status)) { fail({ message: failedMessage(made.payment) }); button.disabled = false; return; }
         show("wait");
@@ -235,6 +276,7 @@ function bind(step) {
     };
   }
   if (step === "wait") $("#giftCheck").onclick = () => void check(true);
+  if (step === "wait" && $("#giftCardNot")) $("#giftCardNot").onclick = () => void cardNotThrough();
   if (step === "done") $("#giftShare").onclick = async (event) => {
     const button = event.currentTarget, code = state.result.access.code;
     const text = L("giftShareText", { plan: state.plan.name, code, url: `${location.origin}/login?claim=${encodeURIComponent(code)}` });
@@ -249,10 +291,38 @@ function bind(step) {
 async function check(now) {
   try {
     const result = await call(`/api/account/payments/${encodeURIComponent(state.payment.id)}/status`);
-    if (result.payment.status === "paid" && result.access) { funnelStep("paid"); state.result = result; show("done"); return true; }
-    if (["failed", "expired", "cancelled"].includes(result.payment.status)) { fail({ message: failedMessage(result.payment) }); return true; }
+    if (result.payment.status === "paid" && result.access) { forgetCardCheckout(); funnelStep("paid"); state.result = result; show("done"); return true; }
+    if (["failed", "expired", "cancelled"].includes(result.payment.status)) { cardEnded(result.payment); fail({ message: failedMessage(result.payment) }); return true; }
   } catch (error) { if (now) fail(error); }
   return false;
+}
+// A card payment that ended goes back to the bundle and Pay Now, with why.
+function cardEnded(payment) {
+  if (payment.network !== CARD) return;
+  forgetCardCheckout();
+  clearTimeout(state.timer);
+  state.payment = null;
+  show("plan");
+}
+// "Payment didn't go through?" by card: checked with Flutterwave, then closed so Pay Now can try again.
+async function cardNotThrough() {
+  try {
+    const result = await call("/api/account/payments/card-return", { paymentId: state.payment.id, status: "cancelled" });
+    if (result.payment.status === "paid") { await check(true); return; }
+    if (["failed", "expired", "cancelled"].includes(result.payment.status)) { cardEnded(result.payment); fail({ message: failedMessage(result.payment) }); }
+  } catch (error) { fail(error); }
+}
+// Back from Flutterwave's card page: the gift this tab sent, checked again.
+async function resumeCard() {
+  const back = takeCardReturn(), saved = savedCardCheckout("gift");
+  if (!saved || (back?.paymentId && back.paymentId !== saved.paymentId)) { if (back) forgetCardCheckout(); return false; }
+  Object.assign(state, { phone: saved.phone, name: saved.name || "", note: saved.note || "", method: CARD, case: "noAccount",
+    plan: state.plans.find((p) => p.id === saved.planId) || state.plan,
+    payment: { id: saved.paymentId, network: CARD, amount: saved.amount, fee: saved.fee, total: saved.total, cardCheckoutUrl: saved.url } });
+  show("wait");
+  if (back?.cancelled) await cardNotThrough();
+  else if (!(await check(true))) poll();
+  return true;
 }
 function poll() {
   state.timer = setTimeout(async () => { if (!(await check(false))) poll(); }, 3000);
@@ -268,6 +338,7 @@ async function start() {
     // otherwise the picker's first choice, as on Buy a bundle (7 days, 2 devices).
     state.plan = state.plans.find((p) => p.id === dashboard.currentPlan?.plan?.id) || (picker() ? defaultPhonePlan(state.plans) : state.plans[0]) || null;
     state.lastPersonal = state.plan && !isHomePlan(state.plan) ? state.plan : null;
+    if (await resumeCard()) return;
     show("who");
   } catch (error) {
     if (error.status === 401) { location.replace("/login?next=" + encodeURIComponent("/gift.html")); return; }

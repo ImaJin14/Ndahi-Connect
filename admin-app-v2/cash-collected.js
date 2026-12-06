@@ -20,7 +20,9 @@ const amount = (value) => (value == null ? L("adminUnavailable") : `${Math.round
 const metric = (value, label) => `<div class="nd-metric"><b class="nd-metric__value">${h(value)}</b><span class="nd-metric__label">${h(label)}</span></div>`;
 const PERIODS = [["today", "adminCashToday"], ["week", "adminCash7Days"], ["month", "adminCashMonth"]];
 const WORDS = { today: "adminCashWordToday", week: "adminCashWordWeek", month: "adminCashWordMonth" };
-const NETWORKS = [["mtn", "MTN MoMo"], ["orange", "Orange Money"]];
+// Card (Flutterwave) has a row once the period has a card payment.
+const NETWORKS = [["mtn", "MTN MoMo"], ["orange", "Orange Money"], ["card", "card"]];
+const shownNetworks = (report) => NETWORKS.filter(([id]) => report.networks[id]).map(([id, name]) => [id, id === "card" ? `${L("cardChip")} · Flutterwave` : name]);
 
 // A CSV cell that a spreadsheet will not run as a formula.
 const cell = (value) => {
@@ -59,14 +61,14 @@ export function mountCashCollectedReport(initial, { call } = {}) {
     root.innerHTML = `<div class="nd-metrics admin-cash__metrics">${figures.join("")}</div>
 <section class="nd-panel admin-cash__settlements" aria-labelledby="cashReportTitle"><h2 class="nd-h2" id="cashReportTitle">${h(L("adminCashSettlementsTitle"))}</h2>
 <p class="admin-cash__lede">${h(L("adminCashSettlementsLede", { period: words }))}</p>
-${available ? `<div class="nd-table-wrap"><table class="nd-table admin-cash__table"><thead><tr>${heads}</tr></thead><tbody>${NETWORKS.map(row).join("")}</tbody></table></div>`
+${available ? `<div class="nd-table-wrap"><table class="nd-table admin-cash__table"><thead><tr>${heads}</tr></thead><tbody>${shownNetworks(report).map(row).join("")}</tbody></table></div>`
   : `<p class="nd-callout nd-callout--warning" role="status">${h(L("adminCashReview"))}</p>`}
 <div class="admin-cash__actions">${available ? `<button type="button" class="nd-btn nd-btn--secondary" data-cash-export>${h(L("adminCashExport"))}</button>` : ""}<a class="admin-link admin-cash__link" href="/dashboard#payments">${h(L("adminCashSeePayments"))} →</a></div></section>`;
     const exportButton = root.querySelector("[data-cash-export]");
     if (exportButton) exportButton.onclick = () => {
       // The table as shown, for an accountant: one row per network, with the period.
       const rows = [["provider", "confirmed_collections", "cash_before_fees_xaf", "fees_xaf", "refunds_xaf", "net_to_settle_xaf", "from", "to"]];
-      for (const [id] of NETWORKS) { const n = report.networks[id]; rows.push([id, n.payments, n.cashBeforeFees, n.fees, n.refunded, n.net, report.from, report.to]); }
+      for (const [id] of shownNetworks(report)) { const n = report.networks[id]; rows.push([id, n.payments, n.cashBeforeFees, n.fees, n.refunded, n.net, report.from, report.to]); }
       saveFile(`ndahi-settlements-${period}.csv`, new Blob([rows.map((r) => r.map(cell).join(",")).join("\n")], { type: "text/csv" }));
     };
   };

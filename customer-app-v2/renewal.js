@@ -11,7 +11,7 @@ import { setHomeTitle } from './portal-nav.js';
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const TIPS = { lowData: ['homeRenewTipLowTitle', 'homeRenewTipLow'], endsSoon: ['homeRenewTipSoonTitle', 'homeRenewTipSoon'], ended: ['homeRenewTipEndedTitle', 'homeRenewTipEnded'] };
-const METHODS = { mtn: 'homeRenewMtn', orange: 'orangeMoney' };
+const METHODS = { mtn: 'homeRenewMtn', orange: 'orangeMoney', card: 'cardChip' };
 
 // Placed after the bundle card, one block so desktop keeps the tip and the
 // link together; shown by showRenewal.
@@ -51,6 +51,13 @@ function buyAgain(snapshot, payments, plans) {
   const plan = snapshot.bundle.plan;
   if (snapshot.purchase.allowed !== true || !plan || plan.discontinued || plan.onSale === false || !Number.isFinite(plan.price)) return bundlePurchaseContent(snapshot);
   const paid = lastPayment(payments), price = amount(plan, plans, paid?.network);
+  // Paid by card last time (canvas: PhoneRenew method=card): the card's total, while card is still offered.
+  const cardTotal = paid?.network === 'card' && (plans || []).find((item) => item.id === plan.id)?.paymentQuotes?.card?.total;
+  if (paid?.network === 'card') {
+    const sub = Number.isFinite(cardTotal) ? L('cardRenewLine', { amount: xaf(cardTotal) }) : price;
+    return `<button type="button" class="home-renew__buy" data-quick-renew="${h(plan.id)}"${Number.isFinite(cardTotal) ? ` data-renew-payer="${h(paid.id)}" data-renew-card="1"` : ''}>${h(L('homeRenewBuySame'))}<span>${h(sub)}</span></button>
+    <a class="home-renew__other" href="/dashboard#bundles">${h(L('homeRenewOtherPlan'))}</a>`;
+  }
   const sub = paid ? L('homeRenewBuySub', { amount: price, method: L(METHODS[paid.network]), number: maskedPayer(paid.payerPhone) }) : price;
   return `<button type="button" class="home-renew__buy" data-quick-renew="${h(plan.id)}"${paid ? ` data-renew-payer="${h(paid.id)}"` : ''}>${h(L('homeRenewBuySame'))}<span>${h(sub)}</span></button>
     <a class="home-renew__other" href="/dashboard#bundles">${h(L('homeRenewOtherPlan'))}</a>`;

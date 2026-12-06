@@ -59,3 +59,11 @@ body.gift-page { margin: 0; background: var(--nd-ivory); color: var(--nd-ink); f
 .gift__btn:disabled { opacity: .6; cursor: not-allowed; }
 .gift__btn--secondary { border: 1px solid #b8c7bd; background: var(--nd-paper); color: var(--nd-forest) !important; }
 .gift__btn:focus-visible, .gift__back:focus-visible, .gift__input:focus-visible, .gift__card:focus-visible { outline: var(--nd-focus-width) solid var(--nd-focus-color); outline-offset: 2px; }
+
+/* Pay with: MTN MoMo · Orange Money · Card (canvas: PhoneBuyForOther method=card). */
+.gift__methods { margin: 0; padding: 0; border: 0; }
+.gift__methods legend { margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 600; }
+.gift__methods-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gift button.gift__method { box-sizing: border-box; width: auto; min-height: 46px; margin: 0; padding: 0 4px; border: 1px solid var(--nd-line-strong); border-radius: 12px;
+  background: var(--nd-paper); color: var(--nd-ink); font: 600 14px var(--nd-font-body); line-height: normal; text-transform: none; box-shadow: none; transform: none; cursor: pointer; }
+.gift button.gift__method[aria-pressed="true"] { border: 2px solid var(--nd-forest); background: var(--nd-sage-strong); }

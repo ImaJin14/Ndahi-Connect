@@ -85,26 +85,31 @@ a{color:#003b2b}a:hover{color:#062a20}
       <p style="margin: -6px 0 0; font-size: 14px; color: #3d4a44"><strong>{{planName}}</strong><br><span style="color: #5c6963">{{planDetail}}</span></p>
       <fieldset style="border: 0; margin: 0; padding: 0">
         <legend class="leg">{{t.payWith}}</legend>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-          <sc-for list="{{methods}}" as="m" hint-placeholder-count="2">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{methods}}" as="m" hint-placeholder-count="3">
             <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}}</button>
           </sc-for>
         </div>
       </fieldset>
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
-          <label class="lbl" for="bp">{{t.number}}</label>
-          <sc-if value="{{signedOut}}" hint-placeholder-val="{{ false }}"><a href="PhoneLogin.dc.html" style="font-size: 13px; font-weight: 700">{{t.haveAccount}}</a></sc-if>
+      <sc-if value="{{showNumber}}" hint-placeholder-val="{{ true }}">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+            <label class="lbl" for="bp">{{numberLabel}}</label>
+            <sc-if value="{{signedOut}}" hint-placeholder-val="{{ false }}"><a href="PhoneLogin.dc.html" style="font-size: 13px; font-weight: 700">{{t.haveAccount}}</a></sc-if>
+          </div>
+          <input class="in" id="bp" type="tel" value="{{numberValue}}" placeholder="6XX XX XX XX">
         </div>
-        <input class="in" id="bp" type="tel" value="{{numberValue}}" placeholder="6XX XX XX XX">
-      </div>
+      </sc-if>
+      <sc-if value="{{isCard}}" hint-placeholder-val="{{ false }}">
+        <div><label class="lbl" for="be">{{t.email}} <span style="font-weight: 500; color: #5c6963">{{t.emailHint}}</span></label><input class="in" id="be" type="email" value="{{emailValue}}" placeholder="you@example.com" autocomplete="email"></div>
+      </sc-if>
       <sc-if value="{{refOn}}" hint-placeholder-val="{{ false }}">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f3f9e8; border: 1px solid #c9dea6; font-size: 13px; line-height: 1.4"><span>{{t.friendCode}} <strong style="font-family: ui-monospace, Menlo, monospace">AMINA-7K2</strong></span><strong style="color: #345000; white-space: nowrap">{{t.friendPts}}</strong></div>
       </sc-if>
       <section aria-label="{{t.whatPay}}" style="padding: 14px; border-radius: 12px; background: #fffef9; border: 1px solid #dfe5dc; display: flex; flex-direction: column; gap: 8px">
         <div class="qrow"><span>{{t.bundlePrice}}</span><span style="color: #10241c">{{planPrice}}</span></div>
         <sc-if value="{{feeKnown}}" hint-placeholder-val="{{ true }}">
-          <div class="qrow"><span>{{t.feeLabel}}</span><span style="color: #10241c">{{feeText}}</span></div>
+          <div class="qrow"><span>{{feeLabel}}</span><span style="color: #10241c">{{feeText}}</span></div>
           <div style="display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid #dfe5dc"><strong>{{t.total}}</strong><strong style="font-size: 18px">{{totalText}}</strong></div>
         </sc-if>
         <sc-if value="{{feeUnknown}}" hint-placeholder-val="{{ false }}">
@@ -120,18 +125,19 @@ a{color:#003b2b}a:hover{color:#062a20}
 
   <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
-      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20H5ZM10 18h4M12 7v4l2 2"></path></svg></div>
-      <h1 class="h1">{{t.approve}}</h1>
+      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{waitIcon}}"></path></svg></div>
+      <h1 class="h1">{{waitTitle}}</h1>
       <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">{{waitLine}}</p>
       <ol style="margin: 4px 0 0; padding: 14px 14px 14px 34px; border-radius: 12px; background: #fffef9; border: 1px solid #dfe5dc; text-align: left; font-size: 14px; line-height: 1.7; color: #3d4a44; align-self: stretch">
-        <li>{{t.w1}}</li>
+        <li>{{w1}}</li>
         <li>{{w2}}</li>
-        <li>{{t.w3}}</li>
+        <li>{{w3}}</li>
       </ol>
     </main>
     <div class="foot" style="display: flex; flex-direction: column; gap: 10px">
       <button type="button" class="btn" onClick="{{toActivating}}">{{t.check}}</button>
-      <a href="PhonePaymentFailed.dc.html" style="align-self: center; min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{t.problem}}</a>
+      <sc-if value="{{isCard}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2">{{t.reopen}}</button></sc-if>
+      <a href="{{problemHref}}" style="align-self: center; min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{t.problem}}</a>
     </div>
   </sc-if>
 
@@ -171,9 +177,9 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { step: props.step ?? 'plan', kind: props.kind ?? 'personal', dur: '7d', dev: 2, data: 1, method: 'mtn' }; }
+  constructor(props) { super(props); this.state = { step: props.step ?? 'plan', kind: props.kind ?? 'personal', dur: '7d', dev: 2, data: 1, method: props.method ?? 'mtn' }; }
   renderVals() {
     const s = this.state;
     const fr = (this.props.lang ?? 'en') === 'fr';
@@ -194,7 +200,9 @@ class Component extends DCLogic {
       returning: 'Déjà client ?', returningHint: 'Connectez-vous avec votre numéro enregistré.', signIn: 'Se connecter', haveAccount: 'Déjà client ? Se connecter',
       friendCode: 'Code de votre ami', friendPts: '+100 points après le paiement',
       friendPaid: 'Vos 100 points bonus sont dans Récompenses, grâce à l’invitation d’Amina. Amina reçoit 200 points.',
-      friendRefused: 'Le code AMINA-7K2 n’a pas été utilisé : ce numéro avait déjà un compte NDAHI. Vous gagnez quand même des points sur ce forfait.'
+      friendRefused: 'Le code AMINA-7K2 n’a pas été utilisé : ce numéro avait déjà un compte NDAHI. Vous gagnez quand même des points sur ce forfait.',
+      card: 'Carte', phone: 'Numéro de téléphone', email: 'E-mail', emailHint: '— pour le reçu', cardFeeLabel: 'Frais de paiement par carte ([CARD %])',
+      cardTitle: 'Payez avec votre carte', reopen: 'Rouvrir la page de paiement par carte'
     } : {
       back: 'Back', title: 'Buy a bundle', choose: 'Choose your bundle', kindLabel: 'Bundle type', unl: 'Unlimited', wisp: 'Home WISP',
       howLong: 'How long?', howMany: 'How many devices?', notOffered: 'Not offered', selected: 'Selected bundle',
@@ -209,7 +217,9 @@ class Component extends DCLogic {
       returning: 'Already a customer?', returningHint: 'Sign in to use your saved number.', signIn: 'Sign in', haveAccount: 'Have an account? Sign in',
       friendCode: "Friend's code", friendPts: '+100 points after you pay',
       friendPaid: 'Your 100 bonus points are in Rewards, thanks to Amina’s invite. Amina gets 200.',
-      friendRefused: 'AMINA-7K2 wasn’t used: this number already had an NDAHI account. You still earn points on this bundle.'
+      friendRefused: 'AMINA-7K2 wasn’t used: this number already had an NDAHI account. You still earn points on this bundle.',
+      card: 'Card', phone: 'Phone number', email: 'Email', emailHint: '— for your receipt', cardFeeLabel: 'Card Payment Fee ([CARD %])',
+      cardTitle: 'Pay with your card', reopen: 'Open the card page again'
     };
     const go = (step) => () => this.setState({ step });
     // Personal Unlimited prices (XAF), 1 to 6 devices. null = not offered.
@@ -239,14 +249,20 @@ class Component extends DCLogic {
             : ['Unlimited data', `${s.dev} device slot${s.dev > 1 ? 's' : ''}, tied to your devices when they sign in`, 'Restricts sharing: hotspot and router sharing won’t work', 'Time starts when you first connect'])).map((t) => ({ t }));
     const fee = price === null ? null : Math.round(price * 0.02);
     const total = price === null ? null : price + fee;
+    // Card (Flutterwave's hosted card page) is offered only while its fee is verified,
+    // so its quote always shows the fee and total; both come from the server.
+    const card = s.method === 'card';
     const net = s.method === 'mtn' ? 'MTN MoMo' : 'Orange Money';
-    const mBase = 'min-height: 50px; border-radius: 12px; font: 600 15px "DM Sans", sans-serif; color: #10241c; cursor: pointer; ';
-    const methods = [['mtn', 'MTN MoMo'], ['orange', 'Orange Money']].map(([id, label]) => ({ label, pressed: id === s.method ? 'true' : 'false', style: mBase + (id === s.method ? 'border: 2px solid #003b2b; background: #f3f9e8;' : 'border: 1px solid #b8c7bd; background: #fffef9;'), pick: () => this.setState({ method: id }) }));
-    const feeKnown = verified && price !== null;
+    const mBase = 'min-height: 50px; padding: 0 4px; border-radius: 12px; font: 600 14px "DM Sans", sans-serif; color: #10241c; cursor: pointer; ';
+    const methods = [['mtn', 'MTN MoMo'], ['orange', 'Orange Money'], ['card', T.card]].map(([id, label]) => ({ label, pressed: id === s.method ? 'true' : 'false', style: mBase + (id === s.method ? 'border: 2px solid #003b2b; background: #f3f9e8;' : 'border: 1px solid #b8c7bd; background: #fffef9;'), pick: () => this.setState({ method: id }) }));
+    const feeKnown = card || (verified && price !== null);
     const priceText = price === null ? '[PRICE] XAF' : xaf(price);
-    const totalText = total === null ? '[TOTAL] XAF' : xaf(total);
-    const feeText = fee === null ? '[FEE] XAF' : xaf(fee);
-    const notice = feeKnown
+    const totalText = card || total === null ? '[TOTAL] XAF' : xaf(total);
+    const feeText = card ? '[CARD FEE] XAF' : fee === null ? '[FEE] XAF' : xaf(fee);
+    const notice = card
+      ? (fr ? ["Vous saisirez votre carte sur la page sécurisée de Flutterwave : NDAHI ne voit jamais son numéro. Votre carte sera débitée de ", totalText, ' (frais de paiement par carte inclus). Votre banque peut vous demander de valider.']
+            : ["You'll enter your card on Flutterwave's secure page — NDAHI never sees your card number. Your card is charged ", totalText, ' (includes the card payment fee). Your bank may ask you to approve it.'])
+      : feeKnown
       ? (fr ? [`Assurez-vous d'avoir au moins `, totalText, ` sur votre compte ${net} (frais de paiement mobile de 2 % inclus). Gardez votre écran déverrouillé pour saisir votre code PIN.`]
             : ['Ensure you have at least ', totalText, ` in your ${net} wallet (includes 2% mobile payment fee). Keep your screen unlocked to enter your PIN.`])
       : (fr ? [`Assurez-vous que votre compte ${net} couvre `, priceText, ` plus les frais affichés dans la demande de l'opérateur. Gardez votre écran déverrouillé pour saisir votre code PIN.`]
@@ -256,6 +272,11 @@ class Component extends DCLogic {
     return {
       t: T, signedOut, backHref: signedOut ? 'PhoneReferral.dc.html' : 'PhoneInternet.dc.html',
       // A friend's code (PhoneReferral or a /r/ link): shown before paying; its result once online.
+      isCard: card, showNumber: !card || signedOut, numberLabel: card ? T.phone : T.number,
+      emailValue: signedOut ? '' : 'paul.t@example.com', feeLabel: card ? T.cardFeeLabel : T.feeLabel,
+      waitTitle: card ? T.cardTitle : T.approve,
+      waitIcon: card ? 'M2 6h20v12H2ZM2 10h20M6 15h4' : 'M5 2h14v20H5ZM10 18h4M12 7v4l2 2',
+      problemHref: card ? 'PhonePaymentFailed.dc.html?reason=cardDeclined' : 'PhonePaymentFailed.dc.html',
       refOn: (this.props.referral ?? 'none') !== 'none', refPaid: (this.props.referral ?? 'none') === 'applied', refRefused: (this.props.referral ?? 'none') === 'refused', numberValue: signedOut ? '' : '6•• •• 12 45',
       isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
       stepLabel: labels[s.step], kinds, durations, devices, perks, methods, isPersonal: s.kind === 'personal', isWispPlan: wisp,
@@ -264,9 +285,11 @@ class Component extends DCLogic {
       planName: plan.name, planDetail: plan.detail, planPrice: priceText,
       feeKnown, feeUnknown: !feeKnown, feeText, totalText,
       notice1: notice[0], noticeAmount: notice[1], notice2: notice[2],
-      waitLine: fr ? `Une demande ${net} de ${amount} a été envoyée au 6•• •• 12 45. Validez-la — cet écran se met à jour tout seul.` : `A ${net} request for ${amount} was sent to 6•• •• 12 45. Approve it there — this screen updates by itself.`,
-      w2: feeKnown ? (fr ? `Vérifiez que le montant est ${totalText}, puis saisissez votre PIN dans la demande` : `Check the amount is ${totalText}, then enter your PIN in the prompt`) : (fr ? 'Vérifiez le montant et les frais, puis saisissez votre PIN dans la demande' : 'Check the amount and fee, then enter your PIN in the prompt'),
-      paidLine: fr ? `${net} a confirmé ${feeKnown ? totalText : priceText + ' + frais'} · 14:32` : `${net} confirmed ${feeKnown ? totalText : priceText + ' + fee'} · 14:32`,
+      waitLine: card ? (fr ? `La page de paiement par carte de Flutterwave s'est ouverte pour ${totalText}. Quand vous avez fini, vous revenez ici — cet écran se met à jour tout seul.` : `Flutterwave's secure card page opened for ${totalText}. When you're done you come back here — this screen updates by itself.`) : fr ? `Une demande ${net} de ${amount} a été envoyée au 6•• •• 12 45. Validez-la — cet écran se met à jour tout seul.` : `A ${net} request for ${amount} was sent to 6•• •• 12 45. Approve it there — this screen updates by itself.`,
+      w1: card ? (fr ? 'Saisissez votre carte Visa ou Mastercard sur la page Flutterwave' : 'Enter your Visa or Mastercard on the Flutterwave page') : T.w1,
+      w3: card ? (fr ? "Si votre banque demande un code, validez le paiement" : 'If your bank asks for a code, approve the payment') : T.w3,
+      w2: card ? (fr ? `Vérifiez que le montant est ${totalText}` : `Check the amount is ${totalText}`) : feeKnown ? (fr ? `Vérifiez que le montant est ${totalText}, puis saisissez votre PIN dans la demande` : `Check the amount is ${totalText}, then enter your PIN in the prompt`) : (fr ? 'Vérifiez le montant et les frais, puis saisissez votre PIN dans la demande' : 'Check the amount and fee, then enter your PIN in the prompt'),
+      paidLine: card ? (fr ? `Flutterwave a confirmé ${totalText} · Visa •••• 4242 · 14:32` : `Flutterwave confirmed ${totalText} · Visa •••• 4242 · 14:32`) : fr ? `${net} a confirmé ${feeKnown ? totalText : priceText + ' + frais'} · 14:32` : `${net} confirmed ${feeKnown ? totalText : priceText + ' + fee'} · 14:32`,
       toPlan: go('plan'), toPay: go('pay'), toWait: go('wait'), toActivating: go('activating'), toDone: go('done')
     };
   }

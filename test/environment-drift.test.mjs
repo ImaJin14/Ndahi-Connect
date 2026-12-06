@@ -35,6 +35,7 @@ function apiEnv(overrides = {}, services = bootstrapBlueprint) {
     ROUTER_SPEED_LIMITS: "off",
     VOUCHER_CODE_CONNECT: "off",
     ROUTER_IPV6_PERSONAL: "off",
+    CARD_PAYMENTS: "off",
     ...overrides,
   };
 }

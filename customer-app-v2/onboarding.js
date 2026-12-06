@@ -18,6 +18,7 @@ import { withWifiHint } from "./hotspot-path.js";
 import { mountThemeToggle } from "./portal-nav.js";
 import { didntGoThroughButton, hidePaymentFailed, maskedNumber, paymentFailedOpen, showPaymentFailed } from "./payment-failed.js";
 import { format } from "/shared/i18n.js";
+import { CARD, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, openCardPage, rememberCardCheckout, savedCardCheckout, takeCardReturn } from "./card-pay.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { unlimitedCatalogue, deskCatalogue, deskChoiceCard, deskNetworks, deskCost, deskNotice, deskHeader, setDeskNetwork, xaf } from "./buy-desktop.js";
 import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneFriendCode, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
@@ -273,6 +274,11 @@ function fillAccountPayer() {
   const form = $("#purchase"), id = pageParams.get("payer");
   const repeat = id && (account.payments || []).find((payment) => payment.id === id && payment.payerPhone);
   form.elements.payerPhone.value = repeat ? repeat.payerPhone.replace(/^\+?237(?=\d{9}$)/, "") : account.customer.phone;
+  // Last paid by card (PhoneRenew method=card): the card again, while it is offered.
+  if (repeat?.network === CARD && [...form.elements.network.options].some((option) => option.value === CARD) && form.elements.network.value !== CARD) {
+    form.elements.network.value = CARD;
+    form.elements.network.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   if (repeat && ["mtn", "orange"].includes(repeat.network) && form.elements.network.value !== repeat.network) {
     form.elements.network.value = repeat.network;
     form.elements.network.dispatchEvent(new Event("change", { bubbles: true }));
@@ -379,6 +385,7 @@ async function initialize() {
   if (!plans.length && !(accountAction === "renew" && !renewal?.eligible)) {
     notice(accountAction === "switch" ? "There are no alternative packages available right now." : "No packages are available right now.", Boolean(accountAction));
   }
+  if (await resumeCardCheckout()) return;
   const pending = account?.payments?.find((payment) => payment.blocksNewCheckout === true);
   if (pending) {
     paymentInProgress = pending;
@@ -741,7 +748,9 @@ function setupPhone() {
   guestRow.insertAdjacentHTML("afterbegin", `<a class="buy-phone__have" id="phoneHaveAccount" data-phone-sign-in href="/login" hidden>${h(L("phoneBuyHaveAccount"))}</a>`);
   // The address already says where to come back to; this also replaces an older saved destination.
   document.addEventListener("click", (event) => { if (event.target.closest("[data-phone-sign-in]")) saveReturnPath(phoneSignInNext()); });
-  $("#purchaseFields").insertAdjacentHTML("afterbegin", phoneNetworks(chosenNetwork()));
+  // Card is the third way to pay while the server quotes it (canvas: PhoneBuyBundle method=card).
+  if (cardOffered()) form.elements.network.insertAdjacentHTML("beforeend", `<option value="${CARD}">${h(L("cardChip"))}</option>`);
+  $("#purchaseFields").insertAdjacentHTML("afterbegin", phoneNetworks(chosenNetwork(), { card: cardOffered() }));
   $("#accountPayer").insertAdjacentHTML("afterend", '<div id="phoneCostHost"></div>');
   wrapPayer();
   const foot = document.createElement("div");
@@ -811,8 +820,44 @@ function phonePick(button) {
   const [name, value] = kind ? ["kind", kind] : duration ? ["duration", duration] : ["devices", devices];
   $(`#plans [data-phone-${name}="${CSS.escape(value)}"]`)?.focus();
 }
+// Card payments: offered while every plan on sale has a card quote.
+const cardOffered = () => plans.length > 0 && plans.every((plan) => cardQuote(plan.paymentQuotes));
+const payingByCard = () => phoneMode() && chosenNetwork() === CARD;
+// By card the email is asked for (the card receipt goes there), prefilled for
+// a signed-in customer; signed in, no Mobile Money number; signed out, the
+// number stays as the account's "Phone number". Back to Mobile Money, all as it was.
+function applyCardFields() {
+  const form = $("#purchase"), card = payingByCard(), email = form.elements.email, label = email.closest("label");
+  if (!label.dataset.cardSaved) label.dataset.cardSaved = JSON.stringify({ hidden: label.hidden, required: email.required, readOnly: email.readOnly,
+    label: $("#emailLabel").textContent, hint: $("#emailHint").textContent });
+  const saved = JSON.parse(label.dataset.cardSaved);
+  if (card) {
+    label.hidden = false;
+    email.required = true;
+    email.readOnly = false;
+    if (!email.value && account?.customer.email) email.value = account.customer.email;
+    $("#emailLabel").innerHTML = `${h(L("cardEmail"))} <span class="buy-phone__email-hint">${h(L("cardEmailHint"))}</span>`;
+    $("#emailHint").textContent = "";
+  } else {
+    Object.assign(label, { hidden: saved.hidden });
+    Object.assign(email, { required: saved.required, readOnly: saved.readOnly });
+    $("#emailLabel").textContent = saved.label;
+    $("#emailHint").textContent = saved.hint;
+  }
+  $("#paymentNetworkHint")?.toggleAttribute("hidden", card);
+  if (account) {
+    const payer = form.elements.payerPhone;
+    $("#accountPayer").hidden = card;
+    payer.disabled = card;
+    payer.required = !card;
+  }
+  const guestLabel = form.elements.phone.closest("label");
+  const text = guestLabel && [...guestLabel.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+  if (text) text.textContent = L(card ? "cardPhone" : "deskBuyNumber");
+}
 function renderPhoneCost() {
   maskDeskPayer();
+  applyCardFields();
   const network = chosenNetwork(), quote = quoteFor(selected, network);
   document.querySelectorAll("#phoneNetworks [data-phone-network]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.phoneNetwork === network)));
   $("#phoneCostHost").innerHTML = phoneFriendCode(account ? null : friendInvite) + phoneCost(selected, quote);
@@ -829,8 +874,56 @@ function showPhoneWait(payment, { mock = false, secure = "", phone } = {}) {
   mountPhoneStage("wait", phoneWait(payment, { number, extra,
     problem: `<button type="button" class="pay-failed-link buy-phone__problem" data-payment-failed>${h(L("phoneBuyProblem"))}</button>` }));
   $("#phoneCheck").onclick = (event) => runButton(event.currentTarget, L("phoneBuyChecking"), async () => {
-    if (!await checkPayment(payment.id, phone)) $("#message").textContent = L("phoneBuyStillWaiting");
+    if (!await checkPayment(payment.id, phone)) $("#message").textContent = L(payment.network === CARD ? "cardStillWaiting" : "phoneBuyStillWaiting");
   }).catch((error) => showError($("#message"), error));
+  const reopen = $("#cardReopen");
+  if (reopen) reopen.onclick = () => { try { openCardPage(payment.cardCheckoutUrl); } catch (error) { showError($("#message"), error); } };
+}
+// "Payment didn't go through?" by card: the server checks with Flutterwave,
+// then closes the card checkout so it can be tried again (or finds it paid).
+async function cardNotThrough(payment, phone) {
+  const result = await closeCardPage(call, payment.id, { account: Boolean(account), checkoutKey: account ? undefined : payment.requestKey || savedCheckout()?.requestKey });
+  if (paymentInProgress?.id === payment.id) Object.assign(paymentInProgress, result.payment);
+  if (result.payment.status === "paid") return checkPayment(payment.id, phone);
+  forgetCardCheckout();
+  if (["failed", "refunded", "expired", "cancelled"].includes(result.payment.status)) {
+    releaseFailedPayment();
+    if (showFailure(result.payment)) return true;
+  }
+  $("#message").textContent = result.payment.recoveryMessage || L("cardStillWaiting");
+  return false;
+}
+// Back from Flutterwave's card page (or this tab reloaded meanwhile): the
+// payment this tab sent is checked again and its wait screen shown. A closed
+// card page closes the checkout, so Retry can open it again.
+async function resumeCardCheckout() {
+  const back = takeCardReturn(), saved = savedCardCheckout("bundle");
+  if (!saved || (back?.paymentId && back.paymentId !== saved.paymentId) || Boolean(saved.account) !== Boolean(account)) {
+    if (back && !saved) forgetCardCheckout();
+    return false;
+  }
+  const plan = cataloguePlans.find((item) => item.id === saved.planId);
+  if (!plan) { forgetCardCheckout(); return false; }
+  selected = plan;
+  activeRequestKey = saved.activeKey;
+  paymentInProgress = { id: saved.paymentId, requestKey: saved.requestKey, network: CARD, planId: saved.planId, amount: saved.amount, fee: saved.fee, total: saved.total,
+    status: "pending", cardCheckoutUrl: saved.url };
+  $("#purchaseFields").disabled = true;
+  // The details sent, so Retry is one tap.
+  fillSavedDetails({ phone: saved.guestPhone, email: saved.email, network: CARD });
+  renderPlans();
+  if (phoneMode()) {
+    renderPhone();
+    $("#checkout").hidden = true;
+    showPhoneWait(paymentInProgress, { phone: saved.phone });
+  } else notice(L("cardChecking"), false);
+  $("#message").textContent = L("cardChecking");
+  try {
+    if (back?.cancelled) { if (await cardNotThrough(paymentInProgress, saved.phone)) return true; }
+    else if (await checkPayment(saved.paymentId, saved.phone)) return true;
+    if (paymentInProgress) { $("#message").textContent = ""; void waitForPayment(saved.paymentId, saved.phone); }
+  } catch (error) { showError($("#message"), error, { actions: [{ label: L("phoneBuyCheck"), run: () => waitForPayment(saved.paymentId, saved.phone) }] }); }
+  return true;
 }
 // Paid: Payment received, then the Wi-Fi. Signed in, a Personal Unlimited
 // bundle starts on this device (its first connection); Home WISP starts on its
@@ -1076,6 +1169,13 @@ function retryCheckout(payment, change) {
   openCheckout($(`#plans button[data-plan="${CSS.escape(payment.planId)}"]`) || $("#plans"));
   const form = $("#purchase"), number = account ? form.elements.payerPhone : form.elements.phone;
   if (account && payment.payerPhone) number.value = String(payment.payerPhone).replace(/^\+?237(?=6)/, "");
+  // By card, Retry opens the card page again; "Pay with Mobile Money instead" goes back to MoMo.
+  if (payment.network === CARD || change === "mobileMoney") {
+    form.elements.network.value = change === "mobileMoney" ? "" : CARD;
+    if (change === "mobileMoney") form.dataset.requestedNetwork = "mtn";
+    form.elements.network.dispatchEvent(new Event("change", { bubbles: true }));
+    if (change === "mobileMoney") { number.focus(); return; }
+  }
   if (change === "network") {
     form.dataset.requestedNetwork = payment.network === "orange" ? "mtn" : "orange";
     form.elements.network.dispatchEvent(new Event("change", { bubbles: true }));
@@ -1092,6 +1192,7 @@ const paymentFailedActions = {
   // the customer still taps Pay Now (24 Nov brief).
   switchBundle: (payment, content) => retryCheckout({ ...payment, planId: content.switchTo.planId }),
   otherNetwork: (payment) => retryCheckout(payment, "network"),
+  mobileMoney: (payment) => retryCheckout(payment, "mobileMoney"),
   differentNumber: (payment) => retryCheckout(payment, "number"),
   smallerBundle: () => {
     hidePaymentFailed();
@@ -1107,6 +1208,12 @@ const paymentFailedActions = {
 };
 document.addEventListener("click", (event) => {
   if (!event.target.closest("[data-payment-failed]") || !paymentInProgress?.id) return;
+  if (paymentInProgress.network === CARD) {
+    const payment = paymentInProgress;
+    void runButton(event.target.closest("button"), L("cardChecking"), () => cardNotThrough(payment, account?.customer.phone || payment.payerPhone))
+      .catch((error) => showError($("#message"), error));
+    return;
+  }
   failedPaymentChecks = Math.max(1, failedPaymentChecks);
   showFailure(paymentInProgress, paymentInProgress.failureCode || "timeout");
 });
@@ -1207,7 +1314,9 @@ $("#purchase").onsubmit = async (event) => {
   event.preventDefault();
   if (!selected || !purchaseAccess.allowed || !subscriptionAccess.allowed || paymentInProgress || creatingPayment) return;
   const purchaseInput = formValues(event.target), previousSavedCheckout = savedCheckout();
-  const paymentWindow = paymentProvider === "flutterwave"
+  // By card the customer goes to Flutterwave's page in this tab and comes back.
+  const byCard = payingByCard();
+  const paymentWindow = paymentProvider === "flutterwave" && !byCard
     ? window.open("about:blank", "ndahi-payment", "popup,width=520,height=760") : null;
   $("#purchaseFields").disabled = true;
   creatingPayment = true;
@@ -1218,7 +1327,8 @@ $("#purchase").onsubmit = async (event) => {
     activeRequestKey = `ndahi-payment-${action || "purchase"}-${selected.id}`;
     let requestKey = checkoutStore.get(activeRequestKey);
     if (!requestKey) { requestKey = randomId(); checkoutStore.set(activeRequestKey, requestKey); }
-    const input = { ...(action ? { network: purchaseInput.network, payerPhone: purchaseInput.payerPhone, email: purchaseInput.email } : purchaseInput), planId: selected.id, upgrade: upgradePurchase, action, requestKey };
+    const input = { ...(action ? { network: purchaseInput.network, payerPhone: purchaseInput.payerPhone, email: purchaseInput.email } : purchaseInput), planId: selected.id, upgrade: upgradePurchase, action, requestKey,
+      ...(byCard ? { returnUrl: cardReturnUrl() } : {}) };
     // A friend's code from their invitation (/r/<code>, #529) goes with a new number's
     // first checkout; the server keeps it only for a number new to NDAHI.
     if (!action) { try { const referral = localStorage.getItem("ndahi-referral"); if (referral) input.referralCode = referral; } catch {} }
@@ -1242,6 +1352,17 @@ $("#purchase").onsubmit = async (event) => {
       releaseFailedPayment();
       if (showFailure(created.payment)) return;
       throw new ApiError(409, "This payment did not complete. You can try again.");
+    }
+    // By card: remembered for the way back, the wait screen, then Flutterwave's page.
+    const cardUrl = created.payment.network === CARD ? created.payment.cardCheckoutUrl || created.checkout.url : "";
+    if (cardUrl && phoneMode()) {
+      rememberCardCheckout("bundle", { paymentId: created.payment.id, requestKey: created.payment.requestKey || (action ? undefined : requestKey), activeKey: activeRequestKey,
+        planId: selected.id, amount: created.payment.amount, fee: created.payment.fee, total: created.payment.total, url: cardUrl, account: Boolean(account),
+        phone: purchaseInput.payerPhone || purchaseInput.phone || account?.customer.phone, guestPhone: account ? undefined : purchaseInput.phone, email: purchaseInput.email });
+      showPhoneWait({ ...created.payment, cardCheckoutUrl: cardUrl }, { phone: purchaseInput.phone });
+      $("#message").textContent = L("cardOpening");
+      openCardPage(cardUrl);
+      return;
     }
     if (phoneMode()) showPhoneWait(created.payment, { mock: created.checkout.mode === "mock", secure: paymentWindow ? "" : created.checkout.url, phone: purchaseInput.payerPhone || purchaseInput.phone });
     else $("#message").innerHTML = `<div class="success">${h(created.payment.recoveryMessage || "Payment request created.")}${created.checkout.mode === "mock"

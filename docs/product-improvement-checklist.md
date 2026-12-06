@@ -1816,6 +1816,14 @@ Owner requested all unknown business details remain blank for now. Review this l
 - Not verified against MeSomb: the owner observed 600 FCFA on 30,000 (2.00%) and 102 FCFA on 5,000 (2.04%), which no single simple rule explains. Run `node scripts/check-payment-fees.mjs` in the API's Render shell before setting `PAYMENT_FEE_MTN` and `PAYMENT_FEE_ORANGE`. A staging payment with a balance between the price and the total is still to be done.
 - Not fixed here, found in passing: the decorative MTN/Orange badges over the network list on the v2 buy page fail contrast (white on orange, 2.63:1). The v2 buy and gift pages, and the public store, are English-only today, so their French fee strings are reached only when the page language is French.
 
+### Card payments through Flutterwave (PR #728, 6 December 2026)
+
+- [-] **PAY-728 — Pay by card on Flutterwave's card page, beside MTN MoMo and Orange Money** (PR [#728](https://github.com/ImaJin14/Ndahi-Connect/pull/728); owner's request of 6 Dec, rules in `docs/redesign/decisions.md`, "Card payments through Flutterwave").
+  - Implemented: a Card choice on Buy a bundle, Buy for someone else, Renew and both store checkouts, with an email for the receipt, a "Card Payment Fee" line and Flutterwave's notice; the "Pay with your card" wait screen; "Card payment not finished" and "Card declined"; the card on the receipt, in Activity and in admin ("Card · Visa •••• 4242"); a card row in the cash report.
+  - Off by default: card is offered only with `CARD_PAYMENTS=on`, a valid `PAYMENT_FEE_CARD` rule and `FLW_SECRET_KEY` + `FLW_SECRET_HASH`. Flutterwave's dashboard needs the webhook `<API_URL>/api/webhooks/flutterwave` with the same hash (`docs/operations/billing-experience.md`).
+  - **Implemented and tested:** unit and API tests (`test/card-payments.test.mjs`, payment fee checks) and the card browser journey (`npm run check:card:browser`, five flows on v2). Captures of every card state next to its board, in English and French, are on the PR.
+  - **Not deployed or switched on.** **Not verified against Flutterwave:** no real card has been charged, declined or refunded; the fee rule must come from the Flutterwave contract.
+
 ### Buy for someone else, Unlimited and the 2% fee (#364, batch 14, 27 November 2026)
 
 - [-] **BUY-364 — Buy for someone else, updated for Unlimited and the Mobile Money fee (batch 14)** ([#364](https://github.com/ImaJin14/Ndahi-Connect/issues/364)). Owner decisions: [every offer as a card](https://github.com/ImaJin14/Ndahi-Connect/issues/364#issuecomment-7210693173), [keep #255's wording](https://github.com/ImaJin14/Ndahi-Connect/issues/364#issuecomment-7211152463).

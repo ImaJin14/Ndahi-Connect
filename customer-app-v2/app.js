@@ -20,7 +20,8 @@ import { paymentClock, mountPaymentTimers, ussdInstructions } from "./payment-ti
 import { startUpdates } from "./updates.js";
 import { migrateLegacyCheckout } from "./checkout-store.js";
 import { mountNotifications } from "/shared/notifications.js";
-import { t } from "/shared/i18n.js";
+import { t, format } from "/shared/i18n.js";
+import { CARD, cardName } from "./card-pay.js";
 import { activeBundleContent, bundlePurchaseContent } from "./active-bundle.js";
 import { mountDataBalance } from "./data-balance.js";
 import { startWaitingHere } from "./start-waiting.js";
@@ -119,29 +120,30 @@ function receiptBundle(receipt, L) {
 function receiptPreview(receipt) {
   const lang = currentLanguage(), L = (key) => t(key, lang), a = receipt.amounts || {}, fee = Number.isFinite(a.fee) && Number.isFinite(a.total);
   const total = receiptXaf(fee ? a.total : a.price, lang), { bundle, validity } = receiptBundle(receipt, L);
-  const confirmed = fee && a.confirmed && NETWORKS[receipt.network];
+  // Paid by card (canvas: PhoneReceipt method=card): "Total charged (confirmed by Flutterwave)", the card that paid.
+  const card = receipt.network === CARD, confirmed = fee && a.confirmed && (card || NETWORKS[receipt.network]);
   const act = receipt.activation || {}, actLine = act.state === "active"
     ? L("portalReceiptActiveSince").replace("{time}", receipt.paidAt && receiptDay(act.at, lang) === receiptDay(receipt.paidAt, lang) ? receiptTime(act.at, lang) : receiptWhen(act.at, lang))
     : L({ activating: "portalReceiptActivating", waiting: "portalReceiptStarts", none: "portalReceiptNotActive" }[act.state] || "portalReceiptActivating");
   const actTone = act.state === "active" ? "done" : act.state === "activating" ? "busy" : "idle", actIcon = { done: "✓", busy: "…", idle: "○" }[actTone];
-  const wallet = receipt.test ? receipt.methodLabel : WALLETS[receipt.network] || "Mobile Money";
+  const wallet = receipt.test ? receipt.methodLabel : card ? cardName(receipt.card) : WALLETS[receipt.network] || "Mobile Money";
   const ref = receipt.providerRef || receipt.paymentNumber || receipt.paymentId, provider = Boolean(receipt.providerRef);
   const rows = [
     ["portalReceiptBundle", h(bundle)],
     ["portalReceiptPrice", h(receiptXaf(a.price, lang))],
-    ...(fee ? [["portalReceiptFee", h(receiptXaf(a.fee, lang))], [confirmed ? "portalReceiptDebited" : "portalReceiptTotal", h(total)]] : []),
+    ...(fee ? [[card ? "cardFeePlain" : "portalReceiptFee", h(receiptXaf(a.fee, lang))], [card ? "cardReceiptTotal" : confirmed ? "portalReceiptDebited" : "portalReceiptTotal", h(total)]] : []),
     ["portalReceiptValidity", h(validity)],
-    ["portalReceiptPaidWith", h([wallet, receipt.payerPhoneMasked].filter(Boolean).join(" · "))],
+    ["portalReceiptPaidWith", h([wallet, card ? "" : receipt.payerPhoneMasked].filter(Boolean).join(" · "))],
     // While a refund is asked for, the box under the receipt says so (#652); once it is on its way, done or failed, its row and line do.
     ...(receipt.refundStatus && receipt.refundStatus !== "requested" ? [["portalReceiptRefund", h(receipt.refundStatus)]] : []),
   ];
   return `<div class="portal-receipt__brand nd-on-forest"><span class="nd-brand__mark" aria-hidden="true">NC</span><span><strong>NDAHI Connect</strong><small>${h(L("portalReceiptWord"))}</small></span></div>
 <div class="portal-receipt__tiles"><p class="portal-receipt__tile portal-receipt__tile--done" data-receipt-payment><span aria-hidden="true">✓</span><span><strong>${h(L("portalReceiptPayment"))}</strong>${h(L("portalReceiptConfirmed").replace("{when}", receipt.paidAt ? receiptWhen(receipt.paidAt, lang) : L("portalNotRecorded")))}</span></p><p class="portal-receipt__tile portal-receipt__tile--${actTone}" data-receipt-wifi data-state="${h(act.state || "activating")}"><span aria-hidden="true">${actIcon}</span><span><strong>${h(L("portalReceiptWifi"))}</strong>${h(actLine)}</span></p></div>
-<div class="portal-receipt__head"><p class="portal-receipt__meta">${h(L("portalReceiptNo").replace("{number}", receipt.number))}</p><p class="portal-receipt__debited">${h(confirmed ? L("portalReceiptDebitedBy").replace("{network}", NETWORKS[receipt.network]) : L("portalReceiptTotal"))}</p><p class="portal-receipt__amount">${h(total)}</p></div>
+<div class="portal-receipt__head"><p class="portal-receipt__meta">${h(L("portalReceiptNo").replace("{number}", receipt.number))}</p><p class="portal-receipt__debited">${h(confirmed ? card ? L("cardReceiptDebited") : L("portalReceiptDebitedBy").replace("{network}", NETWORKS[receipt.network]) : L("portalReceiptTotal"))}</p><p class="portal-receipt__amount">${h(total)}</p></div>
 <dl class="portal-receipt__details">${rows.map(([key, value]) => `<div><dt>${h(L(key))}</dt><dd>${value}</dd></div>`).join("")}<div class="portal-receipt__ref"><dt>${h(L(provider ? "portalReceiptReference" : "portalReceiptNdahiId"))}</dt><dd><span data-receipt-ref>${h(ref)}</span><button type="button" class="portal-receipt__copy" data-copy-receipt-ref="${h(ref)}">${h(L("portalReceiptCopy"))}</button></dd></div></dl>
 <p class="portal-receipt__help">${h(L("portalReceiptHelp"))} <a href="/help.html">${h(L("portalReceiptContact"))}</a>.</p>
 ${receipt.canRequestRefund ? `<button type="button" class="portal-receipt__ask" data-ask-refund>${h(L("portalRefundAsk"))}</button>`
-    : receipt.refund?.status === "requested" ? `<div class="portal-receipt__requested" role="status"><strong>${h(receipt.refund.requestedAt ? L("portalRefundRequestedOn").replace("{date}", receiptDay(receipt.refund.requestedAt, lang)) : L("portalRefundRequested"))}</strong>${h(L("portalRefundRequestedBody").replace("{network}", NETWORKS[receipt.network] || L("portalRefundProvider")))}</div>`
+    : receipt.refund?.status === "requested" ? `<div class="portal-receipt__requested" role="status"><strong>${h(receipt.refund.requestedAt ? L("portalRefundRequestedOn").replace("{date}", receiptDay(receipt.refund.requestedAt, lang)) : L("portalRefundRequested"))}</strong>${h(card ? L("cardRefundRequested") : L("portalRefundRequestedBody").replace("{network}", NETWORKS[receipt.network] || L("portalRefundProvider")))}</div>`
     : receipt.refundMessage ? `<p class="portal-receipt__help">${h(receipt.refundMessage)}</p>` : ""}`;
 }
 // Copy puts the exact reference on the clipboard.
@@ -168,7 +170,8 @@ function openRefundSheet() {
   const total = receiptXaf(Number.isFinite(a.fee) && Number.isFinite(a.total) ? a.total : a.price, lang);
   $("#receiptDialog").insertAdjacentHTML("beforeend", `<div class="portal-refund" id="receiptRefund"><form class="portal-refund__sheet" role="dialog" aria-modal="true" aria-labelledby="receiptRefundTitle" novalidate>
 <h2 id="receiptRefundTitle">${h(L("portalRefundAsk"))}</h2>
-<p class="portal-refund__intro">${h(L("portalRefundIntro").replace("{number}", receipt.number).replace("{total}", total).replace("{network}", NETWORKS[receipt.network] || L("portalRefundProvider")))}</p>
+<p class="portal-refund__intro">${h(receipt.network === CARD ? format("cardRefundIntro", { receipt: receipt.number, amount: total }, lang)
+  : L("portalRefundIntro").replace("{number}", receipt.number).replace("{total}", total).replace("{network}", NETWORKS[receipt.network] || L("portalRefundProvider")))}</p>
 <label for="receiptRefundWhy">${h(L("portalRefundLabel"))}</label>
 <textarea id="receiptRefundWhy" name="reason" rows="3" maxlength="500" required placeholder="${h(L("portalRefundExample"))}" aria-describedby="receiptRefundNote"></textarea>
 <p class="portal-refund__note" id="receiptRefundNote">${h(L("portalRefundNote"))}</p>
@@ -570,6 +573,8 @@ $("#dashboard").onclick = async (event) => {
   const quickRenew = event.target.closest("[data-quick-renew]");
   if (quickRenew && !latestDashboard?.activeBundle && latestDashboard?.subscriptionPurchaseAccess?.allowed !== false) {
     // Buy again (#252) names the payment whose number and network to offer again.
+    // By card again: the phone Buy a bundle checkout, which offers Card (it renews the same bundle).
+    if (quickRenew.dataset.renewCard) return location.assign("/onboarding.html?plan=" + encodeURIComponent(quickRenew.dataset.quickRenew) + "&payer=" + encodeURIComponent(quickRenew.dataset.renewPayer));
     location.assign("/onboarding.html?action=renew&plan=" + encodeURIComponent(quickRenew.dataset.quickRenew) + "&quick=1" +
       (quickRenew.dataset.renewPayer ? "&payer=" + encodeURIComponent(quickRenew.dataset.renewPayer) : ""));
     return;

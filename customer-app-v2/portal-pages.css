@@ -498,6 +498,10 @@ body[data-current-tab="shop"]:not([data-portal-sub]) .portal-head { position: re
 /* Checkout: collection as a chosen box, two payment options (canvas: PhoneCheckout). */
 .portal-shop__checkout section[aria-labelledby="shopPickup"] p { padding: var(--nd-space-12) var(--nd-space-14); border: 1.5px solid var(--nd-forest); border-radius: 12px; background: var(--nd-paper); }
 .portal-shop__methods { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nd-space-10); margin: 6px 0 var(--nd-space-12); }
+/* Store checkout with card on: three methods (canvas: PhoneCheckout method=card). */
+.portal-shop__methods--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portal-shop__methods--three .portal-shop__method { font-size: 14px; }
+.portal-shop__field-note { font-weight: 500; color: var(--nd-muted, #5c6963); }
 .portal-shop__method { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius-control); background: var(--nd-paper); color: var(--nd-forest); font-size: 15px; font-weight: 600; cursor: pointer; }
 .portal-shop__method input { position: absolute; opacity: 0; pointer-events: none; }
 .portal-shop__method:has(input:checked) { border: 2px solid var(--nd-forest); font-weight: 700; }

@@ -7,7 +7,10 @@
 //   node scripts/check-payment-fees.mjs [--limit 30]
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { feeNetworks, parseFeeRule, quotePayment } from "../lib/payment-fees.mjs";
+import { feeNetworks as allNetworks, parseFeeRule, quotePayment } from "../lib/payment-fees.mjs";
+
+// MeSomb's Mobile Money fees only: card fees (PAYMENT_FEE_CARD) are Flutterwave's.
+const feeNetworks = allNetworks.filter((network) => network !== "card");
 
 const percent = (part, whole) => whole > 0 ? Math.round(part / whole * 1e6) / 1e4 : null;
 
