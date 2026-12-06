@@ -118,6 +118,53 @@ try {
   assert.deepEqual(paid.card, { brand: "Visa", last4: "4242" });
   assert.deepEqual(errors, []);
   console.log("PASS guest buys a bundle by card: closed card page, retry, paid");
+
+  // Signed in (the account that card just paid for): its PIN, then Buy for someone else by card.
+  await page.locator("#verify:not([hidden])").waitFor();
+  await page.locator("#primary").fill("2468");
+  if (await page.locator("#confirmLabel").isVisible()) await page.locator("#confirm").fill("2468");
+  await Promise.all([page.waitForURL((url) => !url.pathname.startsWith("/verify")), page.locator("#submitLabel").click()]);
+  await store.transaction((s) => { const c = s.customers.find((c) => String(c.phone).endsWith("670000888")); c.email = "guest@example.test"; c.emailVerifiedAt = new Date().toISOString(); });
+  cardOutcome = "pending"; pageAnswer = "cancelled";
+  await page.goto(`${portal}/gift.html`);
+  await page.locator("#giftPhone").fill("670000999");
+  await page.locator("#giftWho [type=submit]").click();
+  await page.locator("#giftMethods").waitFor();
+  assert.deepEqual(await page.locator("#giftMethods [data-gift-method]").allTextContents(), ["MTN MoMo", "Orange Money", "Card"]);
+  await page.locator('[data-gift-method="card"]').click();
+  assert.match(await page.locator(".gift__cost").innerText(), /Card Payment Fee \(3\.5%\)/);
+  assert.match(await page.locator(".gift__notice").innerText(), /NDAHI never sees your card number/);
+  await page.screenshot({ path: `${shots}/gift-card.png` });
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#giftPlan [type=submit]").click()]);
+  const gift = made.at(-1);
+  assert.equal(gift.network, "card");
+  assert.match(gift.returnUrl, /\/gift\.html\?card=1$/);
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator("#giftError:not([hidden])").waitFor();
+  assert.match(await page.locator("#giftError").innerText(), /card page was closed/);
+  assert.equal(await page.locator('[data-gift-method="card"]').getAttribute("aria-pressed"), "true");
+  pageAnswer = "successful";
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#giftPlan [type=submit]").click()]);
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator("#giftHeading", { hasText: "Pay with your card" }).waitFor();
+  await page.screenshot({ path: `${shots}/gift-card-wait.png` });
+  cardOutcome = "paid";
+  await page.locator(".gift__code").waitFor({ timeout: 30000 });
+  assert.deepEqual(errors, []);
+  console.log("PASS signed in, Buy for someone else by card: closed card page, then paid");
+
+  // The receipt of the bundle paid by card (canvas: PhoneReceipt method=card).
+  await page.goto(`${portal}/dashboard#activity`);
+  await page.locator(`[data-payment-row="${paid.id}"] [data-view-receipt]`).first().click();
+  const receipt = page.locator("#receiptPreview");
+  await receipt.locator(".portal-receipt__details").waitFor();
+  const text = await receipt.innerText();
+  assert.match(text, /Total charged \(confirmed by Flutterwave\)/);
+  assert.match(text, /Card Payment Fee\s+140 XAF/);
+  assert.match(text, /Visa •••• 4242/);
+  await page.screenshot({ path: `${shots}/receipt-card.png` });
+  assert.deepEqual(errors, []);
+  console.log("PASS the receipt names the card and Flutterwave's confirmation");
 } catch (error) {
   if (page) {
     await page.screenshot({ path: "/tmp/ndahi-card-checks/failure.png" }).catch(() => {});

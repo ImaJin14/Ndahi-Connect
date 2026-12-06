@@ -29,7 +29,8 @@ const both = (narrow, wide) => (narrow === wide ? h(narrow) : `<span class="nd-n
 export const activityOpen = (key) => `<span class="portal-activity__open nd-wide-only">${h(L(key))}</span>`;
 // How it was paid, as the rows name it: "MTN MoMo", "Orange Money".
 const METHODS = { mtn: "MTN MoMo", orange: "Orange Money" };
-export const activityMethod = (network) => METHODS[network] || "Mobile Money";
+// A card payment reads "Card" (Flutterwave; its card shows on the receipt).
+export const activityMethod = (network) => network === "card" ? L("cardChip") : METHODS[network] || "Mobile Money";
 // A payment row's line under its title: "Today · MTN MoMo", and "· Receipt"
 // once its receipt is ready (canvas: PhoneActivity).
 export const paymentMeta = (payment) => [activityDay(payment.createdAt, { today: true }), payment.provider === "mock" ? payment.methodLabel : activityMethod(payment.network),

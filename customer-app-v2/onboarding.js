@@ -274,6 +274,11 @@ function fillAccountPayer() {
   const form = $("#purchase"), id = pageParams.get("payer");
   const repeat = id && (account.payments || []).find((payment) => payment.id === id && payment.payerPhone);
   form.elements.payerPhone.value = repeat ? repeat.payerPhone.replace(/^\+?237(?=\d{9}$)/, "") : account.customer.phone;
+  // Last paid by card (PhoneRenew method=card): the card again, while it is offered.
+  if (repeat?.network === CARD && [...form.elements.network.options].some((option) => option.value === CARD) && form.elements.network.value !== CARD) {
+    form.elements.network.value = CARD;
+    form.elements.network.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   if (repeat && ["mtn", "orange"].includes(repeat.network) && form.elements.network.value !== repeat.network) {
     form.elements.network.value = repeat.network;
     form.elements.network.dispatchEvent(new Event("change", { bubbles: true }));
