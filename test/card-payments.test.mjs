@@ -117,6 +117,11 @@ test("a verified card payment carries the card and the fee charged; a declined o
   const failed = await declined.adapter.verifyPayment(cardPayment);
   assert.equal(failed.status, "failed");
   assert.equal(failed.failureCode, "card_declined");
+  assert.equal(failed.card, undefined, "no card reported, none recorded");
+  // The card the bank declined is kept, so the failure screen can name it.
+  const named = flutterwave(t, () => ({ status: "success", data: { id: 9004, tx_ref: "pay-1", amount: 4160, currency: "XAF", status: "failed", payment_type: "card",
+    card: { last_4digits: "4242", type: "VISA" } } }));
+  assert.deepEqual((await named.adapter.verifyPayment(cardPayment)).card, { brand: "Visa", last4: "4242" });
   // A "card" payment paid any other way is never confirmed.
   const other = flutterwave(t, () => ({ status: "success", data: { id: 9003, tx_ref: "pay-1", amount: 4160, currency: "XAF", status: "successful", payment_type: "mobilemoneyfranco" } }));
   assert.equal((await other.adapter.verifyPayment(cardPayment)).status, "unconfirmed");

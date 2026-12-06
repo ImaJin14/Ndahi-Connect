@@ -33,6 +33,7 @@ let cardOutcome = "pending";
 const flutterwave = { configured: () => true,
   async createPayment(p) { made.push(structuredClone(p)); return { providerReference: p.id, status: "pending", authorizationMode: "redirect", checkoutUrl: `${cardHost}/pay/${p.id}` }; },
   async verifyPayment(p) {
+    if (cardOutcome === "declined") return { status: "failed", failureCode: "card_declined", providerReference: p.id, transactionReference: p.id, amount: p.chargeAmount, currency: "XAF", card: { brand: "Visa", last4: "4242" } };
     if (cardOutcome === "paid") return { status: "paid", providerReference: "9001" + made.findIndex((m) => m.id === p.id), transactionReference: p.id, amount: p.chargeAmount, currency: "XAF",
       card: { brand: "Visa", last4: "4242" }, providerFee: p.fee, providerTotal: p.chargeAmount };
     return { status: "pending", providerReference: p.id, transactionReference: p.id, amount: p.chargeAmount, currency: "XAF" };
@@ -58,7 +59,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   // Flutterwave's card page: sends the customer back with the answer it was told to give.
   let pageAnswer = "cancelled";
-  await context.route("**/*", (route) => {
+  const cardRoute = (route) => {
     const url = new URL(route.request().url());
     if (url.origin === cardHost) {
       const id = url.pathname.split("/").pop(), sent = made.find((m) => m.id === id);
@@ -68,7 +69,8 @@ try {
       return route.fulfill({ status: 200, contentType: "text/html", body: `<title>Flutterwave</title><a id="back" href="${back.href}">Back</a>` });
     }
     return ["http:", "https:"].includes(url.protocol) && !fixtureOrigins.has(url.origin) ? route.abort("blockedbyclient") : route.continue();
-  });
+  };
+  await context.route("**/*", cardRoute);
   page = await context.newPage();
   const errors = [];
   page.setDefaultTimeout(20000);
@@ -80,9 +82,22 @@ try {
   await page.locator("#phoneNetworks").waitFor({ state: "visible" });
   const chips = page.locator("#phoneNetworks [data-phone-network]");
   assert.deepEqual(await chips.allTextContents(), ["MTN MoMo", "Orange Money", "Card"]);
-  await page.locator('[data-phone-network="card"]').click();
+  // Keyboard only: Tab from MTN MoMo reaches Card, and Enter picks it.
+  await page.locator('[data-phone-network="mtn"]').focus();
+  for (let i = 0; i < 4 && !(await page.evaluate(() => document.activeElement?.dataset.phoneNetwork === "card")); i++) await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.phoneNetwork), "card", "Card is reachable with Tab");
+  await page.keyboard.press("Enter");
   assert.equal(await page.locator('[data-phone-network="card"]').getAttribute("aria-pressed"), "true");
   await page.locator('#purchase [name="email"]').waitFor({ state: "visible" });
+  // Contrast (WCAG AA, 4.5:1 for text): the card notice, the fee line and the chip.
+  const contrast = await page.evaluate(() => {
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+    const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const background = (el) => { for (let n = el; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || (c[3] ?? 1) > 0) return c.slice(0, 3); } return [255, 255, 255]; };
+    const ratio = (el) => { const a = lum(rgb(getComputedStyle(el).color)), b = lum(background(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    return Object.fromEntries([["notice", "#balanceNote"], ["fee", "#phoneCostHost"], ["chip", '[data-phone-network="card"]']].map(([name, sel]) => [name, ratio(document.querySelector(sel))]));
+  });
+  for (const [name, value] of Object.entries(contrast)) assert.ok(value >= 4.5, `${name} contrast ${value.toFixed(2)}:1`);
   const cost = await page.locator("#phoneCostHost").innerText();
   assert.match(cost, /Card Payment Fee \(3\.5%\)/);
   assert.match(cost, /140 XAF/, "3.5% of 4,000");
@@ -146,6 +161,8 @@ try {
   await page.locator('[data-gift-method="card"]').click();
   assert.match(await page.locator(".gift__cost").innerText(), /Card Payment Fee \(3\.5%\)/);
   assert.match(await page.locator(".gift__notice").innerText(), /NDAHI never sees your card number/);
+  // The picker from its top, as drawn (the page scrolls smoothly, so instantly here).
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: `${shots}/gift-card.png` });
   await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#giftPlan [type=submit]").click()]);
   const gift = made.at(-1);
@@ -159,6 +176,7 @@ try {
   await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#giftPlan [type=submit]").click()]);
   await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
   await page.locator("#giftHeading", { hasText: "Pay with your card" }).waitFor();
+  assert.equal(await page.locator("#giftCardReopen").count(), 0, "the board draws Check status and Payment didn't go through? only");
   await page.screenshot({ path: `${shots}/gift-card-wait.png` });
   cardOutcome = "paid";
   await page.locator(".gift__code").waitFor({ timeout: 30000 });
@@ -177,6 +195,105 @@ try {
   await page.screenshot({ path: `${shots}/receipt-card.png` });
   assert.deepEqual(errors, []);
   console.log("PASS the receipt names the card and Flutterwave's confirmation");
+
+  // The other card states, each next to its board.
+  // PhoneReceipt refund=requested method=card: the money goes back to the card.
+  await receipt.locator("[data-ask-refund]").click();
+  await page.locator("#receiptRefund .portal-refund__intro", { hasText: "the money goes back to the card that paid" }).waitFor();
+  await page.locator("#receiptRefundWhy").fill("Bought twice by mistake");
+  await page.locator("#receiptRefund .portal-refund__send").click();
+  await receipt.locator(".portal-receipt__requested", { hasText: "goes back to the card that paid" }).waitFor();
+  await page.screenshot({ path: `${shots}/receipt-card-refund.png` });
+
+  // PhoneRenew moment=ended method=card: buy the same bundle again, by card, at the card total.
+  await store.transaction((s) => {
+    const owner = s.customers.find((c) => String(c.phone).endsWith("670000888"));
+    for (const v of s.vouchers.filter((v) => v.customerId === owner.id)) { v.status = "expired"; v.expiresAt = new Date(Date.now() - 60000).toISOString(); }
+  });
+  await page.goto("about:blank");
+  await page.goto(`${portal}/dashboard#home`);
+  const renew = page.locator("[data-renew-card]");
+  await renew.waitFor();
+  assert.match(await renew.innerText(), /4,140 XAF incl\. card payment fee · Card/);
+  await page.screenshot({ path: `${shots}/renew-card.png` });
+
+  // PhoneBuyBundle step=pay method=card, signed in: the account's email, no phone number; then in French.
+  await page.goto(`${portal}/onboarding.html?plan=unlimited-7d-2`);
+  await page.locator('[data-phone-network="card"]').click();
+  await page.locator('#purchase [name="email"]').waitFor({ state: "visible" });
+  assert.equal(await page.locator('#purchase [name="email"]').inputValue(), "guest@example.test");
+  await page.screenshot({ path: `${shots}/pay-card-signed-in.png` });
+  // French, in its own tab: the page language is set the way the other French journeys set it.
+  const french = await context.newPage();
+  french.on("pageerror", (error) => errors.push(error.message));
+  await french.addInitScript(() => {
+    const set = () => { if (document.documentElement && document.documentElement.lang !== "fr") document.documentElement.lang = "fr"; };
+    set(); new MutationObserver(set).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["lang"] });
+  });
+  await french.goto(`${portal}/onboarding.html?plan=unlimited-7d-2`);
+  await french.locator('[data-phone-network="card"]').click();
+  await french.locator("#phoneCostHost", { hasText: "Frais de paiement par carte (3,5 %)" }).waitFor();
+  assert.equal(await french.locator('[data-phone-network="card"]').innerText(), "Carte");
+  assert.match(await french.locator("#balanceNote").innerText(), /NDAHI ne voit jamais son numéro/);
+  await french.screenshot({ path: `${shots}/pay-card-fr.png` });
+  await french.close();
+
+  // PhonePaymentFailed reason=cardDeclined: the bank said no; Retry or Mobile Money.
+  await page.locator('[data-phone-network="card"]').click();
+  cardOutcome = "declined"; pageAnswer = "failed";
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#requestPayment").click()]);
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator("#paymentFailedTitle", { hasText: "Card declined" }).waitFor();
+  assert.match(await page.locator("#paymentFailed").innerText(), /Your card wasn't charged\./);
+  assert.match(await page.locator("#paymentFailed").innerText(), /Pay with Mobile Money instead/);
+  assert.equal(await page.locator("#paymentFailedMethod").innerText(), "Visa •••• 4242", "the card the bank declined");
+  assert.equal(await page.locator("#paymentFailedBundle").innerText(), "Personal Unlimited · 7 days · 2 devices");
+  assert.equal((await store.snapshot()).payments.find((p) => p.id === made.at(-1).id).failureCode, "card_declined");
+  await page.screenshot({ path: `${shots}/card-declined.png` });
+
+  // Retry, paid: PhoneBuyBundle step=activating method=card names Flutterwave and the card.
+  // The step shows while this device connects, so it runs with this device's Wi-Fi
+  // details and the connect request held, in a tab of its own (no service worker).
+  await page.locator("#paymentFailedRetry").click();
+  await page.locator('[data-phone-network="card"][aria-pressed="true"]').waitFor();
+  const holding = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", storageState: await context.storageState() });
+  await holding.route("**/*", cardRoute);
+  const paying = await holding.newPage(), signedIn = page;
+  page = paying;
+  paying.on("pageerror", (error) => errors.push(error.message));
+  await paying.route(`${api}/api/account/device-management/connect`, () => {});
+  await paying.goto(`${portal}/onboarding.html?plan=unlimited-7d-2&mac=AA%3ABB%3ACC%3ADD%3AEE%3A31&address=10.20.0.31`);
+  await paying.locator('[data-phone-network="card"]').click();
+  await paying.locator('#purchase [name="email"]').waitFor({ state: "visible" });
+  cardOutcome = "paid"; pageAnswer = "successful";
+  await Promise.all([paying.waitForURL(`${cardHost}/**`), paying.locator("#requestPayment").click()]);
+  await Promise.all([paying.waitForURL(`${portal}/onboarding.html**`), paying.locator("#back").click()]);
+  await paying.locator("#phoneStage", { hasText: /Flutterwave confirmed 4,140 XAF · Visa •••• 4242/ }).waitFor({ timeout: 30000 });
+  await paying.evaluate(() => document.fonts.ready);
+  await paying.screenshot({ path: `${shots}/card-activating.png` });
+  await holding.close();
+  page = signedIn;
+  assert.deepEqual(errors, []);
+  console.log("PASS signed in: refund to the card, buy again by card, French, declined, then paid");
+
+  // PhoneBuyForOther kind=wisp method=card: the WISP bundle by card.
+  cardOutcome = "pending";
+  await page.goto("about:blank");
+  // Home WISP is offered only while Home is on; this step reads it as on.
+  const homeOn = (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": portal, "access-control-allow-credentials": "true" }, body: JSON.stringify({ enabled: true }) });
+  await page.route(`${api}/api/home/config`, homeOn);
+  await page.goto(`${portal}/gift.html`);
+  await page.locator("#giftPhone").fill("670000555");
+  await page.locator("#giftWho [type=submit]").click();
+  await page.locator("#giftMethods").waitFor();
+  await page.locator("[data-phone-kind]", { hasText: "Home WISP Unlimited" }).click();
+  await page.locator('[data-gift-method="card"]').click();
+  await page.locator(".gift__cost", { hasText: "50,000 XAF" }).waitFor();
+  assert.match(await page.locator(".gift__cost").innerText(), /Card Payment Fee \(3\.5%\)[\s\S]*1,750 XAF[\s\S]*51,750 XAF/);
+  await page.screenshot({ path: `${shots}/gift-card-wisp.png` });
+  await page.unroute(`${api}/api/home/config`, homeOn);
+  assert.deepEqual(errors, []);
+  console.log("PASS Buy for someone else: the Home WISP bundle by card");
 
   // The store, signed in (canvas: PhoneCheckout method=card): the email instead of the number, then the card page.
   cardOutcome = "pending"; pageAnswer = "successful";

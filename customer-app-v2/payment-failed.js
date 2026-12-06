@@ -11,6 +11,7 @@ import { currentLanguage, localize } from "/shared/ui/dom.js";
 import { normalizeCameroonPhone } from "/shared/cameroon-phone.js";
 import { escapeHtml } from "/shared/safe-html.js";
 import { CARD, CARD_ICON, cardName } from "./card-pay.js";
+import { planTitle } from "./buy-desktop.js";
 
 const ICON = {
   wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3ZM3 7l12-4v4M17 13h.01",
@@ -85,7 +86,8 @@ export function failureContent(payment, state, { money = (value) => `${value} FC
     money: L(view.card ? "cardNotCharged" : view.unresolved ? "payStateDontPay" : "payStateNoMoney"),
     card: Boolean(view.card), feeLabel: view.card ? L("cardFeePlain") : L("deskBuyFee"),
     checks: view.unresolved ? L(checks === 1 ? "payStateCheckedOne" : "payStateCheckedMany", { count: checks }) : "",
-    bundle: payment.plan?.name || payment.planId || "",
+    // "Personal Unlimited · 7 days · 2 devices", as drawn; other bundles by name.
+    bundle: ["personal_unlimited", "home_wisp_unlimited"].includes(payment.plan?.accessType) && payment.plan.name ? planTitle(payment.plan) : payment.plan?.name || payment.planId || "",
     price: money(payment.amount),
     fee: hasFee ? money(payment.fee) : "",
     total: hasFee ? money(payment.total) : "",
