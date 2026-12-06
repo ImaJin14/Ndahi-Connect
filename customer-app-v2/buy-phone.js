@@ -20,6 +20,7 @@ import { escapeHtml as h } from "/shared/safe-html.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { xaf, validityLabel, planTitle, WALLET_NAMES } from "./buy-desktop.js";
+import { CARD, CARD_ICON, cardFeeLabel, cardName, cardNoticeHtml, cardWaitLine, cardWaitSteps, cardWaitTitle, cardReopenLabel } from "./card-pay.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const DEVICES = [1, 2, 3, 4, 5, 6];
@@ -118,8 +119,12 @@ export function phonePicker(plans, selected, { disabled = false, continueLabel, 
 
 // Step 2: the plan under "Review and pay", Pay with, and what you'll pay.
 export const phoneReviewSummary = (plan) => `<p class="buy-phone__summary"><strong>${h(planTitle(plan))}</strong><br><span>${h(phonePlanDetail(plan))}</span></p>`;
-export const phoneNetworks = (network) => `<fieldset class="buy-phone__set" id="phoneNetworks"><legend class="buy-phone__legend">${h(L("deskBuyPayWith"))}</legend><div class="buy-phone__methods">${Object.entries(WALLET_NAMES).map(([id, label]) =>
+// Card is the third chip while the server quotes it (canvas: PhoneBuyBundle method=card).
+export const phoneNetworks = (network, { card = false } = {}) => {
+  const methods = [...Object.entries(WALLET_NAMES), ...(card ? [[CARD, L("cardChip")]] : [])];
+  return `<fieldset class="buy-phone__set" id="phoneNetworks"><legend class="buy-phone__legend">${h(L("deskBuyPayWith"))}</legend><div class="buy-phone__methods${card ? " buy-phone__methods--three" : ""}">${methods.map(([id, label]) =>
   `<button type="button" class="buy-phone__method" data-phone-network="${id}" aria-pressed="${network === id}">${h(label)}</button>`).join("")}</div></fieldset>`;
+};
 const num = (n) => Number(n || 0).toLocaleString(currentLanguage() === "fr" ? "fr-FR" : "en-US").replace(/[\u00a0\u202f\u2009]/g, " ");
 // A friend's code saved for this first checkout (canvas: PhoneBuyBundle
 // referral="applied", #633): "Friend's code AMINA-7K2 · +100 points after you pay".
@@ -134,15 +139,17 @@ export function referralOutcomeLine(referral) {
   return "";
 }
 export function phoneCost(plan, quote) {
+  const feeLabel = quote?.network === CARD ? cardFeeLabel(quote) : L("deskBuyFee");
   return `<section class="buy-phone__cost" aria-label="${h(L("phoneBuyWhatPay"))}">
   <div class="buy-phone__qrow"><span>${h(L("deskBuyPrice"))}</span><span>${h(xaf(plan.price))}</span></div>
-  ${quote ? `<div class="buy-phone__qrow"><span>${h(L("deskBuyFee"))}</span><span>${h(xaf(quote.fee))}</span></div>
+  ${quote ? `<div class="buy-phone__qrow"><span>${h(feeLabel)}</span><span>${h(xaf(quote.fee))}</span></div>
   <div class="buy-phone__total"><strong>${h(L("deskBuyTotal"))}</strong><strong>${h(xaf(quote.total))}</strong></div>`
     : `<p class="buy-phone__fee-note">${h(L("phoneBuyFeeInPrompt"))}</p>`}
 </section>`;
 }
 // The wallet notice above Pay Now, its amount in bold.
 export function phoneNotice(plan, network, quote) {
+  if (network === CARD && quote) return cardNoticeHtml(xaf(quote.total));
   const wallet = WALLET_NAMES[network];
   if (!wallet) return h(L("deskBuyChooseNetwork"));
   const amount = xaf(quote ? quote.total : plan.price);
@@ -152,6 +159,7 @@ export function phoneNotice(plan, network, quote) {
 // The amount the request asked for: the total with a verified fee, otherwise the price.
 const charged = (payment) => (Number.isFinite(payment.fee) && Number.isFinite(payment.total) ? { known: true, amount: xaf(payment.total) } : { known: false, amount: xaf(payment.amount) });
 const walletOf = (payment) => WALLET_NAMES[payment.network] || "Mobile Money";
+const isCardPayment = (payment) => payment?.network === CARD;
 const FOOT = (inner) => `<div class="buy-phone__foot buy-phone__foot--stack">${inner}</div>`;
 const SLOT = '<div data-message-slot></div>';
 
@@ -159,6 +167,7 @@ const SLOT = '<div data-message-slot></div>';
 // the secure payment link; `problem` the "Payment didn't go through?" button.
 export function phoneWait(payment, { number, extra = "", problem = "" } = {}) {
   const { known, amount } = charged(payment);
+  if (isCardPayment(payment)) return phoneCardWait(payment, amount, { extra, problem });
   return `<div class="buy-phone__stage buy-phone__stage--center">
   <div class="buy-phone__icon buy-phone__icon--wait"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20H5ZM10 18h4M12 7v4l2 2"></path></svg></div>
   <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L("phoneBuyApprove"))}</h1>
@@ -166,6 +175,20 @@ export function phoneWait(payment, { number, extra = "", problem = "" } = {}) {
   <ol class="buy-phone__steps"><li>${h(L("phoneBuyWait1"))}</li><li>${h(known ? L("phoneBuyWait2", { total: amount }) : L("phoneBuyWait2NoFee"))}</li><li>${h(L("phoneBuyWait3"))}</li></ol>
   ${extra}${SLOT}
 </div>${FOOT(`<button type="button" class="buy-phone__btn" id="phoneCheck">${h(L("phoneBuyCheck"))}</button>${problem}`)}`;
+}
+
+// Step 3 by card: Flutterwave's page is open (or was); this screen polls.
+// "Open the card page again" goes back to it while the payment is open.
+function phoneCardWait(payment, amount, { extra = "", problem = "" } = {}) {
+  const [one, two, three] = cardWaitSteps(amount);
+  return `<div class="buy-phone__stage buy-phone__stage--center">
+  <div class="buy-phone__icon buy-phone__icon--wait"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${CARD_ICON}"></path></svg></div>
+  <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(cardWaitTitle())}</h1>
+  <p class="buy-phone__line" id="paymentRequestSummary">${h(cardWaitLine(amount))}</p>
+  <ol class="buy-phone__steps"><li>${h(one)}</li><li>${h(two)}</li><li>${h(three)}</li></ol>
+  ${extra}${SLOT}
+</div>${FOOT(`<button type="button" class="buy-phone__btn" id="phoneCheck">${h(L("phoneBuyCheck"))}</button>${payment.cardCheckoutUrl
+  ? `<button type="button" class="buy-phone__btn buy-phone__btn--secondary" id="cardReopen">${h(cardReopenLabel())}</button>` : ""}${problem}`)}`;
 }
 
 // Paid: the confirmation and the Wi-Fi being activated.
@@ -176,7 +199,8 @@ export function phoneActivating(payment) {
   return `<div class="buy-phone__stage buy-phone__stage--paid">
   <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L("phoneBuyPaidTitle"))}</h1>
   <ol class="buy-phone__progress" aria-label="${h(L("phoneBuyProgress"))}">
-    <li class="buy-phone__done-item"><span class="buy-phone__tick" aria-hidden="true">✓</span><span><strong>${h(L("phoneBuyConfirmed"))}</strong><span>${h(L("phoneBuyConfirmedLine", { wallet: walletOf(payment), amount: known ? amount : L("phoneBuyPlusFee", { price: amount }), time: at }))}</span></span></li>
+    <li class="buy-phone__done-item"><span class="buy-phone__tick" aria-hidden="true">✓</span><span><strong>${h(L("phoneBuyConfirmed"))}</strong><span>${h(isCardPayment(payment) ? L("cardConfirmedLine", { amount, card: cardName(payment.card), time: at })
+      : L("phoneBuyConfirmedLine", { wallet: walletOf(payment), amount: known ? amount : L("phoneBuyPlusFee", { price: amount }), time: at }))}</span></span></li>
     <li class="buy-phone__busy-item"><span class="buy-phone__spinner" aria-hidden="true"></span><span><strong>${h(L("phoneBuyActivating"))}</strong><span>${h(L("phoneBuyActivatingLine"))}</span></span></li>
   </ol>
   <p class="buy-phone__ref">${h(L("phoneBuyReference"))} <strong>${h(reference)}</strong></p>

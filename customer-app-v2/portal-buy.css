@@ -311,6 +311,10 @@ body.buy-phone #purchaseFields > .form-row { display: block; margin: 0; }
 body.buy-phone #purchaseFields label[hidden], body.buy-phone #purchaseFields .form-row[hidden], body.buy-phone #accountContact, body.buy-phone #purchaseFields label:has(> select[name="network"]),
 body.buy-phone #paymentNetworkHint, body.buy-phone #purchaseFields small, body.buy-phone #balanceNote svg { display: none; }
 .buy-phone__methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* Three ways to pay with card on (canvas: PhoneBuyBundle method=card): 14px chips. */
+.buy-phone__methods--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.buy-phone .buy-phone__methods--three button.buy-phone__method { font-size: 14px; }
+.buy-phone__email-hint { font-weight: 500; color: var(--nd-muted, #5c6963); }
 body.buy-phone button.buy-phone__method { min-height: 50px; border: 1px solid var(--nd-line-strong); border-radius: 12px; background: var(--nd-paper); font: 600 15px var(--nd-font-body); }
 body.buy-phone #purchase label:has(> input[name="phone"]), body.buy-phone #purchase #accountPayer { display: block; margin: 0; color: var(--nd-ink); font: 600 13px var(--nd-font-body); }
 body.buy-phone #purchase .form-row label:has(> input[name="phone"]) { margin: 0; }

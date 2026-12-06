@@ -10,6 +10,7 @@ import { format } from "/shared/i18n.js";
 import { currentLanguage, localize } from "/shared/ui/dom.js";
 import { normalizeCameroonPhone } from "/shared/cameroon-phone.js";
 import { escapeHtml } from "/shared/safe-html.js";
+import { CARD, CARD_ICON, cardName } from "./card-pay.js";
 
 const ICON = {
   wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3ZM3 7l12-4v4M17 13h.01",
@@ -26,6 +27,9 @@ const VIEWS = {
   invalid_subscriber: { tone: "danger", icon: ICON.sim, title: "payStateInvalidTitle", secondary: "choose" },
   pending: { tone: "warning", icon: ICON.clock, title: "payStatePendingTitle", secondary: "help", unresolved: true },
   unclear: { tone: "neutral", icon: ICON.question, title: "payStateUnclearTitle", secondary: "help", unresolved: true },
+  // By card (Flutterwave): the bank's refusal, or the card page closed first. Nothing was charged.
+  card_declined: { tone: "danger", icon: CARD_ICON, title: "cardDeclinedTitle", secondary: "momo", card: true },
+  card_cancelled: { tone: "warning", icon: CARD_ICON, title: "cardCancelledTitle", secondary: "momo", card: true },
 };
 export const failureStates = Object.keys(VIEWS);
 // Answers recorded before #433 carry only the older failure code.
@@ -34,6 +38,9 @@ const FROM_CODE = { declined: "cancelled_or_pin", low_balance: "insufficient_fun
 // payment is paid); then the older code, or the reason asked for ("timeout"
 // when the customer taps "Payment didn't go through?" on a live request).
 export function shownState(payment, reason) {
+  // A card payment that ended: declined by the bank, or its page closed.
+  if (payment.network === CARD && (payment.state === "cancelled_or_pin" || /^card_/.test(payment.failureCode || "") || /^card_/.test(reason || "")))
+    return [payment.failureCode, reason].includes("card_cancelled") ? "card_cancelled" : "card_declined";
   if (VIEWS[payment.state]) return payment.state;
   return FROM_CODE[reason] || VIEWS[reason] && reason || FROM_CODE[payment.failureCode] || null;
 }
@@ -64,6 +71,8 @@ export function failureContent(payment, state, { money = (value) => `${value} FC
   if (state === "insufficient_funds") body = hasFee ? ["payStateInsufficientBody", { total: money(payment.total) }, "total"] : ["payStateInsufficientBodyNoFee", { price: money(payment.amount) }, null];
   else if (state === "expired") body = shortCodes ? ["payStateExpiredBodyCodes", { mtn: shortCodes.mtn, orange: shortCodes.orange }, null] : ["payStateExpiredBody", {}, null];
   else if (state === "cancelled_or_pin") body = ["payStateCancelledBody", {}, null];
+  else if (state === "card_declined") body = ["cardDeclinedBody", {}, null];
+  else if (state === "card_cancelled") body = ["cardCancelledBody", {}, null];
   else if (state === "invalid_subscriber") body = ["payStateInvalidBody", { wallet: n.wallet }, null];
   else body = [state === "pending" ? "payStatePendingBody" : "payStateUnclearBody", { brand: n.brand }, null];
   const [bodyKey, bodyValues, bold] = body;
@@ -73,13 +82,14 @@ export function failureContent(payment, state, { money = (value) => `${value} FC
     title: L(view.title),
     // The body as safe HTML: escaped text with the amount in <strong>.
     bodyHtml: bold ? escapeHtml(L(bodyKey, { ...bodyValues, [bold]: "\u0000" })).replace("\u0000", `<strong>${escapeHtml(bodyValues[bold])}</strong>`) : escapeHtml(L(bodyKey, bodyValues)),
-    money: L(view.unresolved ? "payStateDontPay" : "payStateNoMoney"),
+    money: L(view.card ? "cardNotCharged" : view.unresolved ? "payStateDontPay" : "payStateNoMoney"),
+    card: Boolean(view.card), feeLabel: view.card ? L("cardFeePlain") : L("deskBuyFee"),
     checks: view.unresolved ? L(checks === 1 ? "payStateCheckedOne" : "payStateCheckedMany", { count: checks }) : "",
     bundle: payment.plan?.name || payment.planId || "",
     price: money(payment.amount),
     fee: hasFee ? money(payment.fee) : "",
     total: hasFee ? money(payment.total) : "",
-    method: [n.wallet, number].filter(Boolean).join(" · "),
+    method: view.card || payment.network === CARD ? cardName(payment.card) : [n.wallet, number].filter(Boolean).join(" · "),
     number: payment.payerPhone || "",
     // The provider's reference, or NDAHI's own payment id when there is none.
     reference: String(payment.reference || payment.providerReference || payment.id || ""),
@@ -87,7 +97,7 @@ export function failureContent(payment, state, { money = (value) => `${value} FC
     // Retry only once the server says the attempt is over (#433).
     retry: !view.unresolved, retryAllowed: payment.retryAllowed !== false,
     otherWallet: state === "invalid_subscriber" ? L("payStateUseOther", { wallet: NETWORKS[other].wallet }) : "",
-    secondary: { choose: L("payStateChooseBundle"), change: L("payStateChangeNumber"), help: L("payStateGetHelp") }[view.secondary],
+    secondary: { choose: L("payStateChooseBundle"), change: L("payStateChangeNumber"), help: L("payStateGetHelp"), momo: L("cardMomoInstead") }[view.secondary],
     secondaryKind: view.secondary,
   };
 }
@@ -147,7 +157,7 @@ export function showPaymentFailed(payment, reason, actions = {}, options = {}) {
   switchTo.onclick = () => actions.switchBundle?.(payment, content);
   retry.onclick = () => actions.retry?.(payment, { ...content, number: state === "invalid_subscriber" ? number.value.trim() : "" });
   otherNet.onclick = () => actions.otherNetwork?.(payment, content);
-  secondary.onclick = () => actions[content.secondaryKind === "choose" ? "smallerBundle" : "differentNumber"]?.(payment, content);
+  secondary.onclick = () => actions[{ choose: "smallerBundle", momo: "mobileMoney" }[content.secondaryKind] || "differentNumber"]?.(payment, content);
   // Copy the reference; where the clipboard isn't allowed, select it instead.
   const copy = $("#paymentFailedCopy");
   copy.textContent = L("payStateCopy");
@@ -163,6 +173,9 @@ export function showPaymentFailed(payment, reason, actions = {}, options = {}) {
     document.body.classList.add("pay-failed-open");
     $("#paymentFailedTitle").focus();
   }
+  // After localize(), which would put the Mobile Money fee's name back.
+  const feeName = $("#paymentFailedFeeRow > span");
+  if (feeName) feeName.textContent = content.feeLabel;
   return true;
 }
 

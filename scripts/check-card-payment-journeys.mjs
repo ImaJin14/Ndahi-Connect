@@ -1,0 +1,130 @@
+// Card payments through Flutterwave's card page, in the browser (decisions.md,
+// "Card payments through Flutterwave"; canvases PhoneBuyBundle method=card and
+// PhonePaymentFailed reason=cardCancelled). Isolated local fixtures: MeSomb and
+// Flutterwave are fakes, and Flutterwave's card page is a stand-in page that
+// sends the customer back the way Flutterwave does (status and tx_ref).
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { createServer, createStore } from "../server.mjs";
+import { createStaticServer } from "../static-server.mjs";
+import { seedCatalogue } from "../lib/catalogue.mjs";
+
+const apiPort = Number(process.env.CARD_API_PORT || 8298), portalPort = Number(process.env.CARD_PORT || 8297);
+const api = `http://127.0.0.1:${apiPort}`, portal = `http://127.0.0.1:${portalPort}`;
+const cardHost = "https://checkout.flutterwave.test";
+const fixtureOrigins = new Set([api, portal]);
+
+const store = createStore({ persistent: false });
+await store.transaction((s) => { seedCatalogue(s); s.catalogue.mode = "unlimited"; });
+const made = [];
+let cardOutcome = "pending";
+const flutterwave = { configured: () => true,
+  async createPayment(p) { made.push(structuredClone(p)); return { providerReference: p.id, status: "pending", authorizationMode: "redirect", checkoutUrl: `${cardHost}/pay/${p.id}` }; },
+  async verifyPayment(p) {
+    if (cardOutcome === "paid") return { status: "paid", providerReference: "9001" + made.findIndex((m) => m.id === p.id), transactionReference: p.id, amount: p.chargeAmount, currency: "XAF",
+      card: { brand: "Visa", last4: "4242" }, providerFee: p.fee, providerTotal: p.chargeAmount };
+    return { status: "pending", providerReference: p.id, transactionReference: p.id, amount: p.chargeAmount, currency: "XAF" };
+  } };
+const mesomb = { configured: () => true, async createPayment(p) { return { providerReference: `ms-${p.id}`, status: "pending" }; }, async verifyPayment() { return { status: "pending" }; } };
+const server = createServer({ store, payments: { mesomb, flutterwave }, env: {
+  NODE_ENV: "test", LOG_LEVEL: "silent", PAYMENT_MODE: "mesomb", PAYMENT_FEE_MTN: "percent=2", PAYMENT_FEE_ORANGE: "percent=2",
+  CARD_PAYMENTS: "on", PAYMENT_FEE_CARD: "percent=3.5,round=up", FLW_SECRET_KEY: "FLWSECK_TEST-local", FLW_SECRET_HASH: "local-hash",
+  EMAIL_MODE: "mock", MIKROTIK_MODE: "mock", OMADA_MODE: "mock", BILLING_WORKER_ENABLED: "false", SESSION_COOKIE_SECURE: "false",
+  CUSTOMER_APP_URL: portal,
+} });
+const website = createStaticServer("customer", { apiUrl: api });
+const listen = (app, port) => new Promise((resolve, reject) => { app.once("error", reject); app.listen(port, "127.0.0.1", resolve); });
+const close = (app) => new Promise((resolve) => { app.close(resolve); app.closeAllConnections(); });
+
+let browser, page;
+try {
+  await listen(server, apiPort); await listen(website, portalPort);
+  const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+  browser = await chromium.launch({ headless: true, ...(process.env.PLAN_CHROME_PATH ? { executablePath: process.env.PLAN_CHROME_PATH } : {}) });
+  const shots = process.env.CARD_SCREENSHOTS || "/tmp/ndahi-card-checks";
+  await mkdir(shots, { recursive: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  // Flutterwave's card page: sends the customer back with the answer it was told to give.
+  let pageAnswer = "cancelled";
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === cardHost) {
+      const id = url.pathname.split("/").pop(), sent = made.find((m) => m.id === id);
+      const back = new URL(sent.returnUrl);
+      back.searchParams.set("status", pageAnswer); back.searchParams.set("tx_ref", id);
+      if (pageAnswer === "successful") back.searchParams.set("transaction_id", "9001");
+      return route.fulfill({ status: 200, contentType: "text/html", body: `<title>Flutterwave</title><a id="back" href="${back.href}">Back</a>` });
+    }
+    return ["http:", "https:"].includes(url.protocol) && !fixtureOrigins.has(url.origin) ? route.abort("blockedbyclient") : route.continue();
+  });
+  page = await context.newPage();
+  const errors = [];
+  page.setDefaultTimeout(20000);
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  // Review and pay: MTN MoMo · Orange Money · Card.
+  await page.goto(`${portal}/onboarding.html?plan=unlimited-7d-2`);
+  // The plan in the address opens Review and pay.
+  await page.locator("#phoneNetworks").waitFor({ state: "visible" });
+  const chips = page.locator("#phoneNetworks [data-phone-network]");
+  assert.deepEqual(await chips.allTextContents(), ["MTN MoMo", "Orange Money", "Card"]);
+  await page.locator('[data-phone-network="card"]').click();
+  assert.equal(await page.locator('[data-phone-network="card"]').getAttribute("aria-pressed"), "true");
+  await page.locator('#purchase [name="email"]').waitFor({ state: "visible" });
+  const cost = await page.locator("#phoneCostHost").innerText();
+  assert.match(cost, /Card Payment Fee \(3\.5%\)/);
+  assert.match(cost, /140 XAF/, "3.5% of 4,000");
+  assert.match(cost, /4,140 XAF/);
+  assert.match(await page.locator("#balanceNote").innerText(), /NDAHI never sees your card number\. Your card is charged 4,140 XAF/);
+  await page.screenshot({ path: `${shots}/pay-card.png` });
+  await page.locator('#purchase [name="phone"]').fill("670000888");
+  await page.locator('#purchase [name="email"]').fill("guest@example.test");
+  assert.equal(await page.locator('#purchase [name="network"]').inputValue(), "card", "the number doesn't suggest the card away");
+
+  // Pay Now: Flutterwave's page, closed: back here, the card checkout closes, Retry.
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#requestPayment").click()]);
+  assert.equal(made.length, 1);
+  assert.equal(made[0].network, "card");
+  assert.equal(made[0].chargeAmount, 4140);
+  assert.match(made[0].returnUrl, /^http:\/\/127\.0\.0\.1:\d+\/onboarding\.html\?plan=unlimited-7d-2&card=1$/);
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator("#paymentFailed:not([hidden])").waitFor();
+  assert.equal(await page.locator("#paymentFailedTitle").innerText(), "Card payment not finished");
+  assert.match(await page.locator("#paymentFailed").innerText(), /Your card wasn't charged\./);
+  assert.match(await page.locator("#paymentFailed").innerText(), /Card Payment Fee/);
+  assert.match(await page.locator("#paymentFailedMethod").innerText(), /^Card$/);
+  assert.ok(!page.url().includes("tx_ref"), "the return's answer is cleared from the address");
+  await page.screenshot({ path: `${shots}/card-cancelled.png` });
+  const closed = (await store.snapshot()).payments.find((p) => p.id === made[0].id);
+  assert.equal(closed.status, "cancelled");
+  assert.equal(closed.failureCode, "card_cancelled");
+
+  // Retry opens the card page again; this time the card pays.
+  await page.locator("#paymentFailedRetry").click();
+  assert.equal(await page.locator('[data-phone-network="card"]').getAttribute("aria-pressed"), "true");
+  pageAnswer = "successful";
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#requestPayment").click()]);
+  assert.equal(made.length, 2);
+  // Back before Flutterwave confirms: the wait screen, polling.
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator("#phoneStageTitle", { hasText: "Pay with your card" }).waitFor();
+  assert.match(await page.locator("#phoneStage").innerText(), /Flutterwave's secure card page opened for 4,140 XAF/);
+  assert.equal(await page.locator("#cardReopen").count(), 1, "Open the card page again");
+  await page.screenshot({ path: `${shots}/card-wait.png` });
+  cardOutcome = "paid";
+  await page.waitForURL(/verify\.html\?setup=checkout/, { timeout: 30000 });
+  const paid = (await store.snapshot()).payments.find((p) => p.id === made[1].id);
+  assert.equal(paid.status, "paid");
+  assert.deepEqual(paid.card, { brand: "Visa", last4: "4242" });
+  assert.deepEqual(errors, []);
+  console.log("PASS guest buys a bundle by card: closed card page, retry, paid");
+} catch (error) {
+  if (page) {
+    await page.screenshot({ path: "/tmp/ndahi-card-checks/failure.png" }).catch(() => {});
+    console.error("At", page.url(), "message:", await page.locator("#message").innerText().catch(() => ""), await page.locator("#planNotice").innerText().catch(() => ""));
+  }
+  throw error;
+} finally {
+  await browser?.close();
+  await close(server); await close(website);
+}

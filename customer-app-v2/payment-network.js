@@ -16,6 +16,8 @@ export function mountPaymentNetwork(form) {
     // "Pay with Orange Money instead" (payment-failed.js) asks for a network before
     // the number is known; it becomes the customer's own choice for that number.
     const requested = !locked && form.dataset.requestedNetwork;
+    // Card (card-pay.js) is the customer's own choice: no number suggests it away.
+    if (network.value === 'card' && !requested) { if (hint.textContent) hint.textContent = ''; return; }
     let state = choose({ number, network: requested || network.value, manual: manual || Boolean(requested), locked });
     if (requested && state.valid) delete form.dataset.requestedNetwork;
     if (requested && !state.valid) state = { ...state, network: requested, manual: true };
