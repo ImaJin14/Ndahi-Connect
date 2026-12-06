@@ -107,6 +107,7 @@ test("customer CSRF inventory covers every session-authorized mutation", () => {
     "/api/account/passkeys/remove",
     "/api/account/passkeys/rename",
     "/api/account/passkeys/verify",
+    "/api/account/payments/card-return",
     "/api/account/payments/receipt-email",
     "/api/account/payments/refund",
     "/api/account/plan/purchase",

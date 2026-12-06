@@ -234,3 +234,17 @@ test("a store order by card is charged the total and keeps its card page and car
   assert.deepEqual(orderView(order).card, { brand: "Visa", last4: "4242" });
   assert.equal(orderView(order).cardCheckoutUrl, undefined);
 });
+
+test("cash collected: card money is its own row (Flutterwave), never counted as MTN or Orange", async () => {
+  const { cashCollected } = await import("../lib/cash-collected.mjs");
+  const at = new Date("2026-12-06T12:00:00Z");
+  const paid = (id, fields) => ({ id, provider: "mesomb", currency: "XAF", status: "paid", providerReference: `ref-${id}`, confirmedAt: "2026-12-06T10:00:00Z", payerPhone: "670001245", ...fields });
+  const report = cashCollected({ payments: [
+    paid("m1", { network: "mtn", amount: 4000, fee: 80, total: 4080 }),
+    // A card payer's number is an MTN number: the money is still the card's.
+    paid("c1", { provider: "flutterwave", network: "card", amount: 4000, fee: 140, total: 4140, chargeAmount: 4140, providerFee: 140, providerTotal: 4140 }),
+  ] }, at, { since: "2026-12-06T00:00:00Z" });
+  assert.equal(report.networks.mtn.payments, 1);
+  assert.deepEqual(report.networks.card, { payments: 1, cashBeforeFees: 4140, fees: 140, refunded: 0, net: 4000 });
+  assert.equal(cashCollected({ payments: [paid("m2", { network: "mtn", amount: 1000 })] }, at).networks.card, undefined, "no card row without card payments");
+});

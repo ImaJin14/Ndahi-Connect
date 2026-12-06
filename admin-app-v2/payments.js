@@ -23,7 +23,9 @@ export const maskPhone = (phone) => {
   return digits.length === 9 ? `${digits[0]}•• •• ${digits.slice(5, 7)} ${digits.slice(7)}` : "—";
 };
 const METHODS = { mtn: "MTN MoMo", orange: "Orange Money" };
-export const paymentMethod = (p) => p.methodLabel || METHODS[p.network] || METHODS[p.provider] || (p.provider === "mock" ? L("adminMethodTest") : "Mobile Money");
+// A card payment (Flutterwave's card page): "Card · Visa •••• 4242", or "Card" before the card is known.
+const cardMethod = (p) => [L("cardChip"), p.card?.last4 ? `${p.card.brand || ""} •••• ${p.card.last4}`.trim() : ""].filter(Boolean).join(" · ");
+export const paymentMethod = (p) => p.network === "card" ? cardMethod(p) : p.methodLabel || METHODS[p.network] || METHODS[p.provider] || (p.provider === "mock" ? L("adminMethodTest") : "Mobile Money");
 export const paymentFor = (p) => {
   const plan = (p.planSnapshot && p.planSnapshot.name) || (p.plan && p.plan.name);
   return plan ? L("adminForBundle", { plan }) : L("adminForPayment");

@@ -171,9 +171,10 @@ test("TEST-003 Flutterwave refunds read both field spellings and string metadata
 
 test("TEST-003 Flutterwave webhooks: signature scheme and both payload generations", async () => {
   const adapter = new FlutterwavePaymentAdapter({ secretKey: "k", secretHash: "flw-webhook-hash" });
+  // The older (v3) envelope names the event in `event`, the newer one in `type`.
   // Neither documented envelope carries the top-level `id` the adapter reads (the newer
   // format names it webhook_id), so deduplication falls back to the raw-body digest.
-  for (const [body, eventId, type] of [[flw.webhook.body, undefined, "charge.completed"], [flw.webhookV3.body, undefined, undefined]]) {
+  for (const [body, eventId, type] of [[flw.webhook.body, undefined, "charge.completed"], [flw.webhookV3.body, undefined, "charge.completed"]]) {
     const raw = JSON.stringify(body);
     assert.deepEqual(await adapter.handleWebhook(raw, flutterwaveWebhookSignature(raw, "flw-webhook-hash")),
       { eventId, type, paymentId: "contract-payment-1", transactionId: 4106581 });

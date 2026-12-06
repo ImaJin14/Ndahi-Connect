@@ -213,6 +213,64 @@ A mismatch on a pending or failed answer only counts as unverified, as before.
 
 **Older payments are unchanged.** Payments made before this change keep their recorded amounts, quote and receipt.
 
+## Card payments through Flutterwave (6 December 2026)
+
+Owner, 6 Dec (docs/redesign/decisions.md, "Card payments through
+Flutterwave"): every place that takes a payment offers **Card** beside MTN
+MoMo and Orange Money. MeSomb keeps Mobile Money; a card always goes to
+Flutterwave's hosted card page, so NDAHI never receives a card number. Only
+the brand and last four digits are kept ("Visa •••• 4242").
+
+### Turning it on
+
+Card is offered only while all of these hold on the API service
+(`lib/card-payments.mjs`); otherwise the screens show Mobile Money alone and
+the API refuses `network: "card"` with `CARD_PAYMENTS_UNAVAILABLE`:
+
+- `CARD_PAYMENTS=on` (unset or `off` keeps it off);
+- `PAYMENT_FEE_CARD` is a valid fee rule (the syntax of `PAYMENT_FEE_MTN`
+  above), from the Flutterwave contract. Card has no operator prompt to show a
+  fee in, so it is never sold with an unknown fee;
+- `FLW_SECRET_KEY` and `FLW_SECRET_HASH` are set, and in production
+  `FLW_API_URL` and `CUSTOMER_APP_URL` are https (`productionConfigErrors`).
+
+Flutterwave's dashboard needs the webhook URL
+`<API_URL>/api/webhooks/flutterwave` with the same secret hash.
+
+### What the customer pays
+
+The card fee is the customer's and is shown before paying: "Card Payment Fee
+(3.5%)" and the total. Flutterwave charges what it is asked for, so a card
+payment asks for the total (`chargeAmount` = price + card fee); `amount` stays
+the price for points, settlements and refunds. Verification, store settlement
+and the mock path compare the provider's amount with that total
+(`expectedCharge`).
+
+### The flow
+
+1. Pay Now with Card asks for an email (the card receipt goes there) and
+   sends `returnUrl`, which must be on our own sites (`cardReturnUrl`).
+2. The customer goes to Flutterwave's page in the same tab. Coming back,
+   Flutterwave adds `status` and `tx_ref` (our payment id); the page checks
+   the payment with the server, which decides.
+3. A closed card page (`status=cancelled`, or "Payment didn't go through?")
+   calls `POST /api/payments/card-return` (or `/api/account/...`). The
+   server checks with Flutterwave first, then closes the checkout with
+   `card_cancelled` so Retry can open a new one at once. A later payment is
+   still honoured by the late checks.
+4. A declined card ends as `card_declined`: "Card declined", "Your card
+   wasn't charged", Retry or Pay with Mobile Money instead.
+
+Receipts read "Total charged (confirmed by Flutterwave)" and the card that
+paid; refunds go back to that card once Flutterwave confirms them (up to 15
+days at the bank). Admin shows the method as "Card · Visa •••• 4242", and the
+cash report gives card its own row, "Card · Flutterwave", since card money
+settles through Flutterwave, not MeSomb.
+
+`scripts/check-card-payment-journeys.mjs` walks the bundle, gift, receipt and
+both store checkouts by card in a browser, with fake providers and a stand-in
+card page.
+
 ## Payment states, retry and the cheaper bundle (25 November 2026, #433)
 
 From the 24 Nov brief §3, with the canvas PhonePaymentFailed (#409) and PhoneReceipt (#369).

@@ -98,7 +98,7 @@ const named = (name) => (name && typeof name === "object" ? name[currentLanguage
 // An account holder by name; a guest by their masked number, as drawn.
 // An auditor's orders name no customer (#665).
 const orderWho = (o) => (!o.contact?.name && !o.contact?.phone ? L("adminACustomer") : o.customerId ? o.contact.name : L("adminWhoGuest", { phone: maskPhone(o.contact.phone) }));
-const orderMethod = (o) => paymentMethod({ network: o.network, provider: o.payment?.provider });
+const orderMethod = (o) => paymentMethod({ network: o.network, provider: o.payment?.provider, card: o.card || o.payment?.card });
 const HISTORY = { ready: "adminStoreDid_ready", collect: "adminStoreDid_collect", refund: "adminStoreDid_refund", cancel: "adminStoreDid_cancel", contact: "adminStoreDid_contact",
   notes: "adminStoreDid_notes", "rotate-link": "adminStoreDid_rotate", verify: "adminStoreDid_verify", "refund-reference": "adminStoreDid_reference" };
 const when = (value) => {
