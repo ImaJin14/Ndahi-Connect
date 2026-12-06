@@ -10,7 +10,7 @@ Customer quick-start guide, 4 A4 pages, in English and French.
 
 **Editable source:** the design canvas boards `Brochure` (one source with an EN/FR switch), `BrochureEN` and `BrochureFR`, copied in `docs/redesign/screens/`. The screenshots inside are the real screen designs with demo data, so they follow the design. Issue: #434.
 
-**State (27 Nov 2026): ready, not released** ([owner](https://github.com/ImaJin14/Ndahi-Connect/issues/434#issuecomment-7228283474)). The PDFs carry the support contact, WhatsApp +237 671 493 902, and no phone line. They go out only once the list below is done; the release is tracked in #569.
+**State (6 Dec 2026): ready, not released.** The PDFs carry the support contact, WhatsApp +237 671 493 902, and no phone line ([owner, 27 Nov](https://github.com/ImaJin14/Ndahi-Connect/issues/434#issuecomment-7228283474)). The wording now matches the portal (see below). They go out once the owner's checks below are done; the release is tracked in #569.
 
 ## Rebuilding the PDFs
 
@@ -24,13 +24,14 @@ It prints the `BrochureEN` and `BrochureFR` boards (the `Brochure` board in each
 
 ## Before public release (#569)
 
-Check the guide against the tested portal, then confirm and fill in (tick them on #569 as they're done):
+Checked against production on 2 Dec (#569); the three wording differences found then were corrected on the `Brochure` board on 6 Dec and the PDFs printed again: "I have a code" / « J'ai un code » (page 1, step 4), "Home → Devices" / « Accueil → Appareils » (page 3), "tap Try again" (page 4; the French already said « Réessayer »). The payment screenshot on page 2 now also shows the Card option, as the portal does since 6 Dec (#734).
 
-- [x] Support contact: WhatsApp +237 671 493 902 only, no phone line ([owner, 27 Nov](https://github.com/ImaJin14/Ndahi-Connect/issues/434#issuecomment-7228283474)). Filled in by the script above.
-- [ ] The Unlimited catalogue is on sale (production still sells the earlier plans), and the guide is checked against the live portal.
-- [ ] Official network name, if the guide should name it.
-- [ ] The Mobile Money fee: the guide says "plus the Mobile Money fee" until the 2% is verified for MTN and Orange (#432). Then the numeric fee may be added.
-- [ ] Short codes for pending prompts (`*126#` MTN, `#150#` Orange): not in the guide until verified for Cameroon.
-- [ ] No device-count claim for Home WISP (owner, 24 Nov).
-- [ ] Prices match the published catalogue on the day of printing.
-- [ ] QR code scanned from the printed page on an Android and an iPhone.
+- [x] Support contact: WhatsApp +237 671 493 902 only, no phone line. Filled in by the script above.
+- [x] The Unlimited catalogue is on sale (production sells only the 20 Unlimited offers since 28 Nov), and the guide's wording matches the live portal.
+- [x] The Mobile Money fee is worded "plus the Mobile Money fee", with no figure. A numeric fee may be added once the 2% is verified for MTN and Orange (#432): optional.
+- [x] No short codes (`*126#`, `#150#`) in either edition.
+- [x] No device-count claim for Home WISP (owner, 24 Nov).
+- [x] The QR code decodes to `https://portal.ndahiconnect.net` in both PDFs.
+- [ ] **Owner:** official network name, if the guide should name it (it says "the official NDAHI network").
+- [ ] **Owner:** prices match the published catalogue on the day of printing (they matched on 2 Dec).
+- [ ] **Owner:** QR code scanned from the printed page on an Android and an iPhone.

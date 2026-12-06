@@ -166,12 +166,12 @@ class Component extends DCLogic {
       'Activez le Wi-Fi et choisissez le réseau officiel NDAHI.',
       "La page de connexion s'ouvre toute seule. Sinon, ouvrez portal.ndahiconnect.net ou scannez le QR code.",
       'Connectez-vous avec votre numéro et votre code, ou achetez votre premier forfait.',
-      "Un code voucher ? Touchez « Utiliser un code voucher »."
+      "Un code voucher ? Touchez « J'ai un code »."
     ] : [
       'Turn on Wi-Fi and choose the official NDAHI network.',
       "The sign-in page opens by itself. If it doesn't, open portal.ndahiconnect.net or scan the QR code.",
       'Sign in with your number and PIN for NDAHI, or buy your first bundle.',
-      'Got a voucher code? Tap "Use a voucher code".'
+      'Got a voucher code? Tap "I have a code".'
     ]).map((t, i) => ({ n: i + 1, t }));
     const heads = [1, 2, 3, 4, 5, 6].map((n) => ({ l: fr ? `${n} app.` : `${n} dev.` }));
     const P = [[fr ? '5 h' : '5 h', [250, null, null, null, null, null]], [fr ? '24 h' : '24 h', [500, 900, 1300, 1700, 2100, 2500]], [fr ? '7 jours' : '7 days', [2500, 4000, 5500, 7000, 8500, 10000]], [fr ? '30 jours' : '30 days', [6000, 10000, 15000, 20000, 25000, 30000]]];
@@ -193,12 +193,12 @@ class Component extends DCLogic {
     const online = (fr ? [
       ['Reçu et référence :', 'dans Activité. Copiez la référence si vous contactez le support.'],
       ['Temps restant :', "sur l'Accueil du portail."],
-      ['Ajouter un appareil :', "Compte → Appareils. Un forfait Personal Unlimited a un nombre fixe de places ; s'il est plein, remplacez un appareil."],
+      ['Ajouter un appareil :', "Accueil → Appareils. Un forfait Personal Unlimited a un nombre fixe de places ; s'il est plein, remplacez un appareil."],
       ['Home WISP :', 'après le paiement, réglez votre routeur compatible en mode WISP sur le réseau NDAHI, puis enregistrez-le depuis Compte → Routeur Home WISP.']
     ] : [
       ['Receipt and reference:', 'in Activity. Copy the reference if you contact support.'],
       ['Time left:', 'on the portal Home.'],
-      ['Add a device:', 'Account → Devices. A Personal Unlimited bundle has a set number of slots; when they are full, replace a device.'],
+      ['Add a device:', 'Home → Devices. A Personal Unlimited bundle has a set number of slots; when they are full, replace a device.'],
       ['Home WISP:', 'after paying, set your supported router to WISP mode on the NDAHI network, then register it from Account → Home WISP router.']
     ]).map(([h, t]) => ({ h, t }));
     const trouble = (fr ? [
@@ -209,7 +209,7 @@ class Component extends DCLogic {
       ['Payé mais pas encore connecté', "Le paiement est confirmé et l'activation est en cours : attendez quelques secondes sur le portail. Si cela dure, contactez le support avec votre référence."]
     ] : [
       ['Not enough balance', 'No money is taken. Top up your Mobile Money wallet or pick a cheaper bundle, then try again.'],
-      ['No prompt on my phone', "Keep your screen unlocked. If the request expired, tap Retry to send a new one. Don't pay twice."],
+      ['No prompt on my phone', "Keep your screen unlocked. If the request expired, tap Try again to send a new one. Don't pay twice."],
       ['Payment pending', "Approve the prompt on your phone. The portal keeps checking, and your Wi-Fi activates once it's confirmed. Don't pay again."],
       ['Wrong number or network', 'Fix the number or choose the other network (MTN MoMo / Orange Money), then try again.'],
       ['Paid but not online yet', 'Payment is confirmed and activation is in progress: wait a few seconds on the portal. If it takes longer, contact support with your reference.']
