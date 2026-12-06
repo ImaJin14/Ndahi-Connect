@@ -2897,3 +2897,11 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 - **Not physically verified:** nothing in this work was tried on a real phone, router or Mobile Money payment.
   - No router files changed. The captive pages come from `scripts/prepare-hotspot-pages.mjs`, which has not changed since 29 Nov.
   - Voucher-only connection is controlled by `VOUCHER_CODE_CONNECT`, and production reports it on. The on-site checks in `docs/operations/voucher-code-connect.md` have not been confirmed.
+
+## Paid gift connection authorization (5 December 2026)
+
+- **Reported:** a customer claimed a gift, saw it Active and received "Check the account number and active voucher" when connecting.
+- **Implemented locally:** the device-connection check accepts a confirmed payment belonging to the giver only when its recorded gift, buyer and plan match this exact voucher and the voucher belongs to the recipient. Refunded, unconfirmed or mismatched payments remain blocked, including when the router worker rechecks a queued connection.
+- **Tested locally:** reproduced the reported 401 after router synchronization; API tests cover existing and newly created recipient accounts, tampered links, refunds and worker rechecks. A browser test in the related frontend work connects the gift via a simulated router. A PostgreSQL regression is included for CI; no local PostgreSQL service was available.
+- **Not yet deployed or physically verified.** The actual customer's voucher and router have not been inspected.
+- **Separate issue:** a waiting gift's validity starts on a connection request before the router confirms the phone, so a failure can consume bundle time. This change does not alter that billing behavior.
