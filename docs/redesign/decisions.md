@@ -488,3 +488,16 @@ This adds to "Billing", "Payment fees are shown before paying (19 Nov)", "Public
 - **On NDAHI Wi-Fi (owner, 6 Dec, second request):** "we need the pop up to open only within the portal… also we need to allow it to pass cuz currently it doesn't open because there's no internet untill subscription passes". The owner chose a **short payment pass** and to **stay in the Wi-Fi pop-up**. While a card checkout is open, the router lets that one device out over HTTPS for about 10 minutes, at a slow speed, a few times an hour at most. The pass ends when the payment is paid, declined or cancelled. The card page opens in the same pop-up (never Safari, Chrome or a new tab) and comes back to it. A refused pass is said on the card wait screen ("The card page can't open on this Wi-Fi right now. Pay with Mobile Money instead, or try again later."), with no new screen. Runbook: `docs/operations/billing-experience.md`, "The card payment pass".
 
 **Still open for the owner:** the card fee rate from the Flutterwave contract, and confirmation that the Flutterwave account may take card payments in XAF (an owner task). Whether the brochure and the invite page mention cards. They still say Mobile Money only.
+
+## A device the router disconnected frees its slot (owner, 10 Dec)
+
+Owner, 10 Dec: "i need us to automatically release devices after router disconnects them so that next login, they easily reconnect even if mac address changes".
+
+This replaces "Full slots refuse a new device even if a registered one is offline" in "Unlimited catalogue and device locking (23 Nov)", and the matching line of spec §3 and its network check. It applies once `WIFI_RELEASE_DEPARTED_DEVICES=true` is set on the API, after the on-site test in `docs/operations/departed-device-release.md`.
+
+- **When a slot frees:** a Personal Unlimited device that the router has disconnected stops holding its slot. That means a complete router reading, at most 2 minutes old, doesn't list it, and it was last seen online at least 2 minutes before that reading. A stale reading never frees a slot.
+- **The next sign-in connects,** whatever Wi-Fi address the phone comes back with, with the PIN as for any device without an approval. While the device that left is still inside its 2 minutes, the portal waits ("Refreshing your Wi-Fi connection…") instead of sending the customer to Replace a device.
+- **The device isn't removed.** Its approval and saved HotSpot login stay, so the same phone with the same address reconnects without a new approval when a slot is free. The main device keeps its role.
+- **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
+- **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
+- **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
