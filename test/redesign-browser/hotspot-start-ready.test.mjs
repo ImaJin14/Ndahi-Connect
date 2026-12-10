@@ -44,8 +44,8 @@ test("the Wi-Fi start page shows one screen only once the connection check decid
   // then lets it through, "fail" then answers 503, "hang" never answers (the
   // page's own 6 s limit ends the check). asked resolves once the page has
   // started the check.
-  const open = async ({ connectivity = "hold", session = null, lang = "en", query = "", brokenModule = false } = {}) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const open = async ({ connectivity = "hold", session = null, lang = "en", query = "", brokenModule = false, width = 390 } = {}) => {
+    const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: "reduce" });
     t.after(() => context.close().catch(() => {}));
     let answer, started;
     const answered = new Promise((resolve) => { answer = resolve; }), asked = new Promise((resolve) => { started = resolve; });
@@ -174,6 +174,16 @@ test("the Wi-Fi start page shows one screen only once the connection check decid
   assert.equal(await page.locator("#hotspotChecking").isVisible(), false);
   assert.equal(states().at(-1), "card+header");
   assert.equal(states().includes("landing"), false);
+  assert.deepEqual(errors, []);
+
+  // On a computer the check is the same centred 390 pixel column as the choices.
+  ({ page, errors, answer, asked } = await open({ width: 1280 }));
+  await asked;
+  const column = await page.locator("#hotspotChecking").boundingBox();
+  assert.ok(Math.abs(column.width - 390) < 1 && Math.abs(column.x - 445) < 1, `check column ${column.width} at ${column.x}`);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no horizontal overflow");
+  answer();
+  await page.locator("#hotspotLanding:not([hidden])").waitFor();
   assert.deepEqual(errors, []);
 
   // The page's script can't run: after 12 seconds, the check says how to recover.
