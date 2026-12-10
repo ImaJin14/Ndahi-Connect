@@ -41,7 +41,7 @@ a{color:#003b2b}a:hover{color:#062a20}
             <input class="in" id="lp" type="tel" inputmode="tel" placeholder="6XX XX XX XX">
           </sc-if>
           <sc-if value="{{setup}}" hint-placeholder-val="{{ false }}">
-            <input class="in" id="lp" type="tel" value="6•• •• 99 10" readonly style="background: #eef3e9">
+            <input class="in" id="lp" type="tel" value="{{phoneValue}}" readonly style="background: #eef3e9">
           </sc-if>
         </div>
       </div>
@@ -99,8 +99,9 @@ class Component extends DCLogic {
   renderVals() {
     // setup (#762): Create your PIN in Sign in, after a guest checkout (checkout)
     // or after a voucher for an account with no PIN yet (voucher), and the
-    // sign-in page when the checkout's PIN setup has ended (expired). The number
-    // is the account's own, read-only; the voucher stays as typed.
+    // sign-in page when the checkout's PIN setup has ended (expired). After a
+    // checkout the number is the account's own, masked; after a voucher the
+    // number and code stay as typed. Both are read-only.
     const setupState = this.props.setup ?? 'none', fr = (this.props.lang ?? 'en') === 'fr';
     const shown = this.state.shown, againShown = this.state.againShown;
     const creating = setupState === 'checkout' || setupState === 'voucher';
@@ -133,6 +134,7 @@ class Component extends DCLogic {
     return {
       t: t,
       signIn: !creating, setup: creating, voucher: setupState === 'voucher', expired: setupState === 'expired',
+      phoneValue: setupState === 'checkout' ? '6•• •• 99 10' : '670 00 99 10',
       // No "New to NDAHI? Buy your first bundle" while a PIN is being made or after
       // a paid setup ended: this customer has already paid.
       foot: setupState === 'none',
