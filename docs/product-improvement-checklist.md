@@ -2977,7 +2977,7 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 
 ## Batch 36, Batch A: money and connection correctness (10 December 2026)
 
-Statuses as of 10 December. All five PRs are drafts: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 36 in `docs/redesign/merge-batches.json`, tracker #429).
+Statuses as of 10 December. All five PRs are marked ready for review: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 36 in `docs/redesign/merge-batches.json`, tracker #429).
 
 - [ ] **PAY-745 — A card return never says "not charged" while the result is unknown** ([#745](https://github.com/ImaJin14/Ndahi-Connect/issues/745); PR #754).
   - A card checkout is called not charged only when Flutterwave confirms a failure or cancellation, has no transaction for our reference, or the checkout never reached Flutterwave.
@@ -3013,7 +3013,7 @@ Statuses as of 10 December. All five PRs are drafts: **implemented and tested, n
 
 ## Batch 37, Batch B: Wi-Fi and account screens (10 December 2026)
 
-Statuses as of 10 December. All five PRs are drafts: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 37).
+Statuses as of 10 December. All five PRs are marked ready for review: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 37).
 
 - [ ] **WIFI-759 — The Wi-Fi start page waits on a neutral check instead of flashing one screen into another** ([#759](https://github.com/ImaJin14/Ndahi-Connect/issues/759); PR #763).
   - `/hotspot` opens on "Checking your connection…" (EN/FR) under the brand head. Once `/api/account/connectivity` answers, it shows exactly one screen: the choices, the connect card, or nothing during a redirect.
@@ -3038,3 +3038,35 @@ Statuses as of 10 December. All five PRs are drafts: **implemented and tested, n
   - The speed-queue code (#263, #326, #605) stays as it is. `ROUTER_SPEED_LIMITS` stays unset or `off`, so nothing changes on the router. To bring limits back, reopen #628.
 
 Found on the way, not in the batch: #770 (the saved voucher page's Print slip opens an empty print page) and #774 (the `get-connected` browser test sometimes never sees the QR scanner dialog).
+
+## Batch 38, Batch C: admin speed, staff PIN reset, departed devices, voucher save (10 December 2026)
+
+Statuses as of 10 December. All four PRs are marked ready for review: **implemented and tested, not merged, not deployed, not physically verified.** C3 (#766, Home WISP 25/6 speed limit) was dropped: the owner sets speeds on the access points. The plan is PR #750 (batch 38).
+
+- [ ] **ADMIN-683 — Admin pages read their own rows from the database, step 2 part 1** ([#683](https://github.com/ImaJin14/Ndahi-Connect/issues/683); PR #780, `Refs #683`).
+  - Payments, Security events, Events, the Audit log and Cash & settlements no longer read the whole state. Payments is searched, counted and paged in PostgreSQL (`$page`). Search keeps a superset in SQL (A–Z lowered under the "C" collation) and JavaScript makes the final check, as before.
+  - Each page gives the same rows, counts, order and wording as before; `STORE_TARGETED_READS=false` brings back the whole state. A NUL in a search now gives an empty page on PostgreSQL instead of a 500.
+  - Timings (p95, 40,000 payments, local PostgreSQL 17): Payments as it opens 1,420 → 26.5 ms; Security events 7.8 ms; Events 8.6 ms; Audit log 14 ms. Chips, searches and Cash & settlements are 45–214 ms, over the 30 ms target, because each reads every payment's stored JSON.
+  - Tests: `test/admin-overview-db-683.test.mjs` (switch on and off, four roles, searches, chips, page edges, the audit cap, cash edge cases), also on PostgreSQL 17.
+  - **Still to do for #683:** the dashboard's sums, Vouchers and Live devices, Customers, All payments and the two exports, Sessions.
+  - **Open for the owner:** how Customers finds "stale" accounts; whether to add stored, indexed status, time and search columns on `payments` (a migration) to bring chips, search and cash under 30 ms at that size.
+- [ ] **ADMIN-765 — Staff Reset PIN with a support code** ([#765](https://github.com/ImaJin14/Ndahi-Connect/issues/765); PR #779).
+  - Owners get "Reset PIN" under Support actions on a customer's page: case reference, how identity was checked, reason, a tick box, then the owner's own PIN or passkey. The single-use code (15 minutes) shows once; the customer redeems it under Forgot PIN?, as before.
+  - Operators, auditors and resellers don't see the button and the server answers 403 `OWNER_ONLY`. A suspended customer has no button. Each refusal has a code, worded in EN and FR (`shared-app/i18n/admin-reset-pin.js`).
+  - Boards: AdminCustomerDetail (`reset`, `lang`), AdminSide (`lang`).
+  - Tests: `test/admin-reset-pin-765.test.mjs` and `test/redesign-browser/admin-reset-pin-765.test.mjs` (issue, show once, a second code within a minute refused, redeem once, cancel, wrong PIN, failed request, French, operator, suspended).
+  - **Open for the owner:** the support code is 43 characters, slow to read out; a shorter code needs a server change and its own review. The shared "Verify this action" PIN dialog is still English in French.
+  - **Not yet:** after deploy, an owner issues a code and a phone redeems it; an operator account sees no button.
+- [ ] **DEV-769 — Departed-device wording follows the switch, and the 12 on-site tests** ([#769](https://github.com/ImaJin14/Ndahi-Connect/issues/769); PR #777, `Refs #743`).
+  - With `WIFI_RELEASE_DEPARTED_DEVICES=true`, the full-slots lines on Devices, Live devices and Edit bundle say that a slot frees a few minutes after the router disconnects a device (EN and FR). With the switch off or the flag missing, today's wording stays. The screens read a `releaseDeparted` flag from the answers they already load.
+  - `docs/operations/departed-device-release.md` lists the 12 tests (Do / Expect) and a results table for #743. Test 3 now says to wait about 2 minutes: until then the router still lists the phone's old session, and a sign-in gets "in use by a connected device".
+  - Boards: PhoneDevices, AdminDevices, AdminBundleEdit (`release`, `lang`).
+  - Tests: `test/departed-device-wording-769.test.mjs` (only `true` turns it on) and `test/redesign-browser/departed-device-wording-769.test.mjs`.
+  - **Owner:** approve the wording; on site, set `WIFI_RELEASE_DEPARTED_DEVICES=true` for the test only, run tests 1–12, post the table on #743, and keep it on only if they pass.
+- [ ] **VCH-767 — The same device typing the same code again can save the voucher** ([#767](https://github.com/ImaJin14/Ndahi-Connect/issues/767); PR #778).
+  - Saving to an account accepts a second proof while `VOUCHER_CODE_CONNECT` is on: the router confirms the MAC at that address, the MAC is on the voucher's device grant, and the code is that voucher's. The code page also accepts that device typing its code again in another browser (a change to #684's rule).
+  - Failures answer exactly like a wrong code and count in the code page's limits. An account with a bundle running is still refused. The audit records which proof saved the voucher.
+  - **Owner decision, 10 December:** the trade-off is accepted ("yes accept it"). Someone with the code who fakes the device's MAC and Wi-Fi address on NDAHI Wi-Fi could save the voucher to their own account.
+  - Voucher-code connect is on in production, so this goes live with the deploy after the merge.
+  - Tests: `test/voucher-code-connect.test.mjs`, `test/targeted-device-actions-681.test.mjs`, `test/redesign-browser/voucher-save-proof-767.test.mjs`.
+  - **Not yet:** on-site tests 11–13 in `docs/operations/voucher-code-connect.md` after deploy; tests 1–10 from #684 are still unconfirmed.
