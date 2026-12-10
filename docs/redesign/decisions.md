@@ -515,3 +515,29 @@ Owner, 10 Dec, asked how to share the brochure: "just join ndahi connect (zones 
 - **The guide on the Wi-Fi start page.** PhoneHotspot gains a row above the store link, "How it works: read the guide", to a new screen, PhoneGuide (`/guide.html`). Like the rest of the portal it opens before paying, on every zone's network. It shows the four pages as pictures in the customer's language (tap a page to open it full size), with **Download PDF** and the other language's PDF. A line says Buy a bundle always shows today's prices, since the guide carries the prices of the day it was printed.
 - **The pictures and PDFs are the printed guide.** `scripts/brochure-pdf.mjs` writes the PDFs to `docs/brochure/` and the same files, plus a picture of each page, to `customer-app-v2/guide/`; a test keeps the two copies the same. Printing the guide again updates the portal with the next deploy.
 - **Zone networks are official** (the Brochure board, EN and FR): step 1 says to choose "Ndahi Connect", or the zone's network whose name starts with "Ndahi Connect"; the warning says to join only networks whose names start with "Ndahi Connect"; the power note and the Home WISP line speak of the Ndahi Connect networks. The zone networks' exact names weren't given; if one doesn't start with "Ndahi Connect", the wording changes first.
+
+## Reset PIN with a support code from the customer page (owner, 10 Dec)
+
+Owner, 10 Dec (Batch C, #765): "Staff "Reset PIN" with a support code: a button in AdminCustomerDetail."
+
+The support-code PIN recovery already existed, but only the old admin opened it. This puts it on the new customer page. Canvas: `AdminCustomerDetail`, prop `reset` (form, issued, refused), with `lang=fr`.
+
+- **Where:** Support actions gains **Reset PIN** (FR **Réinitialiser le PIN**), under Send PIN reset email. It's for a customer who can't reset their PIN by email, because the account has no confirmed email or they can't open it.
+- **Who:** owners only. That is the role the server already allows to approve account recovery (`/api/admin/customers/recovery`). Operators, auditors and resellers don't see the button, and the server refuses them anyway. It isn't offered for a suspended customer, whom the server also refuses.
+- **The form** opens under the support actions, across the page. It asks for:
+  - the support case reference;
+  - the identity check: in person, or an existing verified channel;
+  - the reason and verification notes;
+  - a tick for "I verified this customer's identity."
+  **Verify and issue support code** then asks for the owner's own PIN or passkey, in the admin's usual verification dialog (not redrawn here).
+- **The code** is shown once, with the time it stops working. It works once, for 15 minutes. **Close support code** removes it, and it can't be shown again. The customer opens Forgot PIN?, chooses Use a support recovery code, enters it and sets a new PIN; staff never see the PIN.
+- **Refusals** show under the form's buttons, and no code is issued. The board draws "Your PIN or passkey wasn't verified". The page also words these, in English and French: a code was issued less than a minute ago; too many tries; the account isn't active; only an owner can issue one; verification cancelled. The server's refusals now carry a code, so the page can say them in French. Nothing else on the server changes.
+- **Unchanged:**
+  - the route, the audit entry (`customer.support_recovery.approved`) and the security alert to the customer;
+  - a minute between two codes, and 5 failed verifications per 15 minutes;
+  - the customer page's limit of 5 wrong codes per 15 minutes;
+  - issuing a code signs the customer out of the portal and stops their backup codes, as before.
+- **French on the board:** `lang=fr` draws the Overview tab and the side menu (`AdminSide` gains `lang`) in French. The other tabs and bundle states stay English on the board; their French is the build's existing one.
+- The same form's words for Remove lost passkeys and Change number move into the translations too. Their English doesn't change; their French is new. The shared verification dialog ("Verify this action") stays English, as on every owner action.
+
+**Open for the owner:** the support code is 43 characters long (the existing format). It's slow to read out or type. A shorter code would be a server change with its own security review.
