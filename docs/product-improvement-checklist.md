@@ -2974,3 +2974,39 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
   - **Implemented and tested (#741):** the script is deleted, and `login.html`, `index.html` and `onboarding.html` no longer load it. Home customers still reach `/home-router.html` from the Home bundle card, Account → Home WISP router, Internet, the buy flow and the dashboard's router controls. v1 is frozen and unchanged.
   - **Deployed 10 Dec 2026:** production served `491d1686` from 00:13 UTC. Checked on production at 390 px and 1280 px, signed out, with `/api/home/config` enabled: `/login` and `/onboarding.html` show no NDAHI Home link and have no page errors, and none of `/login`, `/onboarding.html` or `/dashboard` references `home-entry.js`.
   - **Found on the way:** the main commit's first run failed `test/redesign-browser/device-slots.test.mjs` ("2 of 2 in use" instead of "2 of 2 used"), which held the deploy until a re-run passed. It's a race between two writers of the Devices count: #742.
+
+## Batch 36, Batch A: money and connection correctness (10 December 2026)
+
+Statuses as of 10 December. All five PRs are drafts: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 36 in `docs/redesign/merge-batches.json`, tracker #429).
+
+- [ ] **PAY-745 — A card return never says "not charged" while the result is unknown** ([#745](https://github.com/ImaJin14/Ndahi-Connect/issues/745); PR #754).
+  - A card checkout is called not charged only when Flutterwave confirms a failure or cancellation, has no transaction for our reference, or the checkout never reached Flutterwave.
+  - An outage or a pending answer keeps the payment **checking**, with "We're still checking your card payment. Don't pay again." It is checked every minute for the first hour, then every 10 minutes, for up to 24 hours.
+  - A second card checkout for that customer is refused (`PAYMENT_STILL_CHECKING`). Signed in, it opens the payment. Mobile Money stays allowed.
+  - Boards: PhoneBuyBundle and PhoneBuyForOther, `cardResult=checking`.
+  - Tests: `test/card-return-checking.test.mjs` (10), plus the card journey, 10 of 10 segments.
+  - **Not yet:** a real charge, decline and refund, plus closing the card page without paying. These are owner tasks, before `CARD_PAYMENTS` goes on, after `card-payment-pass.rsc` on the RB5009.
+- [ ] **HOME-746 — Home WISP recovers by itself after a main-router reboot** ([#746](https://github.com/ImaJin14/Ndahi-Connect/issues/746); PR #751).
+  - When only the accounting epoch changed, the ledger is rebased and audited (`accounting.epoch_rebased`), and the household is authorized again.
+  - A counter going backwards in the same epoch, or another generation, still goes to review.
+  - Home test plan test 7 is updated, and commented on #450.
+  - **Not yet:** the on-site reboot test (#450).
+- [ ] **UNL-747 — A waiting bundle's clock starts when the router confirms it** ([#747](https://github.com/ImaJin14/Ndahi-Connect/issues/747); PR #752).
+  - If the router fails, the bundle stays "Not started" with its full validity, and the device can ask again 10 minutes after the router gives up.
+  - New tests 2 and 2b in `docs/operations/unlimited-device-slots-test-plan.md`.
+  - **Not yet:** those two on-site tests.
+  - Other start paths (Home WISP, rewards, voucher-code connect, plain codes) still start when asked.
+- [ ] **ACCT-748 — An email typed when buying is linked to the account** ([#748](https://github.com/ImaJin14/Ndahi-Connect/issues/748); PR #753).
+  - The address is linked when the payment is confirmed.
+  - That purchase's receipt goes to it, and the confirmation link is sent at once.
+  - Account shows the address, "Not confirmed" and **Confirm** until it is confirmed.
+  - An unconfirmed address is never used for sign-in or recovery.
+  - Board: PhoneAccount, `email=unconfirmed` and `email=sent`.
+  - **Not yet:** a real purchase with an email on production.
+- [ ] **BUY-749 — Buy a bundle tells a signed-in customer what is running, not to sign in** ([#749](https://github.com/ImaJin14/Ndahi-Connect/issues/749); PR #757).
+  - The card names the bundle, when it ends (or that it starts on first connection), and that bundles don't stack. Buying for someone else works now.
+  - **See my bundle** and **Buy for someone else** sit under it. The button reads "Available when your bundle ends".
+  - A bundle that starts while the page is open refuses Pay Now with no payment.
+  - Signed out is unchanged.
+  - Board: PhoneBuyBundle, `current=running` and `current=waiting`.
+  - Tests: `test/redesign-browser/phone-buy-running.test.mjs`, plus the active-subscription journey, 20 of 20.
