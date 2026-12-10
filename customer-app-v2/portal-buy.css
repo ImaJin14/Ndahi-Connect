@@ -306,6 +306,8 @@ body.buy-phone a.buy-phone__signin, body.buy-phone a.buy-phone__signin:hover { b
 body.buy-phone .buy-phone__btn, body.buy-phone .buy-phone__btn:hover, body.buy-phone #phonePayFoot #requestPayment, body.buy-phone #phonePayFoot #requestPayment:hover { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: var(--nd-lime); color: var(--nd-lime-ink); font: 700 16px var(--nd-font-body); line-height: normal; letter-spacing: normal; text-decoration: none; box-shadow: none; transform: none; cursor: pointer; }
 body.buy-phone .buy-phone__btn--secondary, body.buy-phone .buy-phone__btn--secondary:hover { border: 1px solid var(--nd-line-strong); background: var(--nd-paper); color: var(--nd-forest); }
 body.buy-phone .buy-phone__btn:disabled, body.buy-phone #phonePayFoot #requestPayment:disabled { background: var(--nd-neutral-bg); color: var(--nd-neutral-fg); cursor: not-allowed; }
+/* "Available when your bundle ends" says why, so it stays readable (#749; canvas: PhoneBuyBundle, current = running). */
+body.buy-phone .buy-phone__btn--later:disabled { background: #e3e8e2; color: #5c6963; opacity: 1; }
 
 /* Step 2: Review and pay. */
 body.buy-phone #checkout:not([hidden]) { position: static; inset: auto; z-index: auto; box-sizing: border-box; flex: 1; display: flex; flex-direction: column; width: 100%; height: auto; margin: 0; padding: 0; background: none; overflow: visible; }

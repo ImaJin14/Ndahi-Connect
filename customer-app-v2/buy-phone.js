@@ -112,11 +112,12 @@ export function phoneChoices(plans, selected, { forOther = false } = {}) {
 }
 // Step 1. `continueLabel` and `disabled` say when buying isn't possible now;
 // `signIn` is the sign-in address, given only for a signed-out visitor.
-// `rule: false` drops the rule line where the current bundle's card says it (#749).
-export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "", rule = true } = {}) {
+// `current: true` (#749): the current bundle's card says the rule, so the rule
+// line goes, and the button that waits for it stays readable.
+export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "", current = false } = {}) {
   return `${signIn ? phoneReturning(signIn) : ""}${phoneChoices(plans, selected)}
-${rule ? `<p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>` : ""}
-<div class="buy-phone__foot"><button type="button" class="buy-phone__btn" id="phoneContinue" data-plan="${h(selected.id)}"${disabled ? " disabled" : ""}>${h(continueLabel || L("phoneBuyContinue", { price: xaf(selected.price) }))}</button></div>`;
+${!current ? `<p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>` : ""}
+<div class="buy-phone__foot"><button type="button" class="buy-phone__btn${current ? " buy-phone__btn--later" : ""}" id="phoneContinue" data-plan="${h(selected.id)}"${disabled ? " disabled" : ""}>${h(continueLabel || L("phoneBuyContinue", { price: xaf(selected.price) }))}</button></div>`;
 }
 
 // Signed in with a bundle running or waiting to start (#749; canvas

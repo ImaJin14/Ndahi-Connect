@@ -816,7 +816,7 @@ function renderPhone() {
     disabled: !accessReady || !purchaseAccess.allowed || blocked || Boolean(paymentInProgress) || creatingPayment,
     continueLabel: accessReady && !purchaseAccess.allowed ? L("phoneBuyConnectFirst") : accessReady && ownBundleBlocks() ? L("buyCurrentLater") : accessReady && blocked ? L("phoneBuyUnavailable") : "",
     signIn: phoneGuest() ? phoneSignInHref() : "",
-    rule: !(accessReady && ownBundleBlocks()),
+    current: accessReady && ownBundleBlocks(),
   });
   showPhoneSignIn();
   $("#plans").setAttribute("aria-busy", "false");
