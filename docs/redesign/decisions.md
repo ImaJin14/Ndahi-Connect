@@ -541,3 +541,15 @@ Batch A, item A3. This adds to "Time starts at first activation" in "Unlimited c
 - **Until then it hasn't started.** Home and Internet keep its existing **Not started** state with its full validity, and the device gets the answer it already gets while a bundle is prepared on the router (`HOTSPOT_PENDING`, "Your bundle is still being prepared"). A request made in time still counts if its start window closes while the router prepares it.
 - **If the router gives up,** the bundle stays waiting, with its full validity. For 10 minutes the device is told the existing "This saved bundle needs support review before it can start. Do not pay again.", then the next connection asks the router again. Staff see `voucher.start_failed` in the audit log, and `voucher.started_on_first_connection` records both when the start was asked for and when it began.
 - **No screen changes:** the bundle shows the existing `waiting` state on PhoneHome and PhoneInternet, and the device gets existing server answers. No board changes.
+
+## An email typed when buying is linked (owner, 10 Dec)
+
+Owner, 10 Dec (Batch A, #748): "if the buyer typed an email, it is linked."
+
+This changes "New signup addresses need confirmation" for addresses typed when buying while signed out. Before, such an address was saved but treated as no email: no receipt went out, and Account didn't show it.
+
+- **Linked once the purchase is paid.** The address typed for a signed-out purchase becomes the account's email when that payment is confirmed, unless the account already has a confirmed email, which is kept. A checkout that is never paid sends nothing.
+- **That purchase's receipt goes to it,** confirmed or not. Other receipts, bundle-code emails, notifications and security alerts still need a confirmed address.
+- **The confirmation link is sent at once,** when the payment is confirmed. It is the same link Edit profile sends, working once, within 30 minutes. Opening it confirms the address, and the customer signs in again, as for any email change.
+- **Account shows it** (`PhoneAccount`, `email=unconfirmed`). Security's first row is the address with "Not confirmed" and **Confirm**. Confirm asks for the PIN, as Edit profile does, then sends a new link. While a link is out, the row reads "Link sent. Open it to confirm." (`email=sent`). Once confirmed, the row goes away.
+- **Never for sign-in or recovery until confirmed.** Forgot PIN, staff's "Send PIN reset email" and account recovery use only a confirmed address.
