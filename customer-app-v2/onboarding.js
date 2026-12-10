@@ -23,7 +23,7 @@ import { openCardPageOnWifi } from "./card-pass.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { unlimitedCatalogue, deskCatalogue, deskChoiceCard, deskNetworks, deskCost, deskNotice, deskHeader, setDeskNetwork, xaf } from "./buy-desktop.js";
 import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneFriendCode, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
-  phoneReviewSummary, phoneStepLabel, phoneWait, planForDevices, planForDuration } from "./buy-phone.js";
+  phoneReviewSummary, phoneStepLabel, phoneWait, phoneCardChecking, planForDevices, planForDuration } from "./buy-phone.js";
 
 mountThemeToggle();
 
@@ -880,6 +880,18 @@ function showPhoneWait(payment, { mock = false, secure = "", phone } = {}) {
   const reopen = $("#cardReopen");
   if (reopen) reopen.onclick = () => runButton(reopen, L("cardOpening"), () => openCardOnWifi(payment)).catch((error) => showError($("#message"), error));
 }
+// Back from the card page while Flutterwave's answer is unknown (#745): the
+// "still checking" screen, never "not charged". Check status asks again; the
+// page keeps polling, and nothing here opens the card page or pays again.
+function showCardChecking(payment, phone) {
+  if (!phoneMode()) { notice(L("cardStillChecking"), false); return; }
+  if ($("#phoneStage [data-card-checking]")?.dataset.cardChecking === payment.id) return;
+  if ($("#checkout")) $("#checkout").hidden = true;
+  mountPhoneStage("wait", phoneCardChecking(payment));
+  $("#phoneCheck").onclick = (event) => runButton(event.currentTarget, L("phoneBuyChecking"), async () => {
+    if (!await checkPayment(payment.id, phone)) $("#message").textContent = L("cardStillChecking");
+  }).catch((error) => showError($("#message"), error));
+}
 // Flutterwave's page in this tab; on NDAHI Wi-Fi after the device's short pass
 // (customer-app-v2/card-pass.js). A refused pass leaves the wait screen with its reason.
 async function openCardOnWifi(payment) {
@@ -898,6 +910,8 @@ async function cardNotThrough(payment, phone) {
   const result = await closeCardPage(call, payment.id, { account: Boolean(account), checkoutKey: account ? undefined : payment.requestKey || savedCheckout()?.requestKey });
   if (paymentInProgress?.id === payment.id) Object.assign(paymentInProgress, result.payment);
   if (result.payment.status === "paid") return checkPayment(payment.id, phone);
+  // Unknown result: keep this tab's card checkout so a reload picks it up again.
+  if (result.payment.stillChecking) { showCardChecking(result.payment, phone); return false; }
   forgetCardCheckout();
   if (["failed", "refunded", "expired", "cancelled"].includes(result.payment.status)) {
     releaseFailedPayment();
@@ -1283,6 +1297,7 @@ async function checkPayment(paymentId, phone) {
   }
   if (paymentInProgress?.id === paymentId) Object.assign(paymentInProgress, status.payment);
   showPaymentDeadline(status.payment);
+  if (status.payment.stillChecking) showCardChecking(status.payment, phone);
   if (status.payment.status === "paid" && status.payment.fulfillmentStatus === "needs_review") {
     releaseFailedPayment();
     showError($("#message"), new ApiError(409, "Payment received. Bundle activation needs support review. This payment remains in your history.", "ACTIVATION_REVIEW"), {
@@ -1295,7 +1310,9 @@ async function checkPayment(paymentId, phone) {
     await beginAccountSecurity(status, phone);
     return true;
   }
-  if (["failed", "refunded", "expired"].includes(status.payment.status)) {
+  // "cancelled": a card payment Flutterwave confirmed took no money (#745).
+  if (["failed", "refunded", "expired", "cancelled"].includes(status.payment.status)) {
+    if (status.payment.network === CARD) forgetCardCheckout();
     if (status.payment.failureCode === "timeout") keepUnresolved(status.payment.id, checkoutKey);
     releaseFailedPayment();
     if (showFailure(status.payment, undefined, status)) return true;
@@ -1416,6 +1433,20 @@ $("#purchase").onsubmit = async (event) => {
     }
     // The API answered and turned the request down, so there is nothing to resume later.
     if (!account && !paymentInProgress && error.status >= 400 && error.status < 500) clearRequestKey();
+    // A card payment is still being checked (#745): no second card payment. Signed
+    // in, its screen opens and keeps checking; signed out, the sentence and help.
+    if (error.code === "PAYMENT_STILL_CHECKING") {
+      if (error.payment) {
+        paymentInProgress = error.payment;
+        $("#purchaseFields").disabled = true;
+        showCardChecking(error.payment, account?.customer.phone);
+        void waitForPayment(error.payment.id, account?.customer.phone);
+        return;
+      }
+      showError($("#message"), new ApiError(409, L("cardStillChecking"), error.code), {
+        actions: [{ label: L("cardPaymentHelp"), run: () => location.assign("/help#payment") }] });
+      return;
+    }
     if (error.code === "PAYMENT_IN_PROGRESS") {
       if (error.payment) {
         paymentInProgress = error.payment;

@@ -40,6 +40,10 @@ body.gift-page { margin: 0; background: var(--nd-ivory); color: var(--nd-ink); f
 .gift__badge--sm { flex: none; width: 52px; height: 52px; }
 .gift__done-head { display: flex; align-items: center; gap: 12px; }
 .gift__text { margin: 0; color: var(--nd-neutral-fg); font-size: 15px; line-height: 1.55; }
+/* Card payment still being checked (#745; PhoneBuyForOther cardResult=checking). */
+.gift__checking { align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left; }
+.gift__ref { margin: 0; color: var(--nd-muted); font-size: 13px; }
+.gift__ref strong { color: var(--nd-ink); font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 .gift__voucher { padding: 16px; border-radius: 16px; background: var(--nd-forest); color: #ffffff; text-align: center; }
 .gift__for { margin: 0; color: var(--nd-lime); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .gift__code { margin: 10px 0; font: 700 28px ui-monospace, Menlo, monospace; letter-spacing: .1em; }
