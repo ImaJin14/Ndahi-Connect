@@ -819,10 +819,6 @@
     {
      "issue": 682,
      "title": "perf(api): housekeeping finds expiring bundles by query, not by loading every bundle every 30 s (part of #617)"
-    },
-    {
-     "issue": 683,
-     "title": "perf(api): the admin overview pages filter and page in the database (part of #617)"
     }
    ]
   },
@@ -917,6 +913,32 @@
     {
      "issue": 762,
      "title": "PIN or passkey only: stop backup codes, move Create your PIN into the v2 sign-in, retire verify.html (Batch B5)"
+    }
+   ]
+  },
+  {
+   "batch": 38,
+   "name": "Batch C: staff and network (admin overview speed · Reset PIN · Home WISP speed · departed-device wording · voucher save proof)",
+   "items": [
+    {
+     "issue": 683,
+     "title": "perf(api): the admin overview pages filter and page in the database (part of #617) (Batch C1)"
+    },
+    {
+     "issue": 765,
+     "title": "Staff: Reset PIN with a support code from the customer page (Batch C2)"
+    },
+    {
+     "issue": 766,
+     "title": "Home WISP speed limit 25/6 Mbps when router speed limits are on (Batch C3)"
+    },
+    {
+     "issue": 769,
+     "title": "Departed-device release: wording that follows the switch, and the 12 on-site tests listed (Batch C4)"
+    },
+    {
+     "issue": 767,
+     "title": "Voucher-code connect: the same device typing the same code is proof to save (Batch C5)"
     }
    ]
   }
