@@ -507,3 +507,21 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
+
+## A card payment is never called "not charged" while its result is unknown (10 Dec, #745)
+
+Batch A, A1. This adds to "Card payments through Flutterwave (owner, 6 Dec)", under **Failures**.
+
+- **Back from the card page:** the server asks Flutterwave first. "Card payment not finished" ("Your card wasn't charged") shows only when Flutterwave confirms one of these:
+  - the payment failed or was cancelled;
+  - it has no transaction for this payment, so no card was entered;
+  - the checkout never reached Flutterwave.
+- **Unknown result:** Flutterwave can't be reached, still reports the payment pending, or a check is already running. The payment then stays open as **still checking**, a new state of the card waiting screen (`PhoneBuyBundle` `step=wait method=card cardResult=checking`).
+  - Its title is "Checking your card payment", and its notice says "We're still checking your card payment. Don't pay again." It shows the payment's reference, with **Check status** and **Payment help**.
+  - It doesn't offer "Open the card page again" or "Payment didn't go through?", because either could lead to a second charge.
+  - The server checks Flutterwave again by itself, every minute for the first hour, then every 10 minutes, until the end of the late-check window (24 hours).
+  - A late success activates the bundle once. A confirmed failure shows the usual failure screen.
+- **No second card payment meanwhile:** a new card checkout for the same customer is refused (`PAYMENT_STILL_CHECKING`).
+  - Signed in, the screen opens the payment being checked.
+  - Signed out, it shows the same sentence with Payment help. The reply names no payment, because anyone can type a phone number.
+  - Mobile Money stays allowed, as the brief asks only for card. The owner can ask for Mobile Money to be refused too.

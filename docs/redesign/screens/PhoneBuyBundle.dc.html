@@ -123,7 +123,7 @@ a{color:#003b2b}a:hover{color:#062a20}
     </div>
   </sc-if>
 
-  <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{waitOpen}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
       <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{waitIcon}}"></path></svg></div>
       <h1 class="h1">{{waitTitle}}</h1>
@@ -138,6 +138,22 @@ a{color:#003b2b}a:hover{color:#062a20}
       <button type="button" class="btn" onClick="{{toActivating}}">{{t.check}}</button>
       <sc-if value="{{isCard}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2">{{t.reopen}}</button></sc-if>
       <a href="{{problemHref}}" style="align-self: center; min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{t.problem}}</a>
+    </div>
+  </sc-if>
+
+  <!-- Back from the card page while Flutterwave's answer is unknown (#745): the payment
+       stays open and is checked again by itself. Nothing here starts a new payment. -->
+  <sc-if value="{{waitChecking}}" hint-placeholder-val="{{ false }}">
+    <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2"></path></svg></div>
+      <h1 class="h1">{{t.checkingTitle}}</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">{{checkingLine}}</p>
+      <p role="status" style="align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left"><strong>{{t.checkingNotice}}</strong></p>
+      <p style="margin: 0; font-size: 13px; color: #5c6963">{{t.refLabel}} <strong style="font-family: ui-monospace, Menlo, monospace; color: #10241c">[REFERENCE]</strong></p>
+    </main>
+    <div class="foot" style="display: flex; flex-direction: column; gap: 10px">
+      <button type="button" class="btn" onClick="{{toActivating}}">{{t.check}}</button>
+      <a href="PhoneHelp.dc.html" style="align-self: center; min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{t.payHelp}}</a>
     </div>
   </sc-if>
 
@@ -177,7 +193,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"cardResult":{"editor":"enum","options":["open","checking"],"default":"open"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { step: props.step ?? 'plan', kind: props.kind ?? 'personal', dur: '7d', dev: 2, data: 1, method: props.method ?? 'mtn' }; }
   renderVals() {
@@ -202,7 +218,8 @@ class Component extends DCLogic {
       friendPaid: 'Vos 100 points bonus sont dans Récompenses, grâce à l’invitation d’Amina. Amina reçoit 200 points.',
       friendRefused: 'Le code AMINA-7K2 n’a pas été utilisé : ce numéro avait déjà un compte NDAHI. Vous gagnez quand même des points sur ce forfait.',
       card: 'Carte', phone: 'Numéro de téléphone', email: 'E-mail', emailHint: '— pour le reçu', cardFeeLabel: 'Frais de paiement par carte ([CARD %])',
-      cardTitle: 'Payez avec votre carte', reopen: 'Rouvrir la page de paiement par carte'
+      cardTitle: 'Payez avec votre carte', reopen: 'Rouvrir la page de paiement par carte',
+      checkingTitle: 'Vérification de votre paiement par carte', checkingNotice: 'Nous vérifions encore votre paiement par carte. Ne payez pas à nouveau.', payHelp: 'Aide au paiement'
     } : {
       back: 'Back', title: 'Buy a bundle', choose: 'Choose your bundle', kindLabel: 'Bundle type', unl: 'Unlimited', wisp: 'Home WISP',
       howLong: 'How long?', howMany: 'How many devices?', notOffered: 'Not offered', selected: 'Selected bundle',
@@ -219,7 +236,8 @@ class Component extends DCLogic {
       friendPaid: 'Your 100 bonus points are in Rewards, thanks to Amina’s invite. Amina gets 200.',
       friendRefused: 'AMINA-7K2 wasn’t used: this number already had an NDAHI account. You still earn points on this bundle.',
       card: 'Card', phone: 'Phone number', email: 'Email', emailHint: '— for your receipt', cardFeeLabel: 'Card Payment Fee ([CARD %])',
-      cardTitle: 'Pay with your card', reopen: 'Open the card page again'
+      cardTitle: 'Pay with your card', reopen: 'Open the card page again',
+      checkingTitle: 'Checking your card payment', checkingNotice: "We're still checking your card payment. Don't pay again.", payHelp: 'Payment help'
     };
     const go = (step) => () => this.setState({ step });
     // Personal Unlimited prices (XAF), 1 to 6 devices. null = not offered.
@@ -278,6 +296,9 @@ class Component extends DCLogic {
       waitIcon: card ? 'M2 6h20v12H2ZM2 10h20M6 15h4' : 'M5 2h14v20H5ZM10 18h4M12 7v4l2 2',
       problemHref: card ? 'PhonePaymentFailed.dc.html?reason=cardDeclined' : 'PhonePaymentFailed.dc.html',
       refOn: (this.props.referral ?? 'none') !== 'none', refPaid: (this.props.referral ?? 'none') === 'applied', refRefused: (this.props.referral ?? 'none') === 'refused', numberValue: signedOut ? '' : '6•• •• 12 45',
+      // A card payment whose result Flutterwave hasn't given yet (#745): still checking, never "not charged".
+      waitOpen: s.step === 'wait' && !(card && this.props.cardResult === 'checking'), waitChecking: s.step === 'wait' && card && this.props.cardResult === 'checking',
+      checkingLine: fr ? `Flutterwave ne nous a pas encore dit si votre carte a été débitée de ${totalText}. Si c'est le cas, votre forfait démarre tout seul — cet écran se met à jour tout seul.` : `Flutterwave hasn't told us yet whether your card was charged ${totalText}. If it was, your bundle starts by itself — this screen updates by itself.`,
       isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
       stepLabel: labels[s.step], kinds, durations, devices, perks, methods, isPersonal: s.kind === 'personal', isWispPlan: wisp,
       // Home WISP starts when its router first connects, so paying doesn't put this phone online.
