@@ -22,7 +22,7 @@ test("the guide page shows a picture of each of the four pages in both languages
   for (const lang of ["en", "fr"]) for (let n = 1; n <= 4; n += 1) {
     const path = `customer-app-v2/guide/page-${lang}-${n}.jpg`, bytes = await read(path);
     assert.equal(bytes.subarray(0, 3).toString("hex"), "ffd8ff", `${path} is a JPEG`);
-    assert.match(html, new RegExp(`src="/guide/page-${lang}-${n}\\.jpg"`), `guide.html shows ${path}`);
+    assert.ok(html.includes(`src="/guide/page-${lang}-${n}.jpg"`), `guide.html shows ${path}`);
   }
-  for (const name of PDFS) assert.match(html, new RegExp(`href="/guide/${name.replace(/\./g, "\\.")}" download="${name.replace(/\./g, "\\.")}"`));
+  for (const name of PDFS) assert.ok(html.includes(`href="/guide/${name}" download="${name}"`), `guide.html links ${name}`);
 });
