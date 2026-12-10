@@ -98,8 +98,10 @@ try {
       await page.waitForURL(portal + "/hotspot");
       const landing = page.locator("#hotspotLanding");
       await landing.waitFor();
-      assert.deepEqual(await landing.locator("[data-hotspot-link]").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+      assert.deepEqual(await landing.locator(".portal-hotspot__opt[data-hotspot-link]").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
         ["/login", "/voucher-entry.html", "/pair", "/referral.html"], "I have an account, I have a code, another phone's bundle, I'm new");
+      // Below them, the quick-start guide (owner, 10 Dec; canvas: PhoneHotspot).
+      assert.equal(await landing.locator(".portal-hotspot__guide").getAttribute("href"), "/guide.html");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.screenshot({ path: `${screenshots}/start-page-returning-guest.png`, fullPage: true });
       await landing.locator('[data-hotspot-link="/referral.html"]').click();
