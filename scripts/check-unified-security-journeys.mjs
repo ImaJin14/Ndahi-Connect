@@ -157,7 +157,8 @@ try {
     await open(page, "recovery"); await page.getByRole("link", { name: "Recover a forgotten PIN", exact: true }).waitFor();
     assert.equal(await page.locator("#backupCodeSettings, #accountBackup, #accountBackupOutput").count(), 0);
     assert.equal(await page.getByRole("button", { name: /Generate codes/ }).count(), 0);
-    assert.doesNotMatch(await page.locator('[data-security-content="recovery"]').textContent(), /backup code/i);
+    // v1 (frozen) still names saved codes, which its Forgot PIN page accepts; v2's doesn't.
+    assert.doesNotMatch(await page.locator('[data-security-content="recovery"]').textContent(), uiV2 ? /backup code/i : /keep account backup codes|generate/i);
     const refused = await page.evaluate(async (base) => {
       const { csrfToken } = await (await fetch(base + "/api/account/dashboard", { credentials: "include" })).json();
       const reply = await fetch(base + "/api/account/security/account-backup/generate", { method: "POST", credentials: "include", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify({ currentPin: "2468" }) });

@@ -5,7 +5,7 @@ export function pinControls(customer) {
 }
 
 export function recoveryControls(customer) {
-  return `<h3>Recover account access</h3><p>Forgotten PIN or unavailable passkey? Use your verified email, an account backup code, or an identity check with support.</p><p>${customer.emailLinked ? "Your verified email is available for PIN recovery." : "No verified email is linked. Add and confirm an email in Account, or keep account backup codes offline."}</p><p><a href="/forgot-pin">Recover a forgotten PIN</a> · <a href="/help#recovery">Get account recovery help</a></p>`;
+  return `<h3>Recover account access</h3><p>Forgotten PIN or unavailable passkey? Use your verified email, a saved account backup code, or an identity check with support.</p><p>${customer.emailLinked ? "Your verified email is available for PIN recovery." : "No verified email is linked. Add and confirm an email in Account."}</p><p><a href="/forgot-pin">Recover a forgotten PIN</a> · <a href="/help#recovery">Get account recovery help</a></p>`;
 }
 
 export function mountAccountRecovery({ root, call, customer, onChanged }) {
