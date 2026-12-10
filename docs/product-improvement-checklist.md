@@ -3010,3 +3010,27 @@ Statuses as of 10 December. All five PRs are drafts: **implemented and tested, n
   - Signed out is unchanged.
   - Board: PhoneBuyBundle, `current=running` and `current=waiting`.
   - Tests: `test/redesign-browser/phone-buy-running.test.mjs`, plus the active-subscription journey, 20 of 20.
+
+## Batch 37, Batch B: Wi-Fi and account screens (10 December 2026)
+
+Statuses as of 10 December. All five PRs are drafts: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 37).
+
+- [ ] **WIFI-759 — The Wi-Fi start page waits on a neutral check instead of flashing one screen into another** ([#759](https://github.com/ImaJin14/Ndahi-Connect/issues/759); PR #763).
+  - `/hotspot` opens on "Checking your connection…" (EN/FR) under the brand head. Once `/api/account/connectivity` answers, it shows exactly one screen: the choices, the connect card, or nothing during a redirect.
+  - A failed or hung check (its own 6 s limit) shows the choices, as before. `markReady()` runs once the answer has decided, and the 12 s startup help sits inside the check.
+  - The NC mark is 34 px inside its ring, as drawn, on the choices too.
+  - Board: PhoneHotspot, `state=checking` and `lang`.
+  - Tests: `test/redesign-browser/hotspot-start-ready.test.mjs` records every painted frame (slow, failed and hung checks, a destination, a signed-in redirect, a router error, French, a computer width, a broken module). It fails on main.
+  - **Not yet:** on a phone on NDAHI Wi-Fi, no "Connect to Wi-Fi" card flashes before the choices.
+- [ ] **WIFI-760 — French for the Wi-Fi connection and pairing messages** ([#760](https://github.com/ImaJin14/Ndahi-Connect/issues/760); PR #771).
+  - Every customer-visible string in `customer-app-v2/hotspot.js` and `pair.js` comes from `shared-app/i18n/wifi-connect.js` (77 keys, EN and FR). English is unchanged word for word.
+  - Tests: `test/wifi-connect-i18n.test.mjs` (no readable English left in the two files; keys in both languages) and `test/redesign-browser/wifi-connect-french.test.mjs`.
+  - **Open for the owner:** `/hotspot` follows `<html lang>`, which is "en", so its French shows only once the page's language follows the customer's choice. That's a one-line follow-up, either way the owner decides.
+- [ ] **DEV-742 — The Devices count on a Personal Unlimited bundle always says "used"** ([#742](https://github.com/ImaJin14/Ndahi-Connect/issues/742); PR #764).
+  - One function writes the count. The page knows at draw time that it is a slots page, so "Device slots · N of M used" shows from the first draw and after every redraw; the device poll no longer writes it.
+  - While the slots load, or if they fail, only the slots head shows (the older device list is gone there). The PR asks the owner to confirm that.
+  - Tests: `test/redesign-browser/device-slots.test.mjs` holds back each answer in turn; it failed on main.
+- [ ] **VCH-761 — The Vouchers tab in v2** ([#761](https://github.com/ImaJin14/Ndahi-Connect/issues/761); PR #773). Its own entry, "The Vouchers tab in v2", comes with the PR.
+- [ ] **AUTH-762 — PIN or passkey only** ([#762](https://github.com/ImaJin14/Ndahi-Connect/issues/762); PR #772). Its own entry, "PIN or passkey only: Create your PIN in Sign in", comes with the PR.
+
+Found on the way, not in the batch: #770 (the saved voucher page's Print slip opens an empty print page) and #774 (the `get-connected` browser test sometimes never sees the QR scanner dialog).
