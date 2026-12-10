@@ -19,8 +19,9 @@ import * as voucherEntry from "./i18n/voucher-entry.js";
 import * as qrScan from "./i18n/qr-scan.js";
 import * as cardPay from "./i18n/card-pay.js";
 import * as guide from "./i18n/guide.js";
+import * as adminResetPin from "./i18n/admin-reset-pin.js";
 
-const AREAS = [common, customer, admin, adminKits, shopKits, promoBuy, rewards, invite, adminRewards, voucherEntry, qrScan, cardPay, guide];
+const AREAS = [common, customer, admin, adminKits, shopKits, promoBuy, rewards, invite, adminRewards, voucherEntry, qrScan, cardPay, guide, adminResetPin];
 
 export const TRANSLATIONS = {
   en: Object.assign({}, ...AREAS.map((area) => area.en)),
