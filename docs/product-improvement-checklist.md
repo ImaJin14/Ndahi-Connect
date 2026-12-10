@@ -2947,3 +2947,21 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 - **Merged and deployed** with PR #725, which contains PR #726's commits (served on production from 06:49 UTC on 6 Dec).
 - **Not physically verified.** The actual customer's voucher and router have not been inspected.
 - **Separate issue:** a waiting gift's validity starts on a connection request before the router confirms the phone, so a failure can consume bundle time. This change does not alter that billing behavior.
+
+## A device the router disconnected frees its slot (owner, 10 December 2026)
+
+- [-] **DEVICE-RELEASE — Personal Unlimited slots free once the router has disconnected the device**
+  - **Asked by the owner, 10 Dec:** "automatically release devices after router disconnects them so that next login, they easily reconnect even if mac address changes". Recorded in `docs/redesign/decisions.md` ("A device the router disconnected frees its slot"). It replaces the 23 Nov rule that full slots refuse a new device while a registered one is offline.
+  - **Implemented and tested:**
+    - A device stops holding its slot once a router reading, at most 2 minutes old, no longer lists it and it was last seen 2 minutes or more before that reading. A stale reading never frees a slot.
+    - While the device that left is inside its 2 minutes, a connection gets `DEVICE_REFRESH_REQUIRED`, which the portal already retries, and a fresh router reading is queued.
+    - Approvals and HotSpot cookies are kept, so nothing is sent to the router, and the router's `shared-users` still caps devices online at once.
+    - Unit and API tests are in `test/device-slots-release.test.mjs`. The related existing suites pass with the switch off.
+    - **The main device is released too** (owner, later on 10 Dec). While it is disconnected, it holds no slot and has no main-device role (no approvals; Devices offers main-device set-up). Back online with the same address, it is the main device again. Its registration is kept, so approval expiry still exempts it.
+    - **A pairing code connects a device by itself** on a Personal Unlimited bundle with a free slot, without the main device's approval. With full slots it is refused and stays valid. The router worker rechecks the issuing session, the PIN and the switch. Other bundles, codes issued before this change, and the switch off keep main-device approval.
+    - Tests for both are in `test/departed-main-pairing-code.test.mjs`.
+  - **Switched off:** `WIFI_RELEASE_DEPARTED_DEVICES=true` on the API turns it on. It is not set in Render.
+  - **Before switching on:**
+    - the owner runs the on-site test in `docs/operations/departed-device-release.md` (tests 1–12, including the main device and pairing codes);
+    - the owner approves new wording on the PhoneDevices, AdminDevices and AdminBundleEdit boards, which say offline devices keep their slot.
+  - **Not merged, deployed or physically verified yet.**
