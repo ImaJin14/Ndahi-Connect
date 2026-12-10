@@ -515,3 +515,16 @@ Owner, 10 Dec, asked how to share the brochure: "just join ndahi connect (zones 
 - **The guide on the Wi-Fi start page.** PhoneHotspot gains a row above the store link, "How it works: read the guide", to a new screen, PhoneGuide (`/guide.html`). Like the rest of the portal it opens before paying, on every zone's network. It shows the four pages as pictures in the customer's language (tap a page to open it full size), with **Download PDF** and the other language's PDF. A line says Buy a bundle always shows today's prices, since the guide carries the prices of the day it was printed.
 - **The pictures and PDFs are the printed guide.** `scripts/brochure-pdf.mjs` writes the PDFs to `docs/brochure/` and the same files, plus a picture of each page, to `customer-app-v2/guide/`; a test keeps the two copies the same. Printing the guide again updates the portal with the next deploy.
 - **Zone networks are official** (the Brochure board, EN and FR): step 1 says to choose "Ndahi Connect", or the zone's network whose name starts with "Ndahi Connect"; the warning says to join only networks whose names start with "Ndahi Connect"; the power note and the Home WISP line speak of the Ndahi Connect networks. The zone networks' exact names weren't given; if one doesn't start with "Ndahi Connect", the wording changes first.
+
+## Voucher-code connect: the same device typing the same code is proof to save (owner, 10 Dec)
+
+Owner, 10 Dec (Batch C, #767): "Voucher-code connect: the same MAC with the same code counts as proof to save; update the doc."
+
+This adds to #684 (a voucher code alone connects the device; runbook `docs/operations/voucher-code-connect.md`). It works while `VOUCHER_CODE_CONNECT=on`, which production already reports, so it goes live with its deploy.
+
+- **Two proofs for Save to my account.** Signed in, the voucher saves with the key kept by the browser that typed the code (as before), or with the code typed again on the same device: the MAC on the voucher's device approval, which the router confirms at the device's Wi-Fi address. The save's audit entry records which (`proof`: `browser_key` or `device_code`).
+- **The code page knows the device again.** On that device, the code typed in another browser (a new sign-in window, or the browser app) is that device's own voucher. It connects the device again if it had dropped off, then shows **You're connected** and **Save to my account** as `PhoneVoucher` draws them. Before, that browser was told "That code didn't work".
+- **Anyone else gets a wrong code.** Another device with the code, or the device with another code, gets the same answer as a wrong code, and it counts towards the wrong-code limits.
+- **Unchanged:** an account with another bundle running is refused and the voucher stays on the device. With the switch off, only the browser's key saves.
+- **Trade-off:** the MAC and Wi-Fi address aren't secret (the HotSpot hands them to the page). The code is. Someone holding the code who gives the device's MAC and address, from NDAHI Wi-Fi, could save the voucher to their own account. Before, a started code was no use without the first browser's key.
+- **No screen changes:** the second browser sees the screens #684 built, and the save's error lines reuse the code page's wrong-code and too-many-codes words (EN and FR).
