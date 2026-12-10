@@ -658,3 +658,16 @@ Owner, 10 Dec (Batch C, item C4, #769): "Departed-device release wording (#743),
 - **PhoneDevices with the switch on:** a device that has been away for hours no longer holds a slot, so the full state shows both devices online.
 - **How each screen knows:** the response that already carries the screen's data says whether the switch is on (read-only; no new switch): Devices' `slots.releaseDeparted`, and `releaseDeparted` on live devices and on the bundle catalogue. A missing flag, or anything but `true`, shows today's wording.
 - **Unchanged:** the refusal at sign-in already follows the switch ("in use by a connected device"). AdminCustomerDetail's sample still shows an offline device in slot 2, which stays true with the switch off.
+
+## Voucher-code connect: the same device typing the same code is proof to save (owner, 10 Dec)
+
+Owner, 10 Dec (Batch C, #767): "Voucher-code connect: the same MAC with the same code counts as proof to save; update the doc."
+
+This adds to #684 (a voucher code alone connects the device; runbook `docs/operations/voucher-code-connect.md`). It works while `VOUCHER_CODE_CONNECT=on`, which production already reports, so it goes live with its deploy.
+
+- **Two proofs for Save to my account.** Signed in, the voucher saves with the key kept by the browser that typed the code (as before), or with the code typed again on the same device: the MAC on the voucher's device approval, which the router confirms at the device's Wi-Fi address. The save's audit entry records which (`proof`: `browser_key` or `device_code`).
+- **The code page knows the device again.** On that device, the code typed in another browser (a new sign-in window, or the browser app) is that device's own voucher. It connects the device again if it had dropped off, then shows **You're connected** and **Save to my account** as `PhoneVoucher` draws them. Before, that browser was told "That code didn't work".
+- **Anyone else gets a wrong code.** Another device with the code, or the device with another code, gets the same answer as a wrong code, and it counts towards the wrong-code limits.
+- **Unchanged:** an account with another bundle running is refused and the voucher stays on the device. With the switch off, only the browser's key saves.
+- **Trade-off:** the MAC and Wi-Fi address aren't secret (the HotSpot hands them to the page). The code is. Someone holding the code who gives the device's MAC and address, from NDAHI Wi-Fi, could save the voucher to their own account. Before, a started code was no use without the first browser's key.
+- **No screen changes:** the second browser sees the screens #684 built, and the save's error lines reuse the code page's wrong-code and too-many-codes words (EN and FR).
