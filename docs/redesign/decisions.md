@@ -563,3 +563,15 @@ Signed in, with a bundle running, Buy a bundle showed the signed-out answer: "�
 - **If a bundle starts while the page is open,** Pay Now gets "Your bundle is already running, so this payment wasn't started. Bundles don't stack.", with **See my bundle** and **Back to bundles**. No payment is created; the server already refuses it (`ACTIVE_BUNDLE_EXISTS`).
 - **Signed out,** nothing changes: the server's answer, with **Sign in to connect**, is right for a phone number whose account has a bundle running. Desktop Buy a bundle keeps its one line under Pay Now (#589).
 - English and French.
+
+## The Wi-Fi start page waits on a neutral check before showing anything (10 Dec, #759)
+
+On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swap it for the choices (or a redirect) once the connection check came back. On a slow check the customer saw one screen flash into another.
+
+- **First paint is neutral:** the page opens on "Checking your connection…" (FR "Vérification de votre connexion…") with a small spinner, under the brand head (NC mark, NDAHI, Help). Neither the choices nor the connect card shows until the check has answered.
+- **Then exactly one screen:** the choices (PhoneHotspot, state `choices`, unchanged), the connect card, or a redirect. During a redirect the neutral state stays.
+- **When the check fails** or doesn't answer within its 6 seconds: the choices show, as before. A router error still shows its message on the connect card.
+- **Startup help:** if the page's script never runs, the existing "Connection could not finish loading…" help appears inside the neutral state after 12 seconds, as before.
+- **Motion:** the spinner stops turning under reduced motion; the words stay.
+- **The NC mark** is 34px inside its 2px ring, as drawn (the build had drawn it 34px including the ring). This applies to the choices too.
+- Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`; in French the head's Help reads "Aide", as the app already says.
