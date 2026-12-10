@@ -517,4 +517,5 @@ On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swa
 - **When the check fails:** the two choices show, as before. A router error still shows its message on the connect card.
 - **Startup help:** if the page's script never runs, the existing "This is taking longer than usual" help appears inside the neutral state after 12 seconds, as before.
 - **Motion:** the spinner stops turning under reduced motion; the words stay.
-- Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`.
+- **The NC mark** is 34px inside its 2px ring, as drawn (the build had drawn it 34px including the ring). This applies to the choices too.
+- Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`; in French the head's Help reads "Aide", as the app already says.

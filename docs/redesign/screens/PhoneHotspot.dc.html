@@ -21,7 +21,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   <header style="background: #003b2b; color: #ffffff; padding: 18px 20px 28px">
     <div style="display: flex; justify-content: space-between; align-items: center">
       <span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border: 2px solid #b9ee2e; border-radius: 50%; display: grid; place-items: center; color: #b9ee2e; font-weight: 700; font-size: 11px">NC</span><strong style="font-family: 'Playfair Display', serif; font-size: 19px">NDAHI</strong></span>
-      <a href="PhoneHelp.dc.html" style="color: #dce8e2; font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Help</a>
+      <a href="PhoneHelp.dc.html" style="color: #dce8e2; font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center">{{help}}</a>
     </div>
     <sc-if value="{{choices}}" hint-placeholder-val="{{ true }}">
     <p style="margin: 22px 0 6px; color: #b9ee2e; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">You're on NDAHI Wi-Fi</p>
@@ -75,9 +75,10 @@ a{color:#003b2b}a:hover{color:#062a20}
 class Component extends DCLogic {
   // While the page checks this device's connection (#759), it shows the head
   // and "Checking your connection…" only: nothing that the answer replaces.
+  // lang covers the head and the check; the choices keep their English drawing.
   renderVals() {
     const state = this.props.state ?? 'choices', fr = (this.props.lang ?? 'en') === 'fr';
-    return { choices: state === 'choices', checking: state === 'checking', checkingText: fr ? 'Vérification de votre connexion…' : 'Checking your connection…' };
+    return { choices: state === 'choices', checking: state === 'checking', help: fr ? 'Aide' : 'Help', checkingText: fr ? 'Vérification de votre connexion…' : 'Checking your connection…' };
   }
 }
 </script>
