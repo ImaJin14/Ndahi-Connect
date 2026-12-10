@@ -507,3 +507,14 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
+
+## The Wi-Fi start page waits on a neutral check before showing anything (10 Dec, #759)
+
+On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swap it for the two choices (or a redirect) once the connection check came back. On a slow check the customer saw one screen flash into another.
+
+- **First paint is neutral:** the page opens on "Checking your connection…" (FR "Vérification de votre connexion…") with a small spinner, under the site header. Neither the two choices nor the connect card shows until the check has answered.
+- **Then exactly one screen:** the two choices (PhoneHotspot, state `choices`, unchanged), the connect card, or a redirect. During a redirect the neutral state stays.
+- **When the check fails:** the two choices show, as before. A router error still shows its message on the connect card.
+- **Startup help:** if the page's script never runs, the existing "This is taking longer than usual" help appears inside the neutral state after 12 seconds, as before.
+- **Motion:** the spinner stops turning under reduced motion; the words stay.
+- Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`.

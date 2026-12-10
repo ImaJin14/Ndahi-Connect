@@ -23,10 +23,21 @@ a{color:#003b2b}a:hover{color:#062a20}
       <span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border: 2px solid #b9ee2e; border-radius: 50%; display: grid; place-items: center; color: #b9ee2e; font-weight: 700; font-size: 11px">NC</span><strong style="font-family: 'Playfair Display', serif; font-size: 19px">NDAHI</strong></span>
       <a href="PhoneHelp.dc.html" style="color: #dce8e2; font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Help</a>
     </div>
+    <sc-if value="{{choices}}" hint-placeholder-val="{{ true }}">
     <p style="margin: 22px 0 6px; color: #b9ee2e; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">You're on NDAHI Wi-Fi</p>
     <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 32px; line-height: 1.1">Connect to the internet.</h1>
     <p style="margin: 10px 0 0; color: #c8d8d0; font-size: 15px; line-height: 1.5">Choose how you'd like to get online at [HOTSPOT NAME].</p>
+    </sc-if>
   </header>
+
+  <sc-if value="{{checking}}" hint-placeholder-val="{{ false }}">
+    <main role="status" aria-live="polite" style="flex: 1; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center">
+      <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 50%; border: 3px solid #b9ee2e; border-top-color: #003b2b; box-sizing: border-box"></span>
+      <p style="margin: 0; font-size: 15px; color: #3d4a44">{{checkingText}}</p>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{choices}}" hint-placeholder-val="{{ true }}">
 
   <main style="flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 10px">
     <a class="opt" href="PhoneLogin.dc.html">
@@ -57,11 +68,17 @@ a{color:#003b2b}a:hover{color:#062a20}
 
     <a href="PhoneGuestShop.dc.html" style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 4px; font-weight: 700; font-size: 15px; text-decoration: none; border-top: 1px solid #dfe5dc">Need a router or extender? Visit the NDAHI Store<span aria-hidden="true">→</span></a>
   </main>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["choices","checking"],"default":"choices"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  // While the page checks this device's connection (#759), it shows the head
+  // and "Checking your connection…" only: nothing that the answer replaces.
+  renderVals() {
+    const state = this.props.state ?? 'choices', fr = (this.props.lang ?? 'en') === 'fr';
+    return { choices: state === 'choices', checking: state === 'checking', checkingText: fr ? 'Vérification de votre connexion…' : 'Checking your connection…' };
+  }
 }
 </script>
 </body>
