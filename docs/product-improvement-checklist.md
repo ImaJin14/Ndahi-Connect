@@ -3033,4 +3033,8 @@ Statuses as of 10 December. All five PRs are drafts: **implemented and tested, n
 - [ ] **VCH-761 — The Vouchers tab in v2** ([#761](https://github.com/ImaJin14/Ndahi-Connect/issues/761); PR #773). Its own entry, "The Vouchers tab in v2", comes with the PR.
 - [ ] **AUTH-762 — PIN or passkey only** ([#762](https://github.com/ImaJin14/Ndahi-Connect/issues/762); PR #772). Its own entry, "PIN or passkey only: Create your PIN in Sign in", comes with the PR.
 
+- [x] **Router speed limits: not planned for now (owner, 10 December).** "no dont put any speed limits, i regulated speeds directly on the AP already" and "close router speed limits as not planned but leave the code there".
+  - The Home WISP 25/6 item (Batch C3, #766) is dropped. #628's speed-limit check is closed as not planned; its daily-backup half moved to #776.
+  - The speed-queue code (#263, #326, #605) stays as it is. `ROUTER_SPEED_LIMITS` stays unset or `off`, so nothing changes on the router. To bring limits back, reopen #628.
+
 Found on the way, not in the batch: #770 (the saved voucher page's Print slip opens an empty print page) and #774 (the `get-connected` browser test sometimes never sees the QR scanner dialog).
