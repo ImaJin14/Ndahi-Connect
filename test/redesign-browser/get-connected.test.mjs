@@ -122,6 +122,12 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
     }, { reader, link: voucherLink, picture: qrPicture });
     const scanPage = await scanning.newPage(), errors = [];
     scanPage.on("pageerror", (error) => errors.push(error.message));
+    // Diagnostic for #774 (throwaway PR, not for merging).
+    const navs = [], reqs = [];
+    scanPage.on("framenavigated", (f) => { if (f === scanPage.mainFrame()) navs.push(Date.now() % 100000 + " " + f.url().replace(portal, "")); });
+    scanPage.on("requestfinished", async (r) => { if (/vendor|qr-scan|pairing|help/.test(r.url())) reqs.push(r.url().replace(portal, "").replace(api, "API") + " " + ((await r.response())?.status())); });
+    scanPage.on("requestfailed", (r) => reqs.push("FAILED " + r.url().replace(portal, "") + " " + r.failure()?.errorText));
+    scanPage.on("console", (m) => reqs.push("console " + m.type() + " " + m.text()));
     await scanPage.goto(`${portal}/voucher-entry.html`);
     await scanPage.getByRole("link", { name: "Scan the QR instead" }).click();
     if (reader === "none") {
@@ -137,7 +143,8 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
       await scanPage.locator("#claimError").getByText(noCamera).waitFor();
       assert.equal(new URL(scanPage.url()).pathname, "/claim.html");
     } else {
-      await scanPage.getByRole("dialog", { name: "Scan the voucher QR" }).waitFor();
+      try { await scanPage.getByRole("dialog", { name: "Scan the voucher QR" }).waitFor(); console.log("PROBE-OK", reader, JSON.stringify(navs)); }
+      catch (error) { console.log("PROBE-FAIL", reader, scanPage.url().replace(portal, ""), JSON.stringify(navs), JSON.stringify(reqs), JSON.stringify(errors)); throw error; }
       await scanPage.waitForURL((url) => url.pathname === "/voucher-connect.html" && url.hash === "#qr=" + "a".repeat(43));
     }
     assert.deepEqual(errors, [], reader);
