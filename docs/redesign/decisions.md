@@ -508,14 +508,22 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
 
+## The customer guide on the Wi-Fi, and zone networks (owner, 10 Dec)
+
+Owner, 10 Dec, asked how to share the brochure: "just join ndahi connect (zones too apply) wifi". Asked which he meant, he chose both: the guide opens from the Wi-Fi, and the brochure counts the zone networks as official.
+
+- **The guide on the Wi-Fi start page.** PhoneHotspot gains a row above the store link, "How it works: read the guide", to a new screen, PhoneGuide (`/guide.html`). Like the rest of the portal it opens before paying, on every zone's network. It shows the four pages as pictures in the customer's language (tap a page to open it full size), with **Download PDF** and the other language's PDF. A line says Buy a bundle always shows today's prices, since the guide carries the prices of the day it was printed.
+- **The pictures and PDFs are the printed guide.** `scripts/brochure-pdf.mjs` writes the PDFs to `docs/brochure/` and the same files, plus a picture of each page, to `customer-app-v2/guide/`; a test keeps the two copies the same. Printing the guide again updates the portal with the next deploy.
+- **Zone networks are official** (the Brochure board, EN and FR): step 1 says to choose "Ndahi Connect", or the zone's network whose name starts with "Ndahi Connect"; the warning says to join only networks whose names start with "Ndahi Connect"; the power note and the Home WISP line speak of the Ndahi Connect networks. The zone networks' exact names weren't given; if one doesn't start with "Ndahi Connect", the wording changes first.
+
 ## The Wi-Fi start page waits on a neutral check before showing anything (10 Dec, #759)
 
-On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swap it for the two choices (or a redirect) once the connection check came back. On a slow check the customer saw one screen flash into another.
+On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swap it for the choices (or a redirect) once the connection check came back. On a slow check the customer saw one screen flash into another.
 
-- **First paint is neutral:** the page opens on "Checking your connection…" (FR "Vérification de votre connexion…") with a small spinner, under the site header. Neither the two choices nor the connect card shows until the check has answered.
-- **Then exactly one screen:** the two choices (PhoneHotspot, state `choices`, unchanged), the connect card, or a redirect. During a redirect the neutral state stays.
-- **When the check fails:** the two choices show, as before. A router error still shows its message on the connect card.
-- **Startup help:** if the page's script never runs, the existing "This is taking longer than usual" help appears inside the neutral state after 12 seconds, as before.
+- **First paint is neutral:** the page opens on "Checking your connection…" (FR "Vérification de votre connexion…") with a small spinner, under the brand head (NC mark, NDAHI, Help). Neither the choices nor the connect card shows until the check has answered.
+- **Then exactly one screen:** the choices (PhoneHotspot, state `choices`, unchanged), the connect card, or a redirect. During a redirect the neutral state stays.
+- **When the check fails** or doesn't answer within its 6 seconds: the choices show, as before. A router error still shows its message on the connect card.
+- **Startup help:** if the page's script never runs, the existing "Connection could not finish loading…" help appears inside the neutral state after 12 seconds, as before.
 - **Motion:** the spinner stops turning under reduced motion; the words stay.
 - **The NC mark** is 34px inside its 2px ring, as drawn (the build had drawn it 34px including the ring). This applies to the choices too.
 - Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`; in French the head's Help reads "Aide", as the app already says.
