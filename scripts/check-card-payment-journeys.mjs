@@ -507,7 +507,7 @@ try {
   // Flutterwave answers: paid. The screen finds it by itself at the next check.
   cardOutcome = "paid";
   await store.transaction((s) => { s.payments.find((p) => p.id === unknown.id).nextVerificationAt = new Date(Date.now() - 1000).toISOString(); });
-  await checkingPage.waitForURL(/verify\.html\?setup=checkout/, { timeout: 30000 });
+  await checkingPage.waitForURL(/\/login\?setup=checkout/, { timeout: 30000 }); // v2 sends a paid checkout to Sign in (#762)
   const afterCheck = await store.snapshot();
   assert.equal(afterCheck.payments.find((p) => p.id === unknown.id).status, "paid");
   assert.equal(afterCheck.vouchers.filter((v) => v.paymentId === unknown.id).length, 1, "one bundle");
