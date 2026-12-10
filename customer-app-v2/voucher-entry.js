@@ -29,7 +29,9 @@ function carryCode(path, key) {
 }
 
 // What this browser started with a code: its key (the proof for Save to my
-// account) and what the voucher gives. Kept in this browser only.
+// account), the code and this device's Wi-Fi details (the other proof, #767:
+// the code typed again on the same device), and what the voucher gives. Kept
+// in this browser only.
 const SAVED = "ndahi-voucher-device";
 const remembered = () => { try { return JSON.parse(localStorage.getItem(SAVED) || sessionStore.get(SAVED) || "null"); } catch (_) { return null; } };
 function remember(value) {
@@ -75,9 +77,9 @@ function showDone(voucher) {
 // Activate and connect: the same request until the router has prepared the
 // bundle and queued this device, then its status until the router confirms.
 async function activate(hint) {
-  const kept = remembered(), code = input.value.trim();
+  const kept = remembered(), code = input.value.trim(), device = { mac: hint.mac, address: hint.address };
   const key = kept && kept.entered === code && kept.key ? kept.key : randomId();
-  remember({ key, entered: code });
+  remember({ key, entered: code, device });
   const payload = { code, mac: hint.mac, address: hint.address, key }, deadline = Date.now() + 120000;
   let request, voucher;
   say(L("voucherEntryPreparing"), true);
@@ -91,7 +93,7 @@ async function activate(hint) {
     if (!request) await wait(2000);
   }
   if (!request) return say(L("voucherEntrySlow"));
-  remember({ key, entered: code, voucher });
+  remember({ key, entered: code, device, voucher });
   say(L("voucherEntryConnecting"), true);
   while (Date.now() < deadline && request.status === "connecting") {
     await wait(2000);
@@ -120,7 +122,9 @@ $("voucherGift").addEventListener("click", (event) => {
 });
 
 // Save to my account: back here signed in, the voucher this browser started
-// moves to the account, and the account's home opens.
+// moves to the account, and the account's home opens. A browser that typed
+// the code again on this device (another sign-in window, the browser app)
+// saves it with that code and the device's Wi-Fi details (#767).
 async function save() {
   const kept = remembered(), note = $("voucherSaveStatus");
   const tell = (text, quiet) => { note.textContent = text; note.hidden = !text; note.classList.toggle("voucher-entry__status--quiet", Boolean(quiet)); };
@@ -130,11 +134,13 @@ async function save() {
   try {
     const session = await requestJson(api + "/api/account/dashboard", { cache: "no-store", credentials: "include" });
     if (session.response.status === 401) { location.replace("/login?next=" + encodeURIComponent("/voucher-entry.html?save=1")); return; }
+    const device = wifiHint() || kept.device, typed = kept.entered && device && device.mac && device.address ? { code: kept.entered, mac: device.mac, address: device.address } : {};
     const result = await requestJson(api + "/api/account/device-management/voucher-save", { method: "POST", cache: "no-store", credentials: "include",
-      headers: { "content-type": "application/json", "x-csrf-token": session.body.csrfToken || "" }, body: JSON.stringify({ key: kept.key }) });
+      headers: { "content-type": "application/json", "x-csrf-token": session.body.csrfToken || "" }, body: JSON.stringify({ key: kept.key, ...typed }) });
     if (result.response.ok) { forget(); location.replace("/dashboard"); return; }
     if (result.response.status === 404) forget();
-    tell(result.body.code === "ACTIVE_BUNDLE_EXISTS" ? L("voucherSaveBusy") : result.response.status === 404 ? L("voucherSaveMissing") : result.body.error || L("voucherSaveFailed"));
+    const words = { ACTIVE_BUNDLE_EXISTS: "voucherSaveBusy", VOUCHER_CODE_WRONG: "voucherEntryWrong", VOUCHER_CODE_LOCKED: "voucherEntryLocked" }[result.body.code];
+    tell(words ? L(words) : result.response.status === 404 ? L("voucherSaveMissing") : result.body.error || L("voucherSaveFailed"));
   } catch (_) { tell(L("voucherSaveFailed")); }
 }
 

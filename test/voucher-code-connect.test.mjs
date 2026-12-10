@@ -9,8 +9,8 @@ import { VOUCHER_CONNECT_LIMITS } from "../lib/voucher-code-connect.mjs";
 
 const path = "/api/wifi/pairing/voucher", savePath = "/api/account/device-management/voucher-save";
 const CODE = "NC-KKKK-2222", deviceA = "AA:BB:CC:DD:EE:21", deviceB = "AA:BB:CC:DD:EE:22", keyA = "a1".repeat(16), keyB = "b2".repeat(16);
-async function fixture(t, { on = true, env = {} } = {}) {
-  const f = await pairingFixture({ env: { ...(on ? { VOUCHER_CODE_CONNECT: "on" } : {}), ...env } });
+async function fixture(t, { on = true, env = {}, router } = {}) {
+  const f = await pairingFixture({ env: { ...(on ? { VOUCHER_CODE_CONNECT: "on" } : {}), ...env }, ...(router ? { router } : {}) });
   t.after(f.close);
   await f.store.transaction((s) => {
     const stock = (id, code, extra = {}) => ({ id, code, customerId: null, status: "available", planId: "weekly", deviceLimit: 1, quotaBytes: 5e9, usedBytes: 0, resale: true, generatedByAdmin: true,
@@ -69,15 +69,17 @@ test("a valid code starts the bundle for this device with no account, then the d
   assert.equal((await f.store.snapshot()).customers.filter((c) => c.voucherHolder).length, 1);
 });
 
-test("each code works once: another device, another key or a later try with the same code gets the same refusal as a wrong code", async (t) => {
+test("each code works once: another device, even with the first browser's key, gets the same refusal as a wrong code", async (t) => {
   const f = await fixture(t);
   assert.equal((await f.send()).status, 202);
   await f.prepared();
   const wrong = await f.send({ code: "NC-ZZZZ-9999", mac: deviceB, address: "10.20.0.42", key: keyB });
   const other = await f.send({ mac: deviceB, address: "10.20.0.42", key: keyB });
   const stolenKey = await f.send({ mac: deviceB, address: "10.20.0.42", key: keyA });
+  for (const result of [wrong, other, stolenKey]) { assert.equal(result.status, 401); assert.deepEqual(result.body, wrong.body, "nothing tells a used code from one that never existed"); }
+  // The same device in another browser (another key) is that device's own code (#767): it is not a guess.
   const newKey = await f.send({ key: keyB });
-  for (const result of [wrong, other, stolenKey, newKey]) { assert.equal(result.status, 401); assert.deepEqual(result.body, wrong.body, "nothing tells a used code from one that never existed"); }
+  assert.equal(newKey.status, 202); assert.equal(newKey.body.request.macSuffix, deviceA.slice(-5)); assert.equal(newKey.body.voucher.code, CODE);
   // A gift's code, and a code already in an account, read the same.
   assert.deepEqual((await f.send({ code: "NC-GGGG-4444", mac: deviceB, address: "10.20.0.42", key: keyB })).body, wrong.body);
   assert.deepEqual((await f.send({ code: "NC-AAAA-1111", mac: deviceB, address: "10.20.0.42", key: keyB })).body, wrong.body);
@@ -136,4 +138,137 @@ test("Save to my account moves the voucher and its device to the account, once, 
   assert.ok(s.auditLogs.some((a) => (a.action || a.type) === "voucher.saved_to_account"));
   assert.equal((await f.call(savePath, { key: keyA }, { session: "other" })).status, 404, "saved once");
   assert.equal((await f.send()).status, 401, "the code no longer connects anyone by itself");
+});
+
+// #767: the code typed again on the same device is the second proof for Save
+// to my account, for a browser that never held the first one's key (the
+// sign-in window closed, the phone's browser app). Synthetic, locally
+// administered addresses only.
+const phone = "02:00:00:00:67:01", otherPhone = "02:00:00:00:67:02", here = "10.20.0.67", there = "10.20.0.68";
+// The slip started and connected on `phone` by its first browser (keyA); then a second browser (keyB).
+async function onPhone(t, options) {
+  const f = await fixture(t, options);
+  const first = (input) => f.send({ mac: phone, address: here, ...input });
+  await first(); await f.prepared();
+  await first(); await f.process();
+  assert.equal((await f.store.snapshot()).wifiPairingRequests.at(-1).status, "connected");
+  const typed = (input, callOptions) => f.call(savePath, { key: keyB, code: CODE, mac: phone, address: here, ...input }, { session: "other", ...callOptions });
+  const guesses = async () => (await f.store.snapshot()).rateLimitEvents.filter((e) => e.scope === "voucher_connect");
+  return { ...f, first, typed, guesses };
+}
+const audits = (s, action) => s.auditLogs.filter((a) => (a.action || a.type) === action);
+
+test("the same device typing the same code in another browser connects it again, and that saves it (#767)", async (t) => {
+  const f = await onPhone(t);
+  // The code page: this phone's own code, not a wrong one.
+  const again = await f.first({ key: keyB });
+  assert.equal(again.status, 202); assert.equal(again.body.voucher.code, CODE); assert.equal(again.body.request.macSuffix, phone.slice(-5));
+  let s = await f.store.snapshot();
+  assert.equal(s.customers.filter((c) => c.voucherHolder).length, 1, "the same holder");
+  // An account with another bundle running is refused, and the voucher stays on the device.
+  const busy = await f.typed({}, { session: "main" });
+  assert.equal(busy.status, 409); assert.equal(busy.body.code, "ACTIVE_BUNDLE_EXISTS");
+  assert.equal((await f.store.snapshot()).customers.filter((c) => c.voucherHolder).length, 1);
+  // Signed in to an account with no bundle: saved, with no key from the first browser.
+  const saved = await f.typed();
+  assert.equal(saved.status, 200, JSON.stringify(saved.body)); assert.deepEqual(saved.body.voucherIds, ["slip"]);
+  s = await f.store.snapshot();
+  assert.equal(s.vouchers.find((v) => v.id === "slip").customerId, "c2");
+  assert.equal(s.customers.some((c) => c.voucherHolder), false, "the holder is gone");
+  assert.equal(s.wifiDeviceGrants.find((g) => g.mac === phone).customerId, "c2", "the device moves with it");
+  // The audit says which proof saved it, with the end of the device's Wi-Fi address as device lists show it.
+  const [entry] = audits(s, "voucher.saved_to_account");
+  assert.deepEqual(entry.meta, { voucherId: "slip", customerId: "c2", proof: "device_code", device: phone.slice(-5) });
+  assert.equal(s.securityEvents.find((e) => e.type === "voucher_connect.saved").meta.proof, "device_code");
+  assert.equal((await f.guesses()).length, 0, "the right code on the right device is not a wrong guess");
+  // Saved once: typed again, it is already in this account; nothing to save and no guess counted.
+  const twice = await f.typed();
+  assert.equal(twice.status, 404); assert.equal(twice.body.code, "NOTHING_TO_SAVE");
+  assert.equal((await f.guesses()).length, 0);
+});
+
+test("another device with the code, or the device with another code, gets the same answer as a wrong code, and each counts (#767)", async (t) => {
+  const f = await onPhone(t);
+  const onPage = await f.send({ code: "NC-ZZZZ-9999", mac: otherPhone, address: there, key: keyB });
+  assert.equal(onPage.status, 401);
+  const tries = [
+    await f.typed({ mac: otherPhone, address: there }), // another device with this code
+    await f.typed({ code: "NC-MMMM-3333" }), // this device with another slip's (unused) code
+    await f.typed({ code: "NC-QQQQ-7777" }), // a code that never existed
+    await f.typed({ code: "NC-AAAA-1111" }), // another account's bundle
+  ];
+  for (const result of tries) { assert.equal(result.status, 401); assert.deepEqual(result.body, onPage.body, "the code page's wrong-code answer, word for word"); }
+  const s = await f.store.snapshot();
+  assert.equal(s.vouchers.find((v) => v.id === "slip").customerId, s.customers.find((c) => c.voucherHolder).id, "still on the device");
+  assert.equal(s.vouchers.find((v) => v.id === "slip2").status, "available");
+  assert.equal((await f.guesses()).length, 1 + tries.length, "each counts with the code page's wrong codes");
+  assert.equal(s.securityEvents.filter((e) => e.type === "voucher_connect.failed" && e.meta.save).length, tries.length);
+  assert.equal(audits(s, "voucher.saved_to_account").length, 0);
+});
+
+test("the code proof needs the voucher's device approval: a device the router never admitted saves only with its key (#767)", async (t) => {
+  const f = await fixture(t);
+  assert.equal((await f.send({ mac: phone, address: here })).status, 202, "started, not yet connected");
+  const typed = await f.call(savePath, { key: keyB, code: CODE, mac: phone, address: here }, { session: "other" });
+  assert.equal(typed.status, 401); assert.equal(typed.body.code, "VOUCHER_CODE_WRONG");
+  // This browser's key still saves it, as before, and the audit says so.
+  const saved = await f.call(savePath, { key: keyA }, { session: "other" });
+  assert.equal(saved.status, 200);
+  const [entry] = audits(await f.store.snapshot(), "voucher.saved_to_account");
+  assert.deepEqual(entry.meta, { voucherId: "slip", customerId: "c2", proof: "browser_key" });
+});
+
+test("switched off, the code proof saves nothing and counts nothing; the browser key saves as before (#767)", async (t) => {
+  const f = await onPhone(t);
+  // The same store and accounts, served with VOUCHER_CODE_CONNECT unset.
+  const off = await pairingFixture({ store: f.store, seed: false });
+  t.after(off.close);
+  const refused = await off.call(savePath, { key: keyB, code: CODE, mac: phone, address: here }, { session: "other" });
+  assert.equal(refused.status, 404); assert.equal(refused.body.code, "NOTHING_TO_SAVE");
+  let s = await f.store.snapshot();
+  assert.equal(s.customers.filter((c) => c.voucherHolder).length, 1);
+  assert.equal((await f.guesses()).length, 0);
+  const saved = await off.call(savePath, { key: keyA }, { session: "other" });
+  assert.equal(saved.status, 200);
+  s = await f.store.snapshot();
+  assert.equal(audits(s, "voucher.saved_to_account")[0].meta.proof, "browser_key");
+});
+
+test("wrong codes on the save are limited with the code page's: per device, per address before the router is asked, and they lift after 15 minutes (#767)", async (t) => {
+  let reads = 0;
+  const f = await onPhone(t, { router: { async readGuestDevice({ mac, address }) { reads++; return { mac, address, loginAddress: address, hostId: "*guest-" + mac.slice(-2), server: "ndahi-hotspot", name: "Phone" }; } } });
+  for (let n = 0; n < VOUCHER_CONNECT_LIMITS.device; n++) assert.equal((await f.typed({ code: `NC-QQQQ-${1000 + n}` })).status, 401);
+  const locked = await f.typed();
+  assert.equal(locked.status, 429); assert.equal(locked.body.code, "VOUCHER_CODE_LOCKED");
+  assert.equal((await f.store.snapshot()).customers.filter((c) => c.voucherHolder).length, 1, "the right code waits out the lock too");
+  assert.equal((await f.first({ key: keyB })).status, 429, "the code page counts the same guesses for this device");
+  assert.equal((await f.typed({ mac: otherPhone, address: there })).status, 401, "another device is not locked by this one's guesses");
+  // The address limit counts every device, and is checked before the router is asked.
+  await f.store.transaction((s) => { for (let n = 0; n < VOUCHER_CONNECT_LIMITS.address; n++) s.rateLimitEvents.push({ id: "w" + n, scope: "voucher_connect", ip: "203.0.113.10", mac: "", at: f.now().toISOString() }); });
+  const before = reads;
+  assert.equal((await f.typed({ mac: "02:00:00:00:67:03", address: "10.20.0.69" })).status, 429);
+  assert.equal(reads, before, "no router read at the address limit");
+  f.advance(16 * 60);
+  const saved = await f.typed();
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+});
+
+test("not signed in, off NDAHI Wi-Fi, or a device the router doesn't confirm: nothing is saved, and only signed in is the router asked (#767)", async (t) => {
+  let reads = 0;
+  const f = await onPhone(t, { router: { async readGuestDevice({ mac, address }) {
+    reads++;
+    // The router sees another device at that address.
+    return { mac: address === "10.20.0.99" ? otherPhone : mac, address, loginAddress: address, hostId: "*guest-" + mac.slice(-2), server: "ndahi-hotspot", name: "Phone" };
+  } } });
+  const before = reads;
+  const signedOut = await f.typed({}, { session: "" });
+  assert.equal(signedOut.status, 401); assert.equal(signedOut.body.error, "Customer session expired.");
+  const away = await f.typed({}, { address: "198.51.100.7" });
+  assert.equal(away.status, 403); assert.equal(away.body.code, "WIFI_REQUIRED");
+  assert.equal(reads, before, "the router is not asked for these");
+  const unconfirmed = await f.typed({ address: "10.20.0.99" });
+  assert.equal(unconfirmed.status, 503);
+  const s = await f.store.snapshot();
+  assert.equal(s.customers.filter((c) => c.voucherHolder).length, 1);
+  assert.equal((await f.guesses()).length, 0, "an unconfirmed device is not a guess");
 });
