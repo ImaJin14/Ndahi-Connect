@@ -120,6 +120,19 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
         return canvas.captureStream(10);
       };
     }, { reader, link: voucherLink, picture: qrPicture });
+    // The scanner dialog is open for only 0.5–1.2 s before the scanned link opens. Under a loaded
+    // runner, polling for it can look after it has gone (#774), so the page reports it as it opens.
+    const opened = [];
+    await scanning.exposeBinding("reportScannerOpen", (_, shown) => { opened.push(shown); });
+    await scanning.addInitScript(() => {
+      const showModal = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function () {
+        const result = showModal.call(this);
+        const label = document.getElementById(this.getAttribute("aria-labelledby") || "");
+        window.reportScannerOpen?.({ name: label?.textContent.trim() || "", open: this.open, visible: this.getBoundingClientRect().height > 0 });
+        return result;
+      };
+    });
     const scanPage = await scanning.newPage(), errors = [];
     scanPage.on("pageerror", (error) => errors.push(error.message));
     await scanPage.goto(`${portal}/voucher-entry.html`);
@@ -137,8 +150,9 @@ test("the Wi-Fi landing offers the four ways online with the network's state", {
       await scanPage.locator("#claimError").getByText(noCamera).waitFor();
       assert.equal(new URL(scanPage.url()).pathname, "/claim.html");
     } else {
-      await scanPage.getByRole("dialog", { name: "Scan the voucher QR" }).waitFor();
       await scanPage.waitForURL((url) => url.pathname === "/voucher-connect.html" && url.hash === "#qr=" + "a".repeat(43));
+      for (let i = 0; i < 50 && !opened.length; i++) await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.deepEqual(opened, [{ name: "Scan the voucher QR", open: true, visible: true }], `${reader}: the scanner dialog opened before the link`);
     }
     assert.deepEqual(errors, [], reader);
     await scanning.close();
