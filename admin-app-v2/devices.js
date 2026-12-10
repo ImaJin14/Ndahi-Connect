@@ -65,7 +65,9 @@ export function liveSummaryText(summary, rows) {
 }
 
 export function mountLiveDevices(container, { call, canManage, refresh }) {
-  let rows = [], query = "", openId = "", returnTo = "";
+  // releaseDeparted: the reading says WIFI_RELEASE_DEPARTED_DEVICES is on (#769),
+  // so the full-slots line says when a slot frees; otherwise today's wording.
+  let rows = [], query = "", openId = "", returnTo = "", releaseDeparted = false;
   container.innerHTML = `<div class="admin-devices__bar"><div class="admin-devices__aps" role="group" aria-label="${h(L("adminDevicesApLabel"))}"><button type="button" class="admin-devices__ap" aria-pressed="true">${h(L("adminDevicesAllAps"))}</button></div>
 <label class="nd-visually-hidden" for="liveDeviceSearch">${h(L("adminDevicesSearchLabel"))}</label><input id="liveDeviceSearch" class="admin-devices__search" type="search" placeholder="${h(L("adminDevicesSearchPlaceholder"))}" autocomplete="off"></div>
 <p id="liveDeviceMessage" class="nd-meta admin-devices__message" role="status" aria-live="polite"></p>
@@ -98,7 +100,7 @@ export function mountLiveDevices(container, { call, canManage, refresh }) {
     const focused = document.activeElement && dialog.contains(document.activeElement) ? document.activeElement.dataset.focusKey : "";
     dialog.innerHTML = `<div class="admin-devices__dhead">${avatar(row, " admin-devices__avatar--lg")}<div class="admin-devices__dtitle"><h2 id="liveDeviceDialogTitle">${h(who(row))} · ${h(row.router ? L("adminDevicesRouterOnline") : L(devices.length === 1 ? "adminDevicesOnlineOne" : "adminDevicesOnline", { n: devices.length }))}</h2>
 <p>${h([plan(row), slotText, ends(row.endsAt)].filter(Boolean).join(" · "))}</p></div><button type="button" class="admin-devices__close" data-focus-key="close" aria-label="${h(L("adminDevicesClose"))}">×</button></div>
-${row.slots && devices.length >= row.slots ? `<p class="admin-devices__full">${h(L("adminDevicesFull"))}</p>` : ""}
+${row.slots && devices.length >= row.slots ? `<p class="admin-devices__full">${h(L(releaseDeparted ? "adminDevicesFullReleased" : "adminDevicesFull"))}</p>` : ""}
 <table class="admin-devices__table admin-devices__dtable"><thead><tr><th scope="col">${h(L("adminDevicesColDevice"))}</th><th scope="col">${h(L("adminDevicesColAp"))}</th><th scope="col">${h(L("adminDevicesColSignal"))}</th><th scope="col">${h(L("adminDevicesColToday"))}</th><th scope="col">${h(L("adminDevicesColSince"))}</th><th scope="col"><span class="nd-visually-hidden">${h(L("adminDevicesColAction"))}</span></th></tr></thead>
 <tbody>${devices.map((d) => {
       const name = d.router ? L(homeWisp(row) ? "adminDevicesHomeRouter" : "adminHomeRouter") : d.name || L("adminUnnamedDevice"), slot = d.router ? L("adminDevicesRegisteredRouter") : row.slots ? (d.slot ? L("adminDevicesSlot", { n: d.slot }) : L("adminDevicesNoSlot")) : L("adminDevicesCurrentPlan");
@@ -148,6 +150,7 @@ ${devices.length ? "" : `<p class="admin-devices__gone" role="status">${h(L("adm
     // Called with each reading (summary plus rows).
     update(result) {
       rows = Array.isArray(result?.customers) ? result.customers : [];
+      releaseDeparted = result?.releaseDeparted === true;
       renderRows();
       if (dialog.open) renderDialog();
     },
