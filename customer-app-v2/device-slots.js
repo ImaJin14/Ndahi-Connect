@@ -22,7 +22,6 @@ function terms(slots) {
 }
 const replaceHref = (row) => { const hint = wifiHint(); return "/replace-device.html?" + new URLSearchParams({ slot: row.id, ...(hint ? { mac: hint.mac, address: hint.address } : {}) }); };
 
-export function slotsCount(slots) { return L("slotsCount", { used: slots.rows.length, total: slots.total }); }
 export function deviceSlotsContent(slots) {
   const mine = slots.rows.some((row) => row.current), full = slots.rows.length >= slots.total;
   const cards = [];

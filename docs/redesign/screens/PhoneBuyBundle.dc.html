@@ -45,6 +45,17 @@ a{color:#003b2b}a:hover{color:#062a20}
           <a href="PhoneLogin.dc.html" style="flex: none; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #003b2b; color: #ffffff; font: 700 14px 'DM Sans', sans-serif; display: flex; align-items: center; text-decoration: none">{{t.signIn}}</a>
         </section>
       </sc-if>
+      <sc-if value="{{hasCurrent}}" hint-placeholder-val="{{ false }}">
+        <section role="status" aria-labelledby="curTitle" style="padding: 14px; border-radius: 12px; background: #eef3e9; color: #10241c; display: flex; flex-direction: column; gap: 6px">
+          <p style="margin: 0; font-size: 14px; line-height: 1.45"><strong id="curTitle" style="display: block; font-size: 15px">{{curTitle}}</strong>{{curPlan}}</p>
+          <p style="margin: 0; font-size: 14px; font-weight: 700; color: #003b2b">{{curWhen}}</p>
+          <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #3d4a44">{{curBuy}} <a href="PhoneBillingTerms.dc.html" style="font-weight: 700">{{r.why}}</a></p>
+          <div style="display: flex; gap: 0 18px; flex-wrap: wrap">
+            <a href="PhoneInternet.dc.html" style="min-height: 32px; display: flex; align-items: center; font-size: 14px; font-weight: 700">{{r.see}}</a>
+            <a href="PhoneBuyForOther.dc.html" style="min-height: 32px; display: flex; align-items: center; font-size: 14px; font-weight: 700">{{r.forOther}}</a>
+          </div>
+        </section>
+      </sc-if>
       <div role="tablist" aria-label="{{t.kindLabel}}" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #eef3e9">
         <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2">
           <button type="button" role="tab" aria-selected="{{k.sel}}" onClick="{{k.pick}}" style="{{k.style}}">{{k.label}}</button>
@@ -74,9 +85,16 @@ a{color:#003b2b}a:hover{color:#062a20}
           <sc-for list="{{perks}}" as="x" hint-placeholder-count="4"><li>{{x.t}}</li></sc-for>
         </ul>
       </section>
-      <p style="margin: 0; color: #5c6963; font-size: 13px">{{t.rule}} <a href="PhoneBillingTerms.dc.html" style="font-weight: 700">{{t.rules}}</a></p>
+      <sc-if value="{{noCurrent}}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 0; color: #5c6963; font-size: 13px">{{t.rule}} <a href="PhoneBillingTerms.dc.html" style="font-weight: 700">{{t.rules}}</a></p>
+      </sc-if>
     </main>
-    <div class="foot"><button type="button" class="btn" onClick="{{toPay}}">{{t.cont}} · {{planPrice}}</button></div>
+    <sc-if value="{{noCurrent}}" hint-placeholder-val="{{ true }}">
+      <div class="foot"><button type="button" class="btn" onClick="{{toPay}}">{{t.cont}} · {{planPrice}}</button></div>
+    </sc-if>
+    <sc-if value="{{hasCurrent}}" hint-placeholder-val="{{ false }}">
+      <div class="foot"><button type="button" class="btn" disabled aria-disabled="true" style="background: #e3e8e2; color: #5c6963; cursor: not-allowed">{{r.later}}</button></div>
+    </sc-if>
   </sc-if>
 
   <sc-if value="{{isPay}}" hint-placeholder-val="{{ false }}">
@@ -123,7 +141,7 @@ a{color:#003b2b}a:hover{color:#062a20}
     </div>
   </sc-if>
 
-  <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{waitOpen}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
       <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{waitIcon}}"></path></svg></div>
       <h1 class="h1">{{waitTitle}}</h1>
@@ -138,6 +156,22 @@ a{color:#003b2b}a:hover{color:#062a20}
       <button type="button" class="btn" onClick="{{toActivating}}">{{t.check}}</button>
       <sc-if value="{{isCard}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn2">{{t.reopen}}</button></sc-if>
       <a href="{{problemHref}}" style="align-self: center; min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{t.problem}}</a>
+    </div>
+  </sc-if>
+
+  <!-- Back from the card page while Flutterwave's answer is unknown (#745): the payment
+       stays open and is checked again by itself. Nothing here starts a new payment. -->
+  <sc-if value="{{waitChecking}}" hint-placeholder-val="{{ false }}">
+    <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2"></path></svg></div>
+      <h1 class="h1">{{t.checkingTitle}}</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">{{checkingLine}}</p>
+      <p role="status" style="align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left"><strong>{{t.checkingNotice}}</strong></p>
+      <p style="margin: 0; font-size: 13px; color: #5c6963">{{t.refLabel}} <strong style="font-family: ui-monospace, Menlo, monospace; color: #10241c">[REFERENCE]</strong></p>
+    </main>
+    <div class="foot" style="display: flex; flex-direction: column; gap: 10px">
+      <button type="button" class="btn" onClick="{{toActivating}}">{{t.check}}</button>
+      <a href="PhoneHelp.dc.html" style="align-self: center; min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{t.payHelp}}</a>
     </div>
   </sc-if>
 
@@ -177,7 +211,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["plan","pay","wait","activating","done"],"default":"plan"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"fee":{"editor":"enum","options":["verified","unverified"],"default":"verified"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"who":{"editor":"enum","options":["signedIn","signedOut"],"default":"signedIn"},"referral":{"editor":"enum","options":["none","applied","refused"],"default":"none"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"cardResult":{"editor":"enum","options":["open","checking"],"default":"open"},"current":{"editor":"enum","options":["none","running","waiting"],"default":"none"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { step: props.step ?? 'plan', kind: props.kind ?? 'personal', dur: '7d', dev: 2, data: 1, method: props.method ?? 'mtn' }; }
   renderVals() {
@@ -202,7 +236,8 @@ class Component extends DCLogic {
       friendPaid: 'Vos 100 points bonus sont dans Récompenses, grâce à l’invitation d’Amina. Amina reçoit 200 points.',
       friendRefused: 'Le code AMINA-7K2 n’a pas été utilisé : ce numéro avait déjà un compte NDAHI. Vous gagnez quand même des points sur ce forfait.',
       card: 'Carte', phone: 'Numéro de téléphone', email: 'E-mail', emailHint: '— pour le reçu', cardFeeLabel: 'Frais de paiement par carte ([CARD %])',
-      cardTitle: 'Payez avec votre carte', reopen: 'Rouvrir la page de paiement par carte'
+      cardTitle: 'Payez avec votre carte', reopen: 'Rouvrir la page de paiement par carte',
+      checkingTitle: 'Vérification de votre paiement par carte', checkingNotice: 'Nous vérifions encore votre paiement par carte. Ne payez pas à nouveau.', payHelp: 'Aide au paiement'
     } : {
       back: 'Back', title: 'Buy a bundle', choose: 'Choose your bundle', kindLabel: 'Bundle type', unl: 'Unlimited', wisp: 'Home WISP',
       howLong: 'How long?', howMany: 'How many devices?', notOffered: 'Not offered', selected: 'Selected bundle',
@@ -219,8 +254,27 @@ class Component extends DCLogic {
       friendPaid: 'Your 100 bonus points are in Rewards, thanks to Amina’s invite. Amina gets 200.',
       friendRefused: 'AMINA-7K2 wasn’t used: this number already had an NDAHI account. You still earn points on this bundle.',
       card: 'Card', phone: 'Phone number', email: 'Email', emailHint: '— for your receipt', cardFeeLabel: 'Card Payment Fee ([CARD %])',
-      cardTitle: 'Pay with your card', reopen: 'Open the card page again'
+      cardTitle: 'Pay with your card', reopen: 'Open the card page again',
+      checkingTitle: 'Checking your card payment', checkingNotice: "We're still checking your card payment. Don't pay again.", payHelp: 'Payment help'
     };
+    // A bundle running or waiting to start, signed in (#749): what it is, when it
+    // ends or starts, and what buying now does. Signed out, the server's
+    // "Sign in to connect" answer is the right one, so the card is signed-in only.
+    const current = signedOut ? 'none' : (this.props.current ?? 'none');
+    const R = fr ? {
+      runTitle: 'Votre forfait est toujours en cours', waitTitle: 'Votre forfait attend de commencer',
+      runWhen: 'Se termine ven. 11 déc. · 1 j 13 h restants', waitWhen: 'Commence quand vous connectez un appareil au Wi-Fi NDAHI',
+      runBuy: 'Les forfaits ne se cumulent pas : vous pourrez en acheter un autre pour vous quand celui-ci se termine. Vous pouvez déjà en acheter un pour quelqu’un d’autre.',
+      waitBuy: 'Les forfaits ne se cumulent pas : vous pourrez en acheter un autre pour vous quand celui-ci aura commencé et se sera terminé. Vous pouvez déjà en acheter un pour quelqu’un d’autre.',
+      why: 'Pourquoi ?', see: 'Voir mon forfait', forOther: 'Acheter pour quelqu’un d’autre', later: 'Disponible quand votre forfait se termine'
+    } : {
+      runTitle: 'Your bundle is still running', waitTitle: 'Your bundle is waiting to start',
+      runWhen: 'Ends Fri 11 Dec · 1 day 13 h left', waitWhen: 'Starts when you first connect a device to NDAHI Wi-Fi',
+      runBuy: "Bundles don't stack, so you can buy your next one for yourself once this one ends. You can buy one for someone else now.",
+      waitBuy: "Bundles don't stack, so you can buy your next one for yourself once this one has started and ended. You can buy one for someone else now.",
+      why: 'Why?', see: 'See my bundle', forOther: 'Buy for someone else', later: 'Available when your bundle ends'
+    };
+    const running = current === 'running';
     const go = (step) => () => this.setState({ step });
     // Personal Unlimited prices (XAF), 1 to 6 devices. null = not offered.
     const P = { '5h': [250, null, null, null, null, null], '24h': [500, 900, 1300, 1700, 2100, 2500], '7d': [2500, 4000, 5500, 7000, 8500, 10000], '30d': [6000, 10000, 15000, 20000, 25000, 30000] };
@@ -270,6 +324,9 @@ class Component extends DCLogic {
     const labels = fr ? { plan: 'Étape 1 sur 3', pay: 'Étape 2 sur 3', wait: 'Étape 3 sur 3', activating: 'Payé', done: 'Terminé' } : { plan: 'Step 1 of 3', pay: 'Step 2 of 3', wait: 'Step 3 of 3', activating: 'Paid', done: 'Done' };
     const amount = feeKnown ? totalText : priceText;
     return {
+      r: R, hasCurrent: current !== 'none', noCurrent: current === 'none',
+      curTitle: running ? R.runTitle : R.waitTitle, curWhen: running ? R.runWhen : R.waitWhen, curBuy: running ? R.runBuy : R.waitBuy,
+      curPlan: running ? `Personal Unlimited · ${fr ? '7 jours' : '7 days'} · ${fr ? '2 appareils' : '2 devices'}` : `Personal Unlimited · ${fr ? '5 heures' : '5 hours'} · ${fr ? '1 appareil' : '1 device'}`,
       t: T, signedOut, backHref: signedOut ? 'PhoneReferral.dc.html' : 'PhoneInternet.dc.html',
       // A friend's code (PhoneReferral or a /r/ link): shown before paying; its result once online.
       isCard: card, showNumber: !card || signedOut, numberLabel: card ? T.phone : T.number,
@@ -278,6 +335,9 @@ class Component extends DCLogic {
       waitIcon: card ? 'M2 6h20v12H2ZM2 10h20M6 15h4' : 'M5 2h14v20H5ZM10 18h4M12 7v4l2 2',
       problemHref: card ? 'PhonePaymentFailed.dc.html?reason=cardDeclined' : 'PhonePaymentFailed.dc.html',
       refOn: (this.props.referral ?? 'none') !== 'none', refPaid: (this.props.referral ?? 'none') === 'applied', refRefused: (this.props.referral ?? 'none') === 'refused', numberValue: signedOut ? '' : '6•• •• 12 45',
+      // A card payment whose result Flutterwave hasn't given yet (#745): still checking, never "not charged".
+      waitOpen: s.step === 'wait' && !(card && this.props.cardResult === 'checking'), waitChecking: s.step === 'wait' && card && this.props.cardResult === 'checking',
+      checkingLine: fr ? `Flutterwave ne nous a pas encore dit si votre carte a été débitée de ${totalText}. Si c'est le cas, votre forfait démarre tout seul — cet écran se met à jour tout seul.` : `Flutterwave hasn't told us yet whether your card was charged ${totalText}. If it was, your bundle starts by itself — this screen updates by itself.`,
       isPlan: s.step === 'plan', isPay: s.step === 'pay', isWait: s.step === 'wait', isActivating: s.step === 'activating', isDone: s.step === 'done',
       stepLabel: labels[s.step], kinds, durations, devices, perks, methods, isPersonal: s.kind === 'personal', isWispPlan: wisp,
       // Home WISP starts when its router first connects, so paying doesn't put this phone online.

@@ -41,12 +41,13 @@ test('optional French: English default, Account preference, persistent translate
   assert.equal(await page.locator('.portal-account__languages [data-account-lang="fr"]').evaluate(n => n === document.activeElement), true, 'keyboard language change preserves focus');
   await page.waitForFunction(() => document.documentElement.lang === 'fr');
   assert.equal(await page.locator('.portal-account__languages [data-account-lang="en"]').getAttribute('aria-pressed'), 'false');
-  await page.locator('.account-setup-reminder strong').filter({ hasText: 'Terminez la configuration du compte' }).waitFor();
   assert.equal(await page.locator('#portalHeadAction').textContent(), 'Forfaits et tickets');
   assert.equal(await page.locator('#portalNav').getAttribute('aria-label'), 'Principal');
   assert.equal(await page.locator('#shopPanel h2').textContent(), 'Meilleur signal à la maison');
   assert.equal(await page.locator('#differentCode summary').textContent(), 'Saisir un code de ticket');
   await page.locator('[data-portal-tab="home"]').click(); await page.locator('[data-remaining-data]').filter({ hasText: '3,2 Go' }).waitFor();
+  // The setup banner shows on Home only; Account has the email row (#748).
+  await page.locator('.account-setup-reminder strong').filter({ hasText: 'Terminez la configuration du compte' }).waitFor();
   for (const tab of ['internet', 'shop', 'activity', 'account', 'home']) {
     await page.locator(`[data-portal-tab="${tab}"]`).click();
     await page.locator(`body[data-current-tab="${tab}"]`).waitFor();

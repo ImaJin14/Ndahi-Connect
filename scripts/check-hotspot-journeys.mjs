@@ -198,8 +198,13 @@ try {
     assert.equal(posts.length, 0);
   }, { storageDenied: true, missingModern: true, invalidPin: true });
   await scenario("retired challenge pages never attempt authenticator sign-in with blocked storage or older DOM APIs",async ({page,posts,completions})=>{
-    await page.goto(`${portal}/verify.html`);await page.getByRole("heading",{name:"Sign in with PIN or passkey",exact:true}).waitFor();
-    assert.equal(await page.locator("#verify").isHidden(),true);assert.equal(await page.locator("#useRecoveryCode").count(),0);
+    await page.goto(`${portal}/verify.html`);
+    if(uiV2){// v2 (#762): the old page opens Sign in, which offers only a PIN, a passkey or a voucher code.
+      await page.waitForURL(url=>url.pathname==="/login");await page.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+      assert.equal(await page.locator("#setupNotice").isHidden(),true);assert.equal(await page.locator('input[name="otp"],input[name="recoveryCode"],input[name="backupCode"]').count(),0);
+    }else{await page.getByRole("heading",{name:"Sign in with PIN or passkey",exact:true}).waitFor();
+      assert.equal(await page.locator("#verify").isHidden(),true);}
+    assert.equal(await page.locator("#useRecoveryCode").count(),0);
     assert.equal(completions(),0);assert.equal(posts.length,0);
   },{storageDenied:true,missingModern:true});
   await scenario("a lost PIN completion response recovers the expected account without replaying its challenge", async ({ page, posts, completions }) => {

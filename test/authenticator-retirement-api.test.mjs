@@ -144,15 +144,18 @@ test("retirement cannot redirect a PIN-less account back to leftover authenticat
   assert.equal(login.status, 401); assert.notEqual(login.body.authenticatorRequired, true); assert.doesNotMatch(login.body.error, /authenticator/i);
 });
 
-test("account backup generation requires a fresh supported credential and ignores leftover TOTP only after cutover", async (t) => {
-  const f = await fixture(t);
-  const wrong = await f.call("/api/account/security/account-backup/generate", { currentPin: "0000", otp: totpCode(f.legacy, +at) });
-  assert.equal(wrong.status, 401); assert.doesNotMatch(wrong.body.error, /authenticator/i); f.advance(2);
-  const generated = await f.call("/api/account/security/account-backup/generate", { currentPin: "2468" });
-  assert.equal(generated.status, 200); assert.equal(generated.body.codes.length, 5); assert.equal(generated.headers.get("cache-control"), "no-store");
+// Backup codes are no longer issued (#762): no proof, old or new, gets a set.
+test("account backup codes are not issued for any proof, and a saved set is left as it was", async (t) => {
+  const f = await fixture(t), before = await f.store.snapshot();
+  for (const input of [{ currentPin: "0000", otp: totpCode(f.legacy, +at) }, { currentPin: "2468" }]) {
+    const refused = await f.call("/api/account/security/account-backup/generate", input);
+    assert.equal(refused.status, 410); assert.equal(refused.body.code, "BACKUP_CODES_RETIRED"); assert.equal(refused.body.codes, undefined);
+    assert.doesNotMatch(refused.body.error, /authenticator/i); assert.equal(refused.headers.get("cache-control"), "no-store");
+  }
   const state = await f.store.snapshot();
-  assert.ok(state.customers[0].accountBackupCodes.every((code) => code.hash.startsWith("$argon2id$") && !generated.body.codes.some((plain) => code.hash === plain)));
-  assert.ok(state.securityAlerts.every((notice) => !JSON.stringify(notice.lines).includes("authenticator verification")));
+  assert.deepEqual(state.customers[0].accountBackupCodes, before.customers[0].accountBackupCodes);
+  assert.equal(state.customers[0].pinFailedAttempts || 0, 0, "a refused request is not a failed PIN");
+  assert.deepEqual(state.securityAlerts, before.securityAlerts);
 });
 
 test("passkey management rejects wrong target/account, expired proofs and suspended owners", async (t) => {

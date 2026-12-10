@@ -33,6 +33,35 @@ export const continueFromSavedVoucher = (page) => (uiV2 ? page.getByRole("link",
 // first, then the dashboard. v2 follows the client workflow (ConnectFlow, 29 Nov):
 // Home, or the Wi-Fi step on NDAHI Wi-Fi (these journeys carry no Wi-Fi details).
 // The voucher stays in the account either way.
+// A paid guest creates a PIN (#762). v2 does it in Sign in, /login?setup=checkout
+// (canvas: PhoneLogin, setup), where an old /verify.html link also lands. The
+// frozen v1 keeps its Create your PIN page, /verify.html?setup=checkout.
+export const pinSetupPage = uiV2 ? "/login" : "/verify.html";
+export const pinSetupFields = uiV2
+  ? { form: "#login", pin: "#customerPin", confirm: "#confirmPin", submit: "#loginSubmit" }
+  : { form: "#verify", pin: "#primary", confirm: "#confirm", submit: "#submitLabel" };
+export const isPinSetup = (url) => url.pathname === pinSetupPage && url.searchParams.get("setup") === "checkout";
+export async function waitForPinSetup(page, options) {
+  await page.waitForURL(isPinSetup, options);
+  await page.locator(uiV2 ? 'body[data-login-setup="checkout"]' : "#verify:not([hidden])").waitFor({ state: uiV2 ? "attached" : "visible" });
+}
+// The setup grant ran out: v2 says so above the normal Sign in (PhoneLogin,
+// setup=expired); v1 shows the API's "Do not pay again" and turns its button off.
+export async function waitForPinSetupEnded(page) {
+  if (uiV2) {
+    await page.locator("#setupNotice").getByText("Your PIN setup has ended.", { exact: true }).waitFor();
+    return;
+  }
+  await page.getByText(/Do not pay again/).first().waitFor();
+  if (!(await page.locator("#submitLabel").isDisabled())) throw Error("v1 PIN setup stayed open after it ended");
+}
+// Fills both PIN fields and creates the PIN; the caller waits for where it leads.
+export async function createPaidPin(page, pin, { wait = true } = {}) {
+  if (wait) await waitForPinSetup(page);
+  await page.locator(pinSetupFields.pin).fill(pin);
+  await page.locator(pinSetupFields.confirm).fill(pin);
+  await page.locator(pinSetupFields.submit).click();
+}
 export async function afterPaidAccount(page) {
   if (uiV2) { await page.waitForURL(/\/dashboard#home$/); return; }
   await page.waitForURL(/\/voucher-ready\.html/);

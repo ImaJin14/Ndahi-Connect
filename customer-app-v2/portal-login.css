@@ -121,3 +121,28 @@ body[data-login-mode="voucher"] .pin-only { display: none !important; }
 .signin-page .text-action + .text-action { border-left: 1px solid var(--nd-line-strong); }
 .signin-page .portal-login__claim { font-size: 14px; }
 .signin-page .new-customer { gap: 4px; margin-top: auto; padding: 0; color: var(--nd-muted); font-size: 15px; line-height: normal; }
+
+/* ---------- Create your PIN (canvas: PhoneLogin, setup; #762) ----------
+   The number (and voucher code) read-only on sage; while a PIN is made there
+   is no "or", passkey, voucher switch, Claim link or "New to NDAHI?". Once a
+   paid setup has ended, Sign in says so above the form, and "Buy your first
+   bundle" stays away from a customer who has paid. */
+.signin-page .login-form input[readonly] { background: var(--nd-sage); }
+body[data-login-setup] .login-alternatives,
+body[data-login-setup] .alternative-actions,
+body[data-login-setup] .portal-login__claim,
+body[data-login-setup] .new-customer,
+body[data-setup-ended] .new-customer { display: none !important; }
+.login-setup-notice { padding: 14px; border-radius: 12px; background: var(--nd-warning-bg); color: var(--nd-warning-fg); font-size: 14px; line-height: 1.45; }
+.login-setup-notice[hidden] { display: none; }
+.login-setup-notice strong { display: block; }
+.login-setup-notice a { display: inline-block; margin-top: 6px; color: var(--nd-warning-fg); font-weight: 700; }
+.login-setup-notice a::after { content: " ›"; }
+/* "Change phone or voucher" under the button, as the Claim link is drawn. */
+.signin-page .change-details { display: flex; align-self: center; align-items: center; justify-content: center; min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--nd-forest); font: 700 14px var(--nd-font-body); line-height: normal; text-decoration: underline; text-underline-offset: auto; }
+.signin-page .change-details:hover { background: none; color: var(--nd-forest); }
+.signin-page .change-details[hidden] { display: none; }
+/* Underlines where the canvas draws them (the browser's own offset), and "New
+   to NDAHI? Buy your first bundle" wraps as one centred sentence (French). */
+.signin-page .pin-label > a, .signin-page .new-customer a { text-underline-offset: auto; }
+.signin-page .new-customer { display: block; text-align: center; }

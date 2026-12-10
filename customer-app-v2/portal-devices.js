@@ -9,10 +9,27 @@ import { currentLanguage } from "/shared/ui/dom.js";
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const BACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18 9 12l6-6"></path></svg>';
 
-export const devicesCount = (used, limit) => L("portalDevicesInUse", { used, limit });
+// One head per page (#742). On NDAHI Wi-Fi a running Personal Unlimited bundle
+// opens Devices as its slots (#349, canvas: PhoneDevices): "Device slots" and
+// "{used} of {total} used". The dashboard says so when the page is drawn, so the
+// first draw, a redraw and the slots view all write that wording, and the device
+// poll leaves the count alone, whichever of their answers comes in last.
+const onSlotsPage = () => document.body.dataset.deviceSlots === "true";
+export function markSlotsPage(on) {
+  if (on) document.body.dataset.deviceSlots = "true"; else delete document.body.dataset.deviceSlots;
+}
+export const devicesCount = (used, limit, slots) => slots ? L("slotsCount", { used, total: limit }) : L("portalDevicesInUse", { used, limit });
 
-export function devicesHead({ used, limit }) {
-  return `<div class="portal-devices__head"><a class="portal-devices__back" href="/dashboard#home" aria-label="${h(L("portalBackHome"))}">${BACK}</a><h2 id="devicesTitle" tabindex="-1">${h(L("portalDevicesTitle"))}</h2>${limit ? `<span class="nd-pill portal-devices__count" id="devicesCount">${h(devicesCount(used, limit))}</span>` : ""}</div>${limit ? `<p class="portal-devices__intro">${h(limit === 1 ? L("portalDevicesLimitOne") : L("portalDevicesLimit", { count: limit }))}</p>` : ""}`;
+export function devicesHead({ used, limit, slots = false }) {
+  return `<div class="portal-devices__head"><a class="portal-devices__back" href="/dashboard#home" aria-label="${h(L("portalBackHome"))}">${BACK}</a><h2 id="devicesTitle" tabindex="-1">${h(L(slots ? "slotsTitle" : "portalDevicesTitle"))}</h2>${limit ? `<span class="nd-pill portal-devices__count" id="devicesCount">${h(devicesCount(used, limit, slots))}</span>` : ""}</div>${limit ? `<p class="portal-devices__intro">${h(limit === 1 ? L("portalDevicesLimitOne") : L("portalDevicesLimit", { count: limit }))}</p>` : ""}`;
+}
+
+// The slots view's head: its count is the devices it draws (#349).
+export function showSlotsHead(used, total) {
+  markSlotsPage(true);
+  const title = document.getElementById("devicesTitle"), count = document.getElementById("devicesCount");
+  if (title) title.textContent = L("slotsTitle");
+  if (count) count.textContent = devicesCount(used, total, true);
 }
 
 export function devicesTip({ hotspot, active }) {
@@ -67,8 +84,9 @@ export function mountDevicesAdd(call) {
 }
 
 // The device poll re-renders the list; keep the count in the head in step.
+// A slots page keeps the slots view's count (#349, #742).
 export function updateDevicesCount(list) {
   const count = document.getElementById("devicesCount");
-  if (document.body.dataset.deviceSlots === "true") return; // the slots view keeps its own count (#349)
-  if (count && list && list.deviceLimit) count.textContent = devicesCount(Number.isInteger(list.slotsUsed) ? list.slotsUsed : (list.devices || []).length, list.deviceLimit);
+  if (onSlotsPage()) return;
+  if (count && list && list.deviceLimit) count.textContent = devicesCount(Number.isInteger(list.slotsUsed) ? list.slotsUsed : (list.devices || []).length, list.deviceLimit, false);
 }

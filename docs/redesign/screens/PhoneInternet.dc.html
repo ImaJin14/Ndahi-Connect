@@ -22,7 +22,7 @@ a{color:#003b2b}a:hover{color:#062a20}
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
   <header style="padding: 20px 18px 8px">
     <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 28px">Internet</h1>
-    <p style="margin: 4px 0 0; color: #5c6963; font-size: 14px">Your bundles and voucher codes.</p>
+    <p style="margin: 4px 0 0; color: #5c6963; font-size: 14px">{{t.lede}}</p>
   </header>
 
   <div role="tablist" aria-label="Internet" style="display: flex; gap: 6px; margin: 8px 18px 4px; padding: 4px; border-radius: 12px; background: #eef3e9">
@@ -94,38 +94,101 @@ a{color:#003b2b}a:hover{color:#062a20}
     </main>
   </sc-if>
 
+  <!-- Vouchers (owner, 10 Dec, #761): the code in use, the saved ones, then the
+       used ones; English and French, dates in the customer's language. -->
   <sc-if value="{{isVouchers}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; overflow: hidden; padding: 12px 18px; display: flex; flex-direction: column; gap: 14px">
-      <a class="btn" href="PhoneVoucher.dc.html">Enter a voucher code</a>
+      <a class="btn" href="PhoneVoucher.dc.html">{{t.enter}}</a>
+      <sc-if value="{{hasActive}}" hint-placeholder-val="{{ true }}">
       <section aria-labelledby="saved" style="padding: 16px; border-radius: 14px; background: #fffef9; border: 1px solid #dfe5dc">
-        <div style="display: flex; justify-content: space-between; align-items: center"><h2 id="saved" style="margin: 0; font-size: 15px; font-weight: 700">Active voucher</h2><span class="pill" style="background: #eaf6d5; color: #345000">In use</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 id="saved" style="margin: 0; font-size: 15px; font-weight: 700">{{t.activeTitle}}</h2><span class="pill" style="background: #eaf6d5; color: #345000">{{t.inUse}}</span></div>
         <p class="code" style="margin: 10px 0 4px; font-size: 24px">K7PM-42XQ</p>
-        <p style="margin: 0; color: #5c6963; font-size: 13px">Unlimited · 7 days · 1 device</p>
+        <p style="margin: 0; color: #5c6963; font-size: 13px">{{t.facts}}</p>
         <sc-if value="{{qr}}" hint-placeholder-val="{{ false }}">
-          <div role="img" aria-label="QR code for voucher K7PM-42XQ" style="margin: 14px auto 0; width: 150px; height: 150px; border-radius: 10px; border: 1px solid #dfe5dc; background: repeating-conic-gradient(#10241c 0 25%, #ffffff 0 50%) 0 0 / 18px 18px"></div>
-          <p style="margin: 8px 0 0; text-align: center; color: #5c6963; font-size: 13px">Scan on another device to connect it.</p>
+          <div role="img" aria-label="{{t.qrAlt}}" style="margin: 14px auto 0; width: 150px; height: 150px; border-radius: 10px; border: 1px solid #dfe5dc; background: repeating-conic-gradient(#10241c 0 25%, #ffffff 0 50%) 0 0 / 18px 18px"></div>
+          <p style="margin: 8px 0 0; text-align: center; color: #5c6963; font-size: 13px">{{t.scan}}</p>
+          <p style="margin: 0; text-align: center"><span style="display: inline-flex; align-items: center; min-height: 44px; color: #003b2b; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer">{{t.replaceQr}}</span></p>
         </sc-if>
-        <div style="display: flex; gap: 8px; margin-top: 14px">
-          <button type="button" class="btn2" style="flex: 1" onClick="{{toggleQr}}" aria-pressed="{{qrPressed}}">{{qrLabel}}</button>
-          <a class="btn2" style="flex: 1" href="VoucherSlip.dc.html">Print slip</a>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px">
+          <button type="button" class="btn2" onClick="{{toggleQr}}" aria-pressed="{{qrPressed}}">{{qrLabel}}</button>
+          <a class="btn2" href="VoucherSlip.dc.html">{{t.print}}</a>
+          <button type="button" class="btn2">{{t.copy}}</button>
+          <button type="button" class="btn2">{{t.pdf}}</button>
         </div>
       </section>
-      <section aria-labelledby="used">
-        <a href="PhoneVoucherReady.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-size: 14px; font-weight: 700">1 saved voucher not used yet<span aria-hidden="true">›</span></a>
-        <h2 id="used" style="margin: 4px 0 0; font-size: 15px; font-weight: 700">Used vouchers</h2>
-        <div class="row"><span style="flex: 1"><span class="code" style="display: block">B2RT-9WNA</span><span style="font-size: 13px; color: #5c6963">Redeemed 29 Oct</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">Used</span></div>
+      </sc-if>
+      <sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+      <div>
+      <sc-if value="{{savedOne}}" hint-placeholder-val="{{ true }}">
+        <a href="PhoneVoucherReady.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-size: 14px; font-weight: 700">{{t.savedOne}}<span aria-hidden="true">›</span></a>
+      </sc-if>
+      <sc-if value="{{savedMany}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="savedList" style="margin-bottom: 14px">
+        <h2 id="savedList" style="margin: 0; font-size: 15px; font-weight: 700">{{t.savedMany}}</h2>
+        <sc-for list="{{saved}}" as="v" hint-placeholder-count="2">
+          <a class="row" href="PhoneVoucherReady.dc.html" style="text-decoration: none; color: #10241c"><span style="flex: 1; min-width: 0"><span class="code" style="display: block">{{v.code}}</span><span style="font-size: 13px; color: #5c6963">{{v.meta}}</span></span><span style="color: #003b2b; font-size: 14px; font-weight: 700">{{t.open}} <span aria-hidden="true">›</span></span></a>
+        </sc-for>
       </section>
+      </sc-if>
+      <sc-if value="{{hasUsed}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="used">
+        <h2 id="used" style="margin: 4px 0 0; font-size: 15px; font-weight: 700">{{t.usedTitle}}</h2>
+        <sc-if value="{{paged}}" hint-placeholder-val="{{ false }}">
+        <div role="group" aria-label="{{t.show}}" style="display: flex; gap: 6px; margin-top: 8px; padding: 4px; border-radius: 12px; background: #eef3e9">
+          <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+          </sc-for>
+        </div>
+        </sc-if>
+        <sc-for list="{{used}}" as="u" hint-placeholder-count="1">
+          <div style="border-bottom: 1px solid #dfe5dc">
+            <div class="row" style="border-bottom: 0; cursor: pointer" onClick="{{u.toggle}}" aria-expanded="{{u.expanded}}"><span style="flex: 1; min-width: 0"><span class="code" style="display: block">{{u.code}}</span><span style="font-size: 13px; color: #5c6963">{{u.meta}}</span></span><span class="pill" style="background: #eef0ee; color: #3d4a44">{{u.status}}</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5c6963" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="{{u.chevron}}"><path d="m6 9 6 6 6-6"></path></svg></div>
+            <sc-if value="{{u.open}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 0 0 14px">
+                <p style="margin: 0; color: #5c6963; font-size: 13px">{{u.facts}}</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px">
+                  <button type="button" class="btn2">{{t.copy}}</button>
+                  <button type="button" class="btn2">{{t.pdf}}</button>
+                </div>
+                <p style="margin: 8px 0 0; color: #5c6963; font-size: 12px">{{t.noRestart}}</p>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <sc-if value="{{paged}}" hint-placeholder-val="{{ false }}">
+        <nav aria-label="{{t.pages}}" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px">
+          <button type="button" class="btn2" style="visibility: hidden">‹ {{t.newer}}</button>
+          <span role="status" style="font-size: 13px; color: #5c6963">{{pageText}}</span>
+          <button type="button" class="btn2">{{t.older}} ›</button>
+        </nav>
+        </sc-if>
+      </section>
+      </sc-if>
+      </div>
+      </sc-if>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="noVouchers" style="padding: 16px; border-radius: 14px; background: #eef3e9">
+        <h2 id="noVouchers" style="margin: 0; font-size: 15px; font-weight: 700">{{t.emptyTitle}}</h2>
+        <p style="margin: 6px 0 0; color: #3d4a44; font-size: 14px; line-height: 1.45">{{t.emptyText}}</p>
+      </section>
+      </sc-if>
     </main>
   </sc-if>
 
-  <dc-import name="TabBar" current="internet" hint-size="390px,74px"></dc-import>
+  <dc-import name="TabBar" current="internet" lang="{{lang}}" hint-size="390px,74px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["running","waiting"],"default":"running"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["running","waiting"],"default":"running"},"tab":{"editor":"enum","options":["bundles","usage","vouchers"],"default":"bundles"},"history":{"editor":"enum","options":["some","none","saved","many"],"default":"some"},"open":{"editor":"enum","options":["none","qr","row"],"default":"none"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   // state: "waiting" — a bundle bought or given that hasn't started (owner, 3 Dec):
   // no Usage tab until it runs, and it starts when a device first connects.
-  constructor(props) { super(props); this.state = { tab: 'bundles', qr: false }; }
+  // tab, history, open, lang (owner, 10 Dec, #761): the Vouchers tab drawn in
+  // English and French. history: "some" (a code in use, one saved, one used),
+  // "none" (no vouchers yet), "saved" (two saved, nothing in use), "many" (a long
+  // history: the filter and pages). open: the QR shown, or the first used row open.
+  // lang covers the header, the tabs, Vouchers and the tab bar; Bundles and Usage
+  // are drawn in English (their French is in the app's i18n).
+  constructor(props) { super(props); this.state = { tab: props.tab ?? 'bundles', qr: props.open === 'qr', row: props.open === 'row' ? 0 : -1, filter: 'all' }; }
   renderVals() {
     const s = this.state;
     // The days of this bundle so far: it started Wed 18 Nov at 18:03.
@@ -138,13 +201,68 @@ class Component extends DCLogic {
       bar: 'display: block; height: 100%; width: ' + Math.round(gb / 2.9 * 100) + '%; border-radius: 999px; background: #003b2b' }));
     const base = 'flex: 1; min-height: 40px; border: 0; border-radius: 9px; font: 700 14px "DM Sans", sans-serif; cursor: pointer; ';
     const waiting = this.props.state === 'waiting';
-    const tabs = [['bundles', 'Bundles'], ...(waiting ? [] : [['usage', 'Usage']]), ['vouchers', 'Vouchers']].map(([id, label]) => ({ label, sel: id === s.tab ? 'true' : 'false', style: base + (id === s.tab ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ tab: id }) }));
+    const fr = (this.props.lang ?? 'en') === 'fr', history = this.props.history ?? 'some';
+    const T = fr ? {
+      lede: 'Vos forfaits et codes de ticket.', bundles: 'Forfaits', usage: 'Utilisation', vouchers: 'Tickets',
+      enter: 'Saisir un code de ticket', activeTitle: 'Ticket actif', inUse: 'En cours', facts: 'Illimité · 7 jours · 1 appareil',
+      showQr: 'Afficher le QR', hideQr: 'Masquer le QR', qrAlt: 'Code QR du ticket K7PM-42XQ', scan: 'Scannez-le sur un autre appareil pour le connecter.', replaceQr: 'Remplacer ce QR',
+      print: 'Imprimer le ticket', copy: 'Copier le code', pdf: 'Télécharger le PDF',
+      savedOne: '1 ticket enregistré pas encore utilisé', savedMany: '2 tickets enregistrés pas encore utilisés', open: 'Ouvrir',
+      usedTitle: 'Tickets utilisés', show: 'Afficher', all: 'Tous', expired: 'Expirés', usedUp: 'Épuisés',
+      noRestart: 'Copier ou télécharger ce code ne relance pas son forfait.',
+      pages: 'Pages des tickets utilisés', newer: 'Plus récents', older: 'Plus anciens',
+      emptyTitle: 'Aucun ticket pour l’instant', emptyText: 'Les codes que vous achetez, recevez en cadeau ou saisissez s’affichent ici.'
+    } : {
+      lede: 'Your bundles and voucher codes.', bundles: 'Bundles', usage: 'Usage', vouchers: 'Vouchers',
+      enter: 'Enter a voucher code', activeTitle: 'Active voucher', inUse: 'In use', facts: 'Unlimited · 7 days · 1 device',
+      showQr: 'Show QR', hideQr: 'Hide QR', qrAlt: 'QR code for voucher K7PM-42XQ', scan: 'Scan on another device to connect it.', replaceQr: 'Replace this QR',
+      print: 'Print slip', copy: 'Copy code', pdf: 'Download PDF',
+      savedOne: '1 saved voucher not used yet', savedMany: '2 saved vouchers not used yet', open: 'Open',
+      usedTitle: 'Used vouchers', show: 'Show', all: 'All', expired: 'Expired', usedUp: 'Used up',
+      noRestart: 'Copying or downloading this code doesn’t restart its bundle.',
+      pages: 'Used voucher pages', newer: 'Newer', older: 'Older',
+      emptyTitle: 'No vouchers yet', emptyText: 'The codes you buy, get as a gift or enter show here.'
+    };
+    // Dates as the app writes them: the customer's language, Douala time, the
+    // year only when it isn't this one ("29 Oct", "29 oct.", "20 Dec 2025").
+    const day = (iso) => { const at = new Date(iso + 'T12:00:00Z'); return at.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Douala', ...(at.getUTCFullYear() === 2026 ? {} : { year: 'numeric' }) }); };
+    const word = { expired: fr ? 'Expiré' : 'Expired', exhausted: fr ? 'Épuisé' : 'Used up', replaced: fr ? 'Remplacé' : 'Replaced' };
+    const len = (d) => fr ? (d === 1 ? '24 heures' : d + ' jours') : (d === 1 ? '24 hours' : d + ' days');
+    const dev = (n) => fr ? n + ' appareil' + (n > 1 ? 's' : '') : n + ' device' + (n > 1 ? 's' : '');
+    // Used vouchers, newest first: [code, redeemed, ended, status, days, devices].
+    const all = history === 'many' ? [
+      ['QF83-ZK4M', '2026-11-12', '2026-11-19', 'expired', 7, 1], ['B2RT-9WNA', '2026-10-29', '2026-11-05', 'expired', 7, 1],
+      ['M8KD-3PQA', '2026-10-15', '2026-10-22', 'expired', 7, 2], ['T6WX-2HNR', '2026-10-01', '2026-10-08', 'replaced', 7, 1],
+      ['C9LP-7VBE', '2026-09-14', '2026-09-15', 'expired', 1, 1], ['J2NF-5RTY', '2026-09-02', '2026-09-03', 'expired', 1, 1],
+      ['W4GH-8KLM', '2026-08-20', '2026-08-27', 'expired', 7, 1], ['R7XC-2DPE', '2026-08-01', '2026-08-31', 'expired', 30, 1],
+      ['H3MZ-9QWS', '2026-07-01', '2026-07-31', 'expired', 30, 1], ['P5BT-6NVA', '2026-06-10', '2026-06-17', 'expired', 7, 1],
+      ['L8YU-4CJK', '2026-05-20', '2026-05-27', 'expired', 7, 1], ['D2WQ-7FHR', '2026-02-02', '2026-02-09', 'exhausted', 7, 3],
+      ['N6PE-3TXB', '2025-12-20', '2025-12-27', 'exhausted', 7, 3], ['G9KA-5MZD', '2025-11-28', '2025-12-28', 'expired', 30, 1]
+    ] : history === 'saved' ? [['B2RT-9WNA', '2026-10-29', '2026-11-05', 'expired', 7, 1], ['T6WX-2HNR', '2026-10-01', '2026-10-08', 'expired', 7, 1]]
+      : history === 'none' ? [] : [['B2RT-9WNA', '2026-10-29', '2026-11-05', 'expired', 7, 1]];
+    const pageSize = 6, shown = all.filter((u) => s.filter === 'all' || u[3] === s.filter), pages = Math.max(1, Math.ceil(shown.length / pageSize));
+    const used = shown.slice(0, pageSize).map(([code, from, to, status, days, n], i) => {
+      const open = s.row === i;
+      return { code, open, expanded: open ? 'true' : 'false', toggle: () => this.setState({ row: open ? -1 : i }),
+        meta: (fr ? 'Activé le ' : 'Redeemed ') + day(from), status: word[status],
+        facts: ['Personal Unlimited', len(days), dev(n), (fr ? 'Terminé le ' : 'Ended ') + day(to)].join(' · '),
+        chevron: 'flex: none' + (open ? '; transform: rotate(180deg)' : '') };
+    });
+    const fb = 'flex: 1; min-height: 36px; border: 0; border-radius: 9px; font: 700 13px "DM Sans", sans-serif; cursor: pointer; ';
+    const filters = [['all', T.all], ['expired', T.expired], ['exhausted', T.usedUp]].map(([id, label]) => ({ label, pressed: id === s.filter ? 'true' : 'false', style: fb + (id === s.filter ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ filter: id, row: -1 }) }));
+    const saved = [['H4TW-8JLD', 'Personal Unlimited · ' + len(1)], ['QX7N-2RBK', 'Personal Unlimited · ' + len(7)]].map(([code, plan]) => ({ code, meta: plan + (fr ? ' · pas encore utilisé' : ' · not used') }));
+    // Usage shows only while an Unlimited bundle runs (#622): not in the Vouchers states with nothing in use.
+    const tabs = [['bundles', T.bundles], ...(waiting || history !== 'some' ? [] : [['usage', T.usage]]), ['vouchers', T.vouchers]].map(([id, label]) => ({ label, sel: id === s.tab ? 'true' : 'false', style: base + (id === s.tab ? 'background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0,0,0,.08);' : 'background: transparent; color: #3d4a44;'), pick: () => this.setState({ tab: id }) }));
     return {
+      t: T, lang: fr ? 'fr' : 'en',
+      hasActive: history === 'some', savedOne: history === 'some', savedMany: history === 'saved', saved, hasList: history !== 'none',
+      hasUsed: all.length > 0, used, filters, paged: all.length > pageSize, pageText: fr ? 'Page 1 sur ' + pages : 'Page 1 of ' + pages,
+      empty: history === 'none',
       tabs, waiting, running: !waiting, isBundles: s.tab === 'bundles', isUsage: s.tab === 'usage', isVouchers: s.tab === 'vouchers',
       showUsage: () => this.setState({ tab: 'usage' }),
       days, daysLabel: 'Data used each day of this bundle: ' + days.map((d) => (d.today ? 'today' : d.day) + ' ' + d.val).join(', '),
       devs,
-      qr: s.qr, qrLabel: s.qr ? 'Hide QR' : 'Show QR', qrPressed: s.qr ? 'true' : 'false',
+      qr: s.qr, qrLabel: s.qr ? T.hideQr : T.showQr, qrPressed: s.qr ? 'true' : 'false',
       toggleQr: () => this.setState({ qr: !s.qr })
     };
   }
