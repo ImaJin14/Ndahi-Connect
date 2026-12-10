@@ -153,6 +153,8 @@ try {
     const signedIn = fixture.sessions[Math.floor(fixture.sessions.length / 2)];
     const cookie = `customer_session=${signedIn.token}`, payment = fixture.state.payments.find((p) => p.customerId === signedIn.customerId);
     const ownVoucher = fixture.state.vouchers.find((v) => v.customerId === signedIn.customerId);
+    // The owner's session for the admin overview pages (#683), and what their searches look for.
+    const staff = { cookie: `admin_session=${fixture.admin.token}` }, someone = fixture.state.customers[Math.floor(customers / 3)];
     const routes = [
       ["GET /api/plans", "GET", "/api/plans", {}],
       ["GET /api/status", "GET", "/api/status", {}],
@@ -190,6 +192,19 @@ try {
         // Payment start (#677): a new number each call, and a signed-in renewal (after the first, "a payment is waiting").
         ["POST /api/purchase (payment start, new number)", "POST", "/api/purchase", () => ({ body: { phone: `66${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`, name: "Bench", planId: "weekly", network: "mtn", requestKey: randomUUID() } })],
         ["POST /api/account/plan/purchase (payment start, signed in)", "POST", "/api/account/plan/purchase", () => ({ cookie, headers: { "x-csrf-token": signedIn.csrf }, body: { action: "renew", planId: "weekly", network: "mtn", requestKey: randomUUID() } })],
+        // The admin overview pages (#683): Payments as it opens, on a chip far down, for one customer (their
+        // detail page), for a number, and for one letter, which matches nearly every payment; the three logs;
+        // Cash & settlements for the week it opens on and for the month.
+        ["GET /api/admin/records payments (overview, #683)", "GET", "/api/admin/records?collection=payments", staff],
+        ["GET /api/admin/records payments, paid, page 40 (overview, #683)", "GET", "/api/admin/records?collection=payments&status=paid&page=40", staff],
+        ["GET /api/admin/records payments, one customer's (overview, #683)", "GET", `/api/admin/records?collection=payments&q=${someone.id}&pageSize=50`, staff],
+        ["GET /api/admin/records payments, a number (overview, #683)", "GET", `/api/admin/records?collection=payments&q=${someone.phone}`, staff],
+        ["GET /api/admin/records payments, one letter (overview, #683)", "GET", "/api/admin/records?collection=payments&q=e", staff],
+        ["GET /api/admin/records security (overview, #683)", "GET", "/api/admin/records?collection=security", staff],
+        ["GET /api/admin/records events (overview, #683)", "GET", "/api/admin/records?collection=events", staff],
+        ["GET /api/admin/records audit (overview, #683)", "GET", "/api/admin/records?collection=audit&pageSize=100", staff],
+        ["GET /api/admin/cash week (overview, #683)", "GET", "/api/admin/cash?period=week", staff],
+        ["GET /api/admin/cash month (overview, #683)", "GET", "/api/admin/cash?period=month", staff],
       ] : []),
     ];
     const callAll = call;
@@ -318,7 +333,12 @@ try {
 function build(shapes, count, perCustomer) {
   const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), state = {
     customers: [], payments: [], vouchers: [], sessions: [], dashboardSessions: [], providerEvents: [], routerCommands: [], events: [], securityEvents: [], auditLogs: [],
-    wifiDeviceGrants: [] };
+    wifiDeviceGrants: [], adminUsers: [], adminSessions: [] };
+  // The owner, signed in to Admin (#683).
+  const admin = { id: randomUUID(), token: randomUUID() + randomUUID() };
+  state.adminUsers.push({ id: admin.id, username: "bench-owner", displayName: "Bench Owner", role: "owner", active: true, passkeys: [], createdAt: iso(now - 864e5 * 60) });
+  state.adminSessions.push({ id: randomUUID(), userId: admin.id, role: "owner", tokenHash: hashSecret(admin.token, secret), csrfToken: randomUUID(),
+    expiresAt: iso(now + 864e5), createdAt: iso(now), lastSeenAt: iso(now) });
   const sessions = [];
   const symbols = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   let seq = 1;
@@ -326,8 +346,9 @@ function build(shapes, count, perCustomer) {
   // Customers with no bundle running, taken one per sign-in or voucher code.
   const idle = [], codes = [];
   for (let i = 0; i < count; i++) {
-    const customerId = randomUUID(), phone = String(650000000 + i);
-    state.customers.push({ ...structuredClone(shapes.customer), id: customerId, phone, name: `Customer ${i}`, email: `c${i}@example.test`, createdAt: iso(now - 864e5 * 30),
+    // One name in ten has letters beyond ASCII, as Cameroon's French names do: the Payments search checks those in JavaScript (#683).
+    const customerId = randomUUID(), phone = String(650000000 + i), name = i % 10 === 0 ? `Hélène Customer ${i}` : `Customer ${i}`;
+    state.customers.push({ ...structuredClone(shapes.customer), id: customerId, phone, name, email: `c${i}@example.test`, createdAt: iso(now - 864e5 * 30),
       pinHash: shapes.pinHash, pinCreatedAt: iso(now - 864e5 * 30) });
     if (i % 3 !== 0) idle.push(phone);
     // A saved device each, as customers who have connected through device approval have: anything that reads
@@ -337,7 +358,8 @@ function build(shapes, count, perCustomer) {
     for (let k = 0; k < perCustomer; k++) {
       const paymentId = randomUUID(), voucherId = randomUUID(), active = k === 0 && i % 3 === 0;
       const created = now - (active ? 36e5 : 864e5 * (8 + k * 8));
-      state.payments.push({ ...structuredClone(shapes.payment), id: paymentId, customerId, payerPhone: phone, providerReference: `mock-${randomUUID()}`,
+      // Taken through MeSomb, as every payment in production is: Cash & settlements counts them (#683).
+      state.payments.push({ ...structuredClone(shapes.payment), id: paymentId, customerId, payerPhone: phone, customerName: name, provider: "mesomb", providerReference: `mock-${randomUUID()}`,
         requestKey: randomUUID() + randomUUID(), createdAt: iso(created), confirmedAt: iso(created + 20000) });
       state.vouchers.push({ ...structuredClone(shapes.voucher), id: voucherId, paymentId, customerId, code: code(), status: active ? "active" : "expired",
         activatedAt: iso(created + 20000), expiresAt: iso(active ? now + 864e5 * 5 : created + 864e5 * 7), routerSyncStatus: "synced" });
@@ -357,7 +379,10 @@ function build(shapes, count, perCustomer) {
   for (let i = 0; i < 500; i++) state.events.push({ id: randomUUID(), type: "voucher.activated", meta: {}, at: iso(now - i * 6e4) });
   // The security and audit logs at their caps (500 and 1,000 rows), as a site that has run for a while has them.
   for (let i = 0; i < 500; i++) state.securityEvents.push({ id: randomUUID(), type: "customer.pin_login.succeeded", ip: "10.0.0.1", meta: { customerId: state.customers[i % count].id }, at: iso(now - i * 6e4) });
-  for (let i = 0; i < 1000; i++) state.auditLogs.push({ id: randomUUID(), action: "voucher.viewed", actor: "system", meta: {}, at: iso(now - i * 6e4) });
+  // Every third audit entry names a customer or a payment, which the Audit log's On column looks up (#683).
+  for (let i = 0; i < 1000; i++) state.auditLogs.push({ id: randomUUID(), action: i % 3 ? "voucher.viewed" : i % 2 ? "customer.updated" : "payment.support_verification.completed",
+    actor: i % 3 ? "system" : "bench-owner", ip: "10.0.0.2", at: iso(now - i * 6e4),
+    meta: i % 3 ? {} : i % 2 ? { customerId: state.customers[i % count].id } : { paymentId: state.payments[i % state.payments.length].id } });
   // Unused codes for the voucher-code route.
   for (let i = 0; i < 200; i++) {
     const unused = code();
@@ -366,14 +391,14 @@ function build(shapes, count, perCustomer) {
   }
   let fresh = 0;
   const next = (kind) => (kind === "idle" ? idle[(fresh++ * 7) % idle.length] : kind === "code" ? codes.pop() : String(660000000 + fresh++));
-  return { state, sessions, next };
+  return { state, sessions, next, admin };
 }
 
 async function load(pool, state) {
   await pool.query("TRUNCATE network_sessions, dashboard_sessions, admin_sessions, challenges, vouchers, payments, events, audit_logs, bundles, admin_users, customers, app_settings");
   const tables = { customers: ["customers"], payments: ["payments"], vouchers: ["vouchers"], sessions: ["network_sessions"], dashboardSessions: ["dashboard_sessions"],
     providerEvents: ["events", "provider"], routerCommands: ["events", "router_command"], events: ["events", "application"], securityEvents: ["events", "security"],
-    auditLogs: ["audit_logs"], wifiDeviceGrants: ["challenges", "wifi_device_grant"] };
+    auditLogs: ["audit_logs"], wifiDeviceGrants: ["challenges", "wifi_device_grant"], adminUsers: ["admin_users"], adminSessions: ["admin_sessions"] };
   for (const [key, [table, kind]] of Object.entries(tables)) {
     const rows = state[key].map((item, ordinal) => ({ id: String(item.id), ordinal, next: item }));
     for (let at = 0; at < rows.length; at += 4000) {
