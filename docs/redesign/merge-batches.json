@@ -540,7 +540,7 @@
   },
   {
    "batch": 21,
-   "name": "Get-connected flow check · Brochure",
+   "name": "Get-connected flow check · Brochure · Guide on the Wi-Fi",
    "items": [
     {
      "issue": 393,
@@ -549,6 +549,10 @@
     {
      "issue": 434,
      "title": "Brochure: NDAHI Connect — Connect, Pay & Get Online (EN + FR quick-start guide)"
+    },
+    {
+     "issue": 756,
+     "title": "Redesign: PhoneGuide — the quick-start guide on the Wi-Fi start page"
     }
    ]
   },
