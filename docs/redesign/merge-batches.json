@@ -893,6 +893,32 @@
      "title": "Buy a bundle while one is running shows sign-in text to signed-in customers (Batch A5)"
     }
    ]
+  },
+  {
+   "batch": 37,
+   "name": "Batch B: Wi-Fi and account screens (start page flicker · French Wi-Fi messages · device count · Vouchers tab · PIN or passkey only)",
+   "items": [
+    {
+     "issue": 759,
+     "title": "Wi-Fi start page flickers before the connectivity check settles (Batch B1)"
+    },
+    {
+     "issue": 760,
+     "title": "Wi-Fi connection and pairing messages are English only (Batch B2)"
+    },
+    {
+     "issue": 742,
+     "title": "Devices count on a Personal Unlimited bundle sometimes shows \"in use\" instead of \"used\" (Batch B3)"
+    },
+    {
+     "issue": 761,
+     "title": "Vouchers tab still draws the old screen: v1 wording, English-only dates (Batch B4)"
+    },
+    {
+     "issue": 762,
+     "title": "PIN or passkey only: stop backup codes, move Create your PIN into the v2 sign-in, retire verify.html (Batch B5)"
+    }
+   ]
   }
  ]
 }
