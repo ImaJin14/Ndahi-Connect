@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+/* The quick-start guide (canvas: PhoneGuide). The page links no /styles.css, so it loads the kit's two fonts itself, as voucher-entry.css does. */
+body.guide-page { margin: 0; background: var(--nd-ivory, #fbfaf5); color: var(--nd-ink, #10241c); font-family: var(--nd-font-body, sans-serif); }
+.guide { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 390px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; }
+.guide__bar { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid var(--nd-line, #dfe5dc); font-size: 15px; }
+.guide__back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px; color: var(--nd-ink, #10241c); }
+.guide__main { display: flex; flex: 1; flex-direction: column; gap: 14px; padding: 18px 22px 28px; }
+.guide__main h1 { margin: 0; font: 600 30px/1.15 var(--nd-font-display, serif); }
+.guide__lede { margin: 8px 0 0; color: var(--nd-muted, #5c6963); font-size: 15px; line-height: 1.5; }
+.guide__downloads { display: flex; gap: 10px; }
+.guide__btn { box-sizing: border-box; display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1px solid var(--nd-line-strong, #b8c7bd); border-radius: 10px; background: var(--nd-paper, #fffef9); color: var(--nd-forest, #003b2b); font: 700 15px var(--nd-font-body, sans-serif); text-align: center; text-decoration: none; }
+.guide__btn--primary { border-color: var(--nd-lime, #b9ee2e); background: var(--nd-lime, #b9ee2e); color: var(--nd-lime-ink, #15210c); }
+.guide__note { margin: -4px 0 0; color: var(--nd-muted, #5c6963); font-size: 13px; line-height: 1.45; }
+.guide__pages { display: flex; flex-direction: column; gap: 20px; }
+.guide__pages[hidden] { display: none; }
+.guide__page { display: flex; flex-direction: column; gap: 8px; }
+.guide__label { margin: 0; color: #3d4a44; font-size: 13px; font-weight: 700; }
+.guide__sheet { display: block; overflow: hidden; border: 1px solid var(--nd-line, #dfe5dc); border-radius: 10px; background: #fff; }
+.guide__sheet img { display: block; width: 100%; height: auto; }
+.guide a:focus-visible { outline: 3px solid var(--nd-forest, #003b2b); outline-offset: 3px; }
