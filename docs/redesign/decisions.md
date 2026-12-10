@@ -619,3 +619,29 @@ This carries out "PIN or passkey only" under "Sign-in and verification": no reco
   - Codes customers already saved still reset a PIN where they did: the `/api/account/pin-reset/backup` API, used by the frozen v1 Forgot PIN page. v2's Forgot PIN has offered only the email link and the support code since 26 Nov (#399).
   - No board drew backup codes, so no board element was removed. Help's "I forgot my PIN" answer no longer mentions them.
 - **Not changed:** the support recovery code an owner issues after an identity check (Admin → customer → Recover PIN). It is how a customer with no email and no passkey gets back in.
+
+## Reset PIN with a support code from the customer page (owner, 10 Dec)
+
+Owner, 10 Dec (Batch C, #765): "Staff "Reset PIN" with a support code: a button in AdminCustomerDetail."
+
+The support-code PIN recovery already existed, but only the old admin opened it. This puts it on the new customer page. Canvas: `AdminCustomerDetail`, prop `reset` (form, issued, refused), with `lang=fr`.
+
+- **Where:** Support actions gains **Reset PIN** (FR **Réinitialiser le PIN**), under Send PIN reset email. It's for a customer who can't reset their PIN by email, because the account has no confirmed email or they can't open it.
+- **Who:** owners only. That is the role the server already allows to approve account recovery (`/api/admin/customers/recovery`). Operators, auditors and resellers don't see the button, and the server refuses them anyway. It isn't offered for a suspended customer, whom the server also refuses.
+- **The form** opens under the support actions, across the page. It asks for:
+  - the support case reference;
+  - the identity check: in person, or an existing verified channel;
+  - the reason and verification notes;
+  - a tick for "I verified this customer's identity."
+  **Verify and issue support code** then asks for the owner's own PIN or passkey, in the admin's usual verification dialog (not redrawn here).
+- **The code** is shown once, with the time it stops working. It works once, for 15 minutes. **Close support code** removes it, and it can't be shown again. The customer opens Forgot PIN?, chooses Use a support recovery code, enters it and sets a new PIN; staff never see the PIN.
+- **Refusals** show under the form's buttons, and no code is issued. The board draws "Your PIN or passkey wasn't verified". The page also words these, in English and French: a code was issued less than a minute ago; too many tries; the account isn't active; only an owner can issue one; verification cancelled. The server's refusals now carry a code, so the page can say them in French. Nothing else on the server changes.
+- **Unchanged:**
+  - the route, the audit entry (`customer.support_recovery.approved`) and the security alert to the customer;
+  - a minute between two codes, and 5 failed verifications per 15 minutes;
+  - the customer page's limit of 5 wrong codes per 15 minutes;
+  - issuing a code signs the customer out of the portal and stops their backup codes, as before.
+- **French on the board:** `lang=fr` draws the Overview tab and the side menu (`AdminSide` gains `lang`) in French. The other tabs and bundle states stay English on the board; their French is the build's existing one.
+- The same form's words for Remove lost passkeys and Change number move into the translations too. Their English doesn't change; their French is new. The shared verification dialog ("Verify this action") stays English, as on every owner action.
+
+**Open for the owner:** the support code is 43 characters long (the existing format). It's slow to read out or type. A shorter code would be a server change with its own security review.

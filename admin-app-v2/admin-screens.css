@@ -1274,6 +1274,30 @@ body[data-admin-view="insights"] main.nd-admin-shell__main { gap: var(--nd-space
 .nd-admin-shell__main:has(#panel-customer:not([hidden])) .admin-head-title { margin-top: 6px; }
 #panel-customer .admin-support > .nd-meta { margin-top: 2px; }
 #panel-customer [data-slots-message]:empty { display: none; }
+/* Reset PIN with a support code (canvas: AdminCustomerDetail reset=form, issued,
+   refused; #765), and the same owner form for passkeys and the number. */
+#panel-customer .admin-recovery { display: flex; flex-direction: column; gap: 14px; padding: 22px; color: var(--nd-ink); font-family: var(--nd-font-body); }
+#panel-customer .admin-recovery__title { margin: 0; font-family: var(--nd-font-display); font-weight: 600; font-size: 20px; line-height: normal; }
+#panel-customer .admin-recovery__title:focus { outline: none; }
+#panel-customer .admin-recovery__lede { margin: -4px 0 0; max-width: 760px; color: var(--nd-ink-soft); font-size: 14px; line-height: 1.5; }
+#panel-customer .admin-recovery__form { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+#panel-customer .admin-recovery__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+#panel-customer .admin-recovery__field { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; line-height: normal; }
+#panel-customer .admin-recovery__field input, #panel-customer .admin-recovery__field select { box-sizing: border-box; width: 100%; min-height: 46px; margin: 0; padding: 0 12px; border: 1px solid var(--nd-line-strong); border-radius: 9px; background: var(--nd-white); color: var(--nd-ink); font: 500 14px var(--nd-font-body); }
+/* As drawn: the canvas input is content-box (46 px) and its select border-box (44 px). */
+#panel-customer .admin-recovery__field select { min-height: 44px; }
+#panel-customer .admin-recovery__field textarea { box-sizing: border-box; width: 100%; margin: 0; padding: 10px 12px; border: 1px solid var(--nd-line-strong); border-radius: 9px; background: var(--nd-white); color: var(--nd-ink); font: 500 14px/1.45 var(--nd-font-body); resize: vertical; }
+#panel-customer .admin-recovery__check { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 14px; font-weight: 600; line-height: normal; cursor: pointer; }
+#panel-customer .admin-recovery__check input { flex: none; width: 20px; min-width: 0; height: 20px; margin: 0; padding: 0; accent-color: var(--nd-forest); }
+#panel-customer .admin-recovery__note { margin: 0; color: var(--nd-muted); font-size: 13px; line-height: normal; }
+#panel-customer .admin-recovery__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#panel-customer .admin-recovery__actions .nd-btn { min-height: 44px; padding: 0 16px; border-radius: 9px; font-size: 14px; line-height: normal; }
+#panel-customer .admin-recovery__actions .nd-btn:not(.nd-btn--secondary) { padding: 0 18px; border: 0; }
+#panel-customer .admin-recovery__error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fdecec; color: #8a2a2a; font-size: 14px; font-weight: 600; line-height: normal; }
+#panel-customer .admin-recovery__error[hidden] { display: none; }
+#panel-customer .admin-recovery__once { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45; }
+#panel-customer .admin-recovery__code { display: block; padding: 14px 16px; border-radius: 10px; background: var(--nd-sage); color: var(--nd-ink); font: 600 20px var(--nd-font-mono); letter-spacing: .04em; word-break: break-all; }
+#panel-customer .admin-recovery__next { margin: 0; color: var(--nd-ink-soft); font-size: 14px; line-height: 1.5; }
 /* Kits & installs as drawn (canvas: AdminStoreServices, #347): the head's
    tabs, then the Kits, Installations and Payment plans tabs. */
 body[data-admin-view="services"] .nd-admin-shell__main { row-gap: 20px; }

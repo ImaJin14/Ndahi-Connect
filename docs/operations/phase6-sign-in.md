@@ -26,6 +26,7 @@ An administrator without a passkey depends on the cutover:
 
 **Customer support (v2 customer detail)**
 - Owners can **remove a customer's lost passkeys**. It uses the same audited recovery form as the PIN support code: case reference, reason, identity check and fresh proof. The customer is signed out and alerted, keeps their PIN (and any backup codes saved before #762), and adds a new passkey after signing in.
+- Owners can **reset a customer's PIN with a support code** (Reset PIN, #765), for a customer who can't use the emailed reset link. It is the same audited form: case reference, reason, identity check, then the owner's own PIN or passkey. The page shows a single-use code once, valid for 15 minutes; the customer enters it on Forgot PIN? → Use a support recovery code and chooses a new PIN. Issuing it signs the customer out of the portal and stops their backup codes. Only owners see the button (the server refuses other roles), and not for a suspended customer. One code per customer a minute; 5 failed verifications lock it for 15 minutes. Each refusal has a code (`OWNER_ONLY`, `CUSTOMER_NOT_ACTIVE`, `RECOVERY_DETAILS_REQUIRED`, `RECOVERY_ATTEMPTS_LIMIT`, `RECOVERY_CODE_RECENT`, `VERIFICATION_FAILED`) so the page says it in English or French.
 
 **Customers (v2 sign-in, canvas: PhoneLogin)**
 - Phone + PIN is the main path; *Sign in with a passkey* is the other. *Use a voucher code* switches to the existing voucher path: phone + voucher, then the PIN, or a new PIN for a first voucher. The main-device approval gate stays on that path.
