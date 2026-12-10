@@ -928,7 +928,7 @@
   },
   {
    "batch": 38,
-   "name": "Batch C: staff and network (admin overview speed · Reset PIN · Home WISP speed · departed-device wording · voucher save proof)",
+   "name": "Batch C: staff and network (admin overview speed · Reset PIN · departed-device wording · voucher save proof)",
    "items": [
     {
      "issue": 683,
@@ -937,10 +937,6 @@
     {
      "issue": 765,
      "title": "Staff: Reset PIN with a support code from the customer page (Batch C2)"
-    },
-    {
-     "issue": 766,
-     "title": "Home WISP speed limit 25/6 Mbps when router speed limits are on (Batch C3)"
     },
     {
      "issue": 769,
