@@ -141,8 +141,8 @@ class Component extends DCLogic {
       p1: 'Page 1', p2: 'Page 2', p3: 'Page 3', p4: 'Page 4', quick: 'GUIDE DE DÉMARRAGE', kicker: 'Wi-Fi communautaire prépayé', title: 'Se connecter, payer et naviguer',
       intro: "Tout ce qu'il faut pour vous connecter au Wi-Fi NDAHI, choisir un forfait, payer avec MTN MoMo ou Orange Money et rester en ligne.",
       s1: 'Rejoindre le Wi-Fi officiel NDAHI', scan: 'Scannez pour ouvrir le portail',
-      official: "Connectez-vous uniquement au réseau officiel «\u00a0Ndahi\u00a0Connect\u00a0». NDAHI ne vous demandera jamais votre code PIN Mobile Money, ni par appel, ni par SMS, ni sur une page web.",
-      power: "Le service fonctionne tant qu'il y a du courant. Pendant une coupure d'électricité, le réseau «\u00a0Ndahi\u00a0Connect\u00a0» est coupé ; il revient avec le courant.",
+      official: "Connectez-vous uniquement aux réseaux officiels : leur nom commence par «\u00a0Ndahi\u00a0Connect\u00a0». NDAHI ne vous demandera jamais votre code PIN Mobile Money, ni par appel, ni par SMS, ni sur une page web.",
+      power: "Le service fonctionne tant qu'il y a du courant. Pendant une coupure d'électricité, les réseaux «\u00a0Ndahi\u00a0Connect\u00a0» sont coupés ; ils reviennent avec le courant.",
       s2: 'Choisir votre forfait', chooseIntro: "Deux types de forfaits, tous avec données illimitées. Le portail affiche toujours les offres en vente et leur prix.",
       puD: "Données illimitées sur vos appareils enregistrés. Chaque appareil prend une place. Le partage de connexion est limité.",
       wispD: "30 jours de données illimitées pour votre foyer, via un routeur WISP compatible enregistré à votre compte.",
@@ -154,8 +154,8 @@ class Component extends DCLogic {
       p1: 'Page 1', p2: 'Page 2', p3: 'Page 3', p4: 'Page 4', quick: 'QUICK-START GUIDE', kicker: 'Prepaid community Wi-Fi', title: 'Connect, Pay & Get Online',
       intro: 'Everything you need to join NDAHI Wi-Fi, choose a bundle, pay with MTN MoMo or Orange Money, and stay online.',
       s1: 'Join the official NDAHI Wi-Fi', scan: 'Scan to open the portal',
-      official: 'Only join the official network "Ndahi\u00a0Connect". NDAHI will never ask for your Mobile Money PIN — not by call, not by text, not on a web page.',
-      power: 'The service is on as long as there is light (electricity). During a power cut, the "Ndahi\u00a0Connect" network is off; it comes back with the power.',
+      official: 'Only join official networks: their names start with "Ndahi\u00a0Connect". NDAHI will never ask for your Mobile Money PIN — not by call, not by text, not on a web page.',
+      power: 'The service is on as long as there is light (electricity). During a power cut, the Ndahi\u00a0Connect networks are off; they come back with the power.',
       s2: 'Choose your bundle', chooseIntro: 'Two kinds of bundle, both with unlimited data. The portal always shows the offers on sale and their prices.',
       puD: 'Unlimited data on your registered devices. Each device takes one slot. Sharing is restricted.',
       wispD: '30 days of unlimited data for your household, through a supported WISP router registered to your account.',
@@ -166,12 +166,12 @@ class Component extends DCLogic {
     };
     const toc = (fr ? ['Rejoindre', 'Choisir', 'Payer', 'Être en ligne', 'Dépannage'] : ['Join', 'Choose', 'Pay', 'Get online', 'Troubleshoot']).map((t, i) => ({ n: i + 1, t }));
     const join = (fr ? [
-      'Activez le Wi-Fi et choisissez le réseau officiel «\u00a0Ndahi\u00a0Connect\u00a0».',
+      'Activez le Wi-Fi et choisissez un réseau officiel : «\u00a0Ndahi\u00a0Connect\u00a0», ou le réseau de votre zone qui commence par «\u00a0Ndahi\u00a0Connect\u00a0».',
       "La page de connexion s'ouvre toute seule. Sinon, ouvrez portal.ndahiconnect.net ou scannez le QR code.",
       'Connectez-vous avec votre numéro et votre code, ou achetez votre premier forfait.',
       "Un code voucher ? Touchez « J'ai un code »."
     ] : [
-      'Turn on Wi-Fi and choose the official network "Ndahi\u00a0Connect".',
+      'Turn on Wi-Fi and choose an official network: "Ndahi\u00a0Connect", or your zone\'s network starting with "Ndahi\u00a0Connect".',
       "The sign-in page opens by itself. If it doesn't, open portal.ndahiconnect.net or scan the QR code.",
       'Sign in with your number and PIN for NDAHI, or buy your first bundle.',
       'Got a voucher code? Tap "I have a code".'
@@ -197,12 +197,12 @@ class Component extends DCLogic {
       ['Reçu et référence :', 'dans Activité. Copiez la référence si vous contactez le support.'],
       ['Temps restant :', "sur l'Accueil du portail."],
       ['Ajouter un appareil :', "Accueil → Appareils. Un forfait Personal Unlimited a un nombre fixe de places ; s'il est plein, remplacez un appareil."],
-      ['Home WISP :', 'après le paiement, réglez votre routeur compatible en mode WISP sur le réseau Ndahi\u00a0Connect, puis enregistrez-le depuis Compte → Routeur Home WISP.']
+      ['Home WISP :', 'après le paiement, réglez votre routeur compatible en mode WISP sur un réseau officiel Ndahi\u00a0Connect, puis enregistrez-le depuis Compte → Routeur Home WISP.']
     ] : [
       ['Receipt and reference:', 'in Activity. Copy the reference if you contact support.'],
       ['Time left:', 'on the portal Home.'],
       ['Add a device:', 'Home → Devices. A Personal Unlimited bundle has a set number of slots; when they are full, replace a device.'],
-      ['Home WISP:', 'after paying, set your supported router to WISP mode on the Ndahi\u00a0Connect network, then register it from Account → Home WISP router.']
+      ['Home WISP:', 'after paying, set your supported router to WISP mode on an official Ndahi\u00a0Connect network, then register it from Account → Home WISP router.']
     ]).map(([h, t]) => ({ h, t }));
     const trouble = (fr ? [
       ['Solde insuffisant', "Aucun argent n'est débité. Rechargez votre compte Mobile Money ou choisissez un forfait moins cher, puis réessayez."],

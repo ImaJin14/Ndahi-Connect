@@ -2964,4 +2964,13 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
   - **Before switching on:**
     - the owner runs the on-site test in `docs/operations/departed-device-release.md` (tests 1–12, including the main device and pairing codes);
     - the owner approves new wording on the PhoneDevices, AdminDevices and AdminBundleEdit boards, which say offline devices keep their slot.
-  - **Not merged, deployed or physically verified yet.**
+    - Owner task: #743.
+  - **Merged (#739) and deployed 10 Dec 2026:** production served `8c32738e` from 00:25 UTC (`/api/health` release). The switch is unset, so production behaviour is unchanged. **Not physically verified yet.**
+
+## NDAHI Home link removed from the v2 portal (#740, 10 December 2026)
+
+- [x] **The boxed "NDAHI Home · Home router / Routeur du foyer" link is gone from v2 sign-in, every dashboard tab and Buy a bundle**
+  - **Asked by the owner, 10 Dec:** "eliminate the hyperlink (NDAHI Home · Home router / Routeur du foyer) which cuts across almost all pages". `customer-app-v2/home-entry.js` added it whenever NDAHI Home is on, and no board has it.
+  - **Implemented and tested (#741):** the script is deleted, and `login.html`, `index.html` and `onboarding.html` no longer load it. Home customers still reach `/home-router.html` from the Home bundle card, Account → Home WISP router, Internet, the buy flow and the dashboard's router controls. v1 is frozen and unchanged.
+  - **Deployed 10 Dec 2026:** production served `491d1686` from 00:13 UTC. Checked on production at 390 px and 1280 px, signed out, with `/api/home/config` enabled: `/login` and `/onboarding.html` show no NDAHI Home link and have no page errors, and none of `/login`, `/onboarding.html` or `/dashboard` references `home-entry.js`.
+  - **Found on the way:** the main commit's first run failed `test/redesign-browser/device-slots.test.mjs` ("2 of 2 in use" instead of "2 of 2 used"), which held the deploy until a re-run passed. It's a race between two writers of the Devices count: #742.
