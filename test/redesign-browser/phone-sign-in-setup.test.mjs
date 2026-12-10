@@ -135,7 +135,7 @@ test("Create your PIN in Sign in: paid guest, ended setup, voucher without a PIN
     assert.equal(await page.locator("#loginSubmit").innerText(), "Sign in");
     assert.equal(await page.locator("#customerPasskeyLogin").isVisible(), true, "the other ways in stay");
     assert.equal(await page.locator(".new-customer").isVisible(), false, "no Buy your first bundle: they have paid");
-    console.error("BOX", 'notice', JSON.stringify(await box(notice)));
+    assert.deepEqual(await box(notice), { x: 22, y: 176, bottom: 311, right: 368 });
     assert.deepEqual(await lowContrastText(page), []);
     await page.screenshot({ path: `${screenshots}/sign-in-setup-expired.png` });
     assert.deepEqual(errors, []);
