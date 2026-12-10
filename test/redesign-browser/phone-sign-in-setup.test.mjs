@@ -81,10 +81,12 @@ test("Create your PIN in Sign in: paid guest, ended setup, voucher without a PIN
     for (const selector of hiddenInSetup) assert.equal(await page.locator(selector).isVisible(), false, `${selector} is not drawn in setup`);
     assert.equal(await page.locator("#setupNotice").isVisible(), false);
     assert.equal(await page.locator("#changeDetails").isVisible(), false, "a paid guest has nothing to change");
-    // Where the board puts things.
-    assert.deepEqual(await box(page.locator("#loginTitle")), { x: 22, y: 93, bottom: 130, right: 368 });
-    assert.deepEqual(await box(phone), { x: 93, y: 220, bottom: 268, right: 368 });
-    assert.deepEqual(await box(page.locator("#loginSubmit")), { x: 22, y: 454, bottom: 504, right: 368 });
+    // Where the board puts things: the same columns, in the drawn order. Heights
+    // follow the fonts, which differ between machines (pixel checks: the PR).
+    const order = [];
+    for (const selector of ["#loginTitle", "#loginLede", '#login [name="phone"]', "#customerPin", "#confirmPin", "#loginSubmit"]) order.push(await box(page.locator(selector)));
+    assert.deepEqual(order.map(({ x, right }) => [x, right]), [[22, 368], [22, 368], [93, 368], [22, 368], [22, 368], [22, 368]]);
+    order.reduce((above, next) => { assert.ok(next.y >= above.bottom, "drawn top to bottom"); return next; });
     assert.deepEqual(await lowContrastText(page), []);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     // Two different PINs: said in words, nothing sent.
@@ -135,7 +137,9 @@ test("Create your PIN in Sign in: paid guest, ended setup, voucher without a PIN
     assert.equal(await page.locator("#loginSubmit").innerText(), "Sign in");
     assert.equal(await page.locator("#customerPasskeyLogin").isVisible(), true, "the other ways in stay");
     assert.equal(await page.locator(".new-customer").isVisible(), false, "no Buy your first bundle: they have paid");
-    assert.deepEqual(await box(notice), { x: 22, y: 176, bottom: 311, right: 368 });
+    const [lede, noticeBox, form] = [await box(page.locator("#loginLede")), await box(notice), await box(page.locator("#login"))];
+    assert.deepEqual([noticeBox.x, noticeBox.right], [22, 368]);
+    assert.ok(lede.bottom <= noticeBox.y && noticeBox.bottom <= form.y, "the notice sits between the heading and the form");
     assert.deepEqual(await lowContrastText(page), []);
     await page.screenshot({ path: `${screenshots}/sign-in-setup-expired.png` });
     assert.deepEqual(errors, []);
