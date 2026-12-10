@@ -575,3 +575,15 @@ On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swa
 - **Motion:** the spinner stops turning under reduced motion; the words stay.
 - **The NC mark** is 34px inside its 2px ring, as drawn (the build had drawn it 34px including the ring). This applies to the choices too.
 - Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`; in French the head's Help reads "Aide", as the app already says.
+
+## Wi-Fi connection and pairing messages in French (10 Dec, #760)
+
+The Wi-Fi page (`/hotspot`) and Use a bundle from another phone (`/pair`) set their status lines, errors and button labels from code, in English only. They now come from `shared-app/i18n/wifi-connect.js`, in English and French.
+
+- **English is unchanged, word for word.** PhoneHotspot, PhoneWifiConnected and PhonePairRequest look as drawn, and no board changes.
+- **French** uses the words of the other customer screens: "Wi-Fi NDAHI", "forfait", "appareil principal", "clé d’accès" (passkey), "titulaire du compte" (account owner), "Connexion…" while a step runs, "Redemandez l’accès". A finished request says its state in French ("Demande annulée. Redemandez l’accès.").
+- **The page words go with them:** on `/hotspot`, the connection card's words (Your connection, Connect to Wi-Fi., its lede, Connect to Wi-Fi, Back to your account; FR "Votre connexion", "Connectez-vous au Wi-Fi.", "Se connecter au Wi-Fi", "Retour à votre compte"), so the full-slots line can name the button in French. On `/pair`, Done and its note, the QR's description and the reference's label.
+- **Still English after this:** messages the server writes and the page shows as they come (for example "Connection request expired. Request access again."), the error card's title ("Unable to continue", from the shared error card), and the device list and controls under the connect card.
+- **Which language:** `/pair` follows the saved choice or the phone's language, as before. `/hotspot` follows the page's language, which is English unless something sets it to French, as with its landing's French today.
+
+**Still open for the owner:** whether `/hotspot` should follow the phone's language like `/pair` and the voucher page, or only the language saved in Account like Home.
