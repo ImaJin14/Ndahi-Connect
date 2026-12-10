@@ -21,6 +21,7 @@ import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { xaf, validityLabel, planTitle, WALLET_NAMES } from "./buy-desktop.js";
 import { CARD, CARD_ICON, cardFeeLabel, cardName, cardNoticeHtml, cardWaitLine, cardWaitSteps, cardWaitTitle, cardReopenLabel } from "./card-pay.js";
+import { isUnlimited, unlimitedTerms, unlimitedDay, unlimitedLeft } from "./active-bundle.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const DEVICES = [1, 2, 3, 4, 5, 6];
@@ -111,10 +112,28 @@ export function phoneChoices(plans, selected, { forOther = false } = {}) {
 }
 // Step 1. `continueLabel` and `disabled` say when buying isn't possible now;
 // `signIn` is the sign-in address, given only for a signed-out visitor.
-export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "" } = {}) {
+// `rule: false` drops the rule line where the current bundle's card says it (#749).
+export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "", rule = true } = {}) {
   return `${signIn ? phoneReturning(signIn) : ""}${phoneChoices(plans, selected)}
-<p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>
+${rule ? `<p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>` : ""}
 <div class="buy-phone__foot"><button type="button" class="buy-phone__btn" id="phoneContinue" data-plan="${h(selected.id)}"${disabled ? " disabled" : ""}>${h(continueLabel || L("phoneBuyContinue", { price: xaf(selected.price) }))}</button></div>`;
+}
+
+// Signed in with a bundle running or waiting to start (#749; canvas
+// PhoneBuyBundle current=running|waiting): what it is, when it ends or starts,
+// and what buying now does. `bundle` is the dashboard's bundleStatus.bundle.
+export function currentBundleCard(bundle, { waiting = false, now = Date.now() } = {}) {
+  const v = bundle || {}, hours = Number(v.validityHours ?? v.plan?.validityHours);
+  const terms = isUnlimited(v) ? unlimitedTerms({ ...v, plan: { ...(v.plan || {}), validityHours: hours } }) : v.plan?.name || "";
+  const ends = Date.parse(v.expiresAt);
+  const when = waiting ? L("buyCurrentStarts") : Number.isFinite(ends) && ends > now ? L("buyCurrentEnds", { when: unlimitedDay(ends), left: unlimitedLeft(ends - now) }) : "";
+  const data = !waiting && !isUnlimited(v) && Number(v.quotaBytes ?? v.plan?.quotaBytes) > 0;
+  return `<section class="buy-current" aria-labelledby="buyCurrentTitle" data-current-bundle="${waiting ? "waiting" : "running"}">
+  <p class="buy-current__head"><strong id="buyCurrentTitle">${h(L(waiting ? "buyCurrentWaitTitle" : "buyCurrentRunTitle"))}</strong>${terms ? `<span>${h(terms)}</span>` : ""}</p>
+  ${when ? `<p class="buy-current__when">${h(when)}</p>` : ""}
+  <p class="buy-current__buy">${h(L(waiting ? "buyCurrentWaitBuy" : data ? "buyCurrentRunBuyData" : "buyCurrentRunBuy"))} <a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>
+  <p class="buy-current__links"><a href="/dashboard#internet">${h(L("buyCurrentSee"))}</a><a href="/gift.html">${h(L("giftLink"))}</a></p>
+</section>`;
 }
 
 // Step 2: the plan under "Review and pay", Pay with, and what you'll pay.

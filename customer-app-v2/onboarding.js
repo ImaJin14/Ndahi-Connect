@@ -22,7 +22,7 @@ import { CARD, cardQuote, cardReturnUrl, closeCardPage, forgetCardCheckout, reme
 import { openCardPageOnWifi } from "./card-pass.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { unlimitedCatalogue, deskCatalogue, deskChoiceCard, deskNetworks, deskCost, deskNotice, deskHeader, setDeskNetwork, xaf } from "./buy-desktop.js";
-import { defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneFriendCode, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
+import { currentBundleCard, defaultPhonePlan, isHomePlan, phoneActivating, phoneCost, phoneDone, phoneFriendCode, phoneKindPlan, phoneNetworks, phoneNotice, phonePicker,
   phoneReviewSummary, phoneStepLabel, phoneWait, planForDevices, planForDuration } from "./buy-phone.js";
 
 mountThemeToggle();
@@ -117,7 +117,17 @@ function waitingText(payment) {
     .replace("\u0000", `<strong>${h(known ? values.total : values.price)}</strong>`);
   return `<p class="buy-wait" id="paymentRequestSummary">${body}</p><p class="buy-wait__check">${h(L(known ? "buyWaitCheck" : "buyWaitCheckNoFee", values))}</p>`;
 }
+// Signed in with a bundle running or waiting to start (#749; canvas
+// PhoneBuyBundle current=running|waiting): the server's answer is written for a
+// phone number that isn't signed in ("Sign in to connect"), so this page says
+// what is running, when it ends and what buying now does instead.
+const ownBundleBlocks = () => Boolean(account) && !subscriptionAccess.allowed && subscriptionAccess.code === "ACTIVE_BUNDLE_EXISTS";
 function showSubscriptionProtection() {
+  if (ownBundleBlocks()) {
+    const bundle = account.bundleStatus?.bundle;
+    $("#planNotice").innerHTML = currentBundleCard(bundle, { waiting: subscriptionAccess.waiting === true || bundle?.waiting === true });
+    return;
+  }
   notice(subscriptionAccess.message || "Use your existing bundle. You can buy again after expiry or data exhaustion.", false);
   $("#planNotice").firstElementChild.insertAdjacentHTML("beforeend", subscriptionAccess.code === "ACCOUNT_SUSPENDED"
     ? '<a href="/help">Contact support</a>'
@@ -804,8 +814,9 @@ function renderPhone() {
   const blocked = !subscriptionAccess.allowed || (accountAction === "renew" && !renewal?.eligible);
   $("#plans").innerHTML = phonePicker(plans, selected, {
     disabled: !accessReady || !purchaseAccess.allowed || blocked || Boolean(paymentInProgress) || creatingPayment,
-    continueLabel: accessReady && !purchaseAccess.allowed ? L("phoneBuyConnectFirst") : accessReady && blocked ? L("phoneBuyUnavailable") : "",
+    continueLabel: accessReady && !purchaseAccess.allowed ? L("phoneBuyConnectFirst") : accessReady && ownBundleBlocks() ? L("buyCurrentLater") : accessReady && blocked ? L("phoneBuyUnavailable") : "",
     signIn: phoneGuest() ? phoneSignInHref() : "",
+    rule: !(accessReady && ownBundleBlocks()),
   });
   showPhoneSignIn();
   $("#plans").setAttribute("aria-busy", "false");
@@ -1444,6 +1455,14 @@ $("#purchase").onsubmit = async (event) => {
     coverageError = error.code === "OUTSIDE_COVERAGE";
     if (coverageError) setPurchaseAccess({ allowed: false, message: error.message });
     if (error.code === "ACTIVE_BUNDLE_EXISTS") subscriptionAccess = { allowed: false, code: error.code, message: error.message };
+    // Signed in, a bundle started while this page was open (#749): no payment was made.
+    if (error.code === "ACTIVE_BUNDLE_EXISTS" && account) {
+      showError($("#message"), new ApiError(409, L("buyCurrentRefused"), error.code), { actions: [
+        { label: L("buyCurrentSee"), run: () => location.assign(withWifiHint("/dashboard#internet")) },
+        { label: L("buyCurrentBack"), run: () => location.reload() },
+      ] });
+      return;
+    }
     const accountSignInActions = error.code === "ACCOUNT_SIGN_IN_REQUIRED" ? [
       { label: "Sign in to existing account", run: () => {
         const next = "/onboarding.html?plan=" + encodeURIComponent(selected.id);

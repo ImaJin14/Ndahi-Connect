@@ -270,6 +270,16 @@ body.buy-phone #plans.grid { flex: 1; display: flex !important; flex-direction: 
 .buy-phone__returning p { flex: 1; min-width: 0; margin: 0; color: var(--nd-ink-soft); font-size: 12px; line-height: 1.4; }
 .buy-phone__returning strong { display: block; color: var(--nd-ink); font-size: 14px; }
 body.buy-phone a.buy-phone__signin, body.buy-phone a.buy-phone__signin:hover { box-sizing: border-box; flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--nd-forest); color: var(--nd-white); font: 700 14px var(--nd-font-body); text-decoration: none; }
+/* Signed in with a bundle running or waiting to start (#749; canvas: PhoneBuyBundle, current = running | waiting). */
+.buy-current { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; background: #eef3e9; color: var(--nd-ink); }
+.buy-current p { margin: 0; }
+.buy-current__head { font-size: 14px; line-height: 1.45; }
+.buy-current__head strong { display: block; font-size: 15px; }
+.buy-current__when { color: var(--nd-forest); font-size: 14px; font-weight: 700; }
+.buy-current__buy { color: var(--nd-ink-soft); font-size: 13px; line-height: 1.45; }
+.buy-current a { color: var(--nd-forest); font-weight: 700; }
+.buy-current__links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.buy-current__links a { display: flex; align-items: center; min-height: 32px; font-size: 14px; }
 .buy-phone__choices { display: flex; flex-direction: column; gap: 12px; }
 .buy-phone__set { min-width: 0; margin: 0; padding: 0; border: 0; }
 .buy-phone__legend { margin: 0 0 8px; padding: 0; color: var(--nd-ink); font-size: 14px; font-weight: 700; }
