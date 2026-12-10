@@ -223,11 +223,11 @@ test("phone customers choose a bundle, pay and get online in Buy a bundle", { ti
   assert.deepEqual(errors, []);
   await context.close();
 
-  // A running bundle: Continue can't be used, and the page says why.
+  // A running bundle: Continue can't be used, and the page says why (#749, PhoneBuyBundle current=running).
   ({ context, page, errors } = await open(main, { session: "busy" }));
-  await page.locator("#planNotice .plan-notice").waitFor();
+  await page.locator("#planNotice .buy-current").waitFor();
   assert.equal(await page.locator("#phoneContinue").isDisabled(), true);
-  assert.equal(await text(page.locator("#phoneContinue")), "Currently unavailable");
+  assert.equal(await text(page.locator("#phoneContinue")), "Available when your bundle ends");
   await context.close();
 
   // Signed out, exactly as drawn: no login link, the Mobile Money number, no name.

@@ -24,3 +24,22 @@ export function savedVoucherRows(vouchers, now = Date.now()) {
   const used = records.filter((v) => v.activatedAt && v.displayStatus !== "available" && v.displayStatus !== "active").sort(newest("activatedAt"));
   return [...unused, ...inUse, ...used.slice(0, Math.max(0, 5 - unused.length - inUse.length))];
 }
+// The Vouchers tab (owner, 10 Dec, #761; canvas PhoneInternet tab=vouchers):
+// the voucher in use, saved ones not used yet (newest first), then every other
+// voucher as used, newest first, `pageSize` a page. `filter` narrows the used
+// list to "expired" or "exhausted" (used up); `total` counts them all, so the
+// filter stays on screen when it matches nothing.
+export function vouchersTab(vouchers, { filter = "all", page = 1, pageSize = 6, activeId, now = Date.now() } = {}) {
+  if (!["all", "expired", "exhausted"].includes(filter)) filter = "all";
+  pageSize = Number.isInteger(pageSize) ? Math.min(25, Math.max(1, pageSize)) : 6;
+  const at = (v, key) => Date.parse(v[key] || v.createdAt) || 0;
+  const records = (vouchers || []).map((v) => ({ ...v, displayStatus: displayedVoucherStatus(v, now) }));
+  const active = records.find((v) => v.id === activeId && v.displayStatus === "active")
+    || records.filter((v) => v.displayStatus === "active").sort((a, b) => at(b, "activatedAt") - at(a, "activatedAt"))[0] || null;
+  const saved = records.filter((v) => v.displayStatus === "available" && v.code).sort((a, b) => at(b, "createdAt") - at(a, "createdAt") || String(a.id).localeCompare(String(b.id)));
+  const used = records.filter((v) => v !== active && v.displayStatus !== "available")
+    .sort((a, b) => at(b, "activatedAt") - at(a, "activatedAt") || String(a.id).localeCompare(String(b.id)));
+  const matching = filter === "all" ? used : used.filter((v) => v.displayStatus === filter);
+  const pages = Math.max(1, Math.ceil(matching.length / pageSize)), current = Math.min(pages, Math.max(1, Number.isInteger(page) ? page : 1));
+  return { active, saved, used: { items: matching.slice((current - 1) * pageSize, current * pageSize), matching: matching.length, total: used.length, page: current, pages, filter, pageSize } };
+}

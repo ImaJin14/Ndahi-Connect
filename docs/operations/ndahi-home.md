@@ -162,13 +162,27 @@ customers retain their existing policy.
 A WISP power cycle/signal loss normally reconnects through the one-day MAC cookie
 or the worker while the same RB5009 epoch and counters remain valid. A missing
 cookie may need the owner to open the portal and retry. This must be measured on
-the pilot model. A MikroTik reboot clears the volatile permit/epoch. Regressed,
-missing or inconsistent counters fail closed in `HOME_ACCOUNTING_REVIEW`; neither
-retry nor replacement reconstructs lost usage or resets quota. The current
-implementation does not provide automatic recovery from lost native counters.
-Support must reconcile independent evidence before restoring service. Do not
-waive the active-with-data purchase rule, credit fresh data, or extend expiry as
-a recovery shortcut. This availability limitation must be accepted in pilot.
+the pilot model.
+
+A MikroTik reboot clears the volatile permit/epoch. Since #746 the worker
+recovers by itself: when a reading for the same generation comes back with a
+different (usually missing) epoch, it rebases the ledger instead of stopping.
+Usage recorded so far is kept (`base` becomes `usedBytes` minus the router's
+current counter, so later readings count from this one); counters the restart
+kept are counted as usual. The worker then authorizes the household again,
+which arms the epoch and sets `limit-bytes-total` from the rebased ledger, so
+the router allows exactly what is left. What the router counted after the last
+reading and lost in the restart can't be recovered: an `accounting.epoch_rebased`
+observation records that interval (from the last reading to the restart, at most
+one usage read, about 15 seconds while connected) and the counters before and
+after. The Home summary counts these as `accounting.restartRebases`.
+
+Counters going backwards within the same epoch, or a reading for another
+generation, still fail closed in `HOME_ACCOUNTING_REVIEW`: no restart explains
+them. Neither retry nor replacement reconstructs lost usage or resets quota.
+Support must reconcile independent evidence before restoring such a household.
+Do not waive the active-with-data purchase rule, credit fresh data, or extend
+expiry as a recovery shortcut.
 
 Owner/operator admin users can view masked identifiers and retry/revoke with an
 audit reason. Replacement is assisted through the customer's local possession
@@ -223,7 +237,7 @@ Do not use mock tests as hardware evidence.
 | Cut-off | After confirmed native exhaustion/expiry, zero successful **new** general-internet TCP/UDP/IPv6 connections; test multiple ports, VPN and established-flow cessation separately. Portal, required assets, provider/status paths and offsite renewal still work. |
 | Timing | ≥100 healthy confirmed payments/renewals: proposed p95 ≤30s to gateway-confirmed access. Record server confirmation and observed gateway timestamps, separate outages. No measurements yet. |
 | Reconciliation | Proposed healthy last-usage freshness ≤60s for 100 active households; compare native and durable readings at the same boundary. Separate network, sampling and counter-layer differences; zero regression/double counting. Current worker processes batches of 25 with serialized account operations, so load acceptance is required. |
-| Failure | WISP restart, signal loss, RB5009 restart/counter reset, backend outage while consuming quota, router outage at payment, duplicate/out-of-order and failed/cancelled/delayed payments; zero extra entitlement, reset or general-internet bypass. Confirm support-review behavior after lost epoch. |
+| Failure | WISP restart, signal loss, RB5009 restart/counter reset, backend outage while consuming quota, router outage at payment, duplicate/out-of-order and failed/cancelled/delayed payments; zero extra entitlement, reset or general-internet bypass. Confirm automatic rebase and re-authorization after a lost epoch (`accounting.epoch_rebased`), and support review for counters going backwards within one epoch. |
 | Reconnection | Prove cookie/worker reconnect without paying/relinking, then test missing cookie and documented manual recovery. No allowance or expiry increase. |
 | Rollback | Rehearse the drain above with direct customers unaffected; preserve paid state, counters and audit trail. |
 

@@ -55,7 +55,7 @@ async function fixture(t, { mfa = false } = {}) {
   return { store, call, raw, key, deliveries, worker:handler.transactionalEmails, billing:handler.billing, advance: (seconds) => { clock = new Date(+clock + seconds * 1000); }, otp: () => totpCode(key, +clock) };
 }
 
-test("MeSomb signup and fulfillment work without email; unconfirmed addresses cannot receive account mail", async (t) => {
+test("MeSomb signup and fulfillment work without email; a typed address gets its purchase's receipt, never recovery mail", async (t) => {
   const f = await fixture(t);
   for (const [phone, email] of [["670050010", ""], ["670050011", "new@example.test"]]) {
     const purchase = await f.call("/api/purchase", { session: "", input: { phone, email, network: "mtn", name: "New Customer", planId: "weekly", requestKey: phone } });
@@ -71,13 +71,14 @@ test("MeSomb signup and fulfillment work without email; unconfirmed addresses ca
     const status = await f.call(`/api/account/payments/${purchase.body.payment.id}/status`, { session: phone });
     assert.equal(status.status, 200); assert.equal(status.body.payment.status, "paid");
     await f.billing.sendReceipt(purchase.body.payment.id);
-    assert.equal((await f.store.snapshot()).payments.find(p=>p.id===purchase.body.payment.id).receiptEmail.status, "needs_email");
+    // An email typed when buying is linked (owner, 10 Dec, #748): this purchase's receipt goes to it.
+    assert.equal((await f.store.snapshot()).payments.find(p=>p.id===purchase.body.payment.id).receiptEmail.status, email ? "sent" : "needs_email");
     const dashboard = await f.call("/api/account/dashboard", { session: phone, address: "198.51.100.9" });
     assert.equal(dashboard.body.customer.emailLinked, false);
     assert.ok(dashboard.body.vouchers[0].code);
     assert.equal((await f.call("/api/account/pin-reset/request", { session: "", input: { phone } })).status, 202);
   }
-  assert.equal(f.deliveries.length, 0);
+  assert.deepEqual(f.deliveries.map((d) => [d.kind, d.to]), [["receipt", "new@example.test"]], "the receipt only: no PIN reset to an unconfirmed address");
   assert.equal((await f.call("/api/purchase", { input: { phone: "670050012", email: "invalid", planId: "weekly" } })).status, 400);
 });
 

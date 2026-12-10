@@ -16,13 +16,14 @@ export function purchasedVoucher(result, paymentId) {
 export function savedVoucher(result, voucherId) {
   return (result.vouchers || []).find(v => v.id === voucherId && /^NC-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v.code || '') && ['available', 'active', 'expired', 'exhausted'].includes(v.status)) || null;
 }
-export async function downloadVoucherPdf({ api, id, fetcher = fetch, document: doc = document, urls = URL }) {
+// `words` carries the caller's translated messages (the Vouchers tab, #761).
+export async function downloadVoucherPdf({ api, id, fetcher = fetch, document: doc = document, urls = URL, words = {} }) {
   const response = await fetcher(api + '/api/account/vouchers/' + encodeURIComponent(id) + '/download', { credentials: 'include', cache: 'no-store', headers: { accept: 'application/pdf' } });
-  if (!response.ok) throw Error(response.status === 401 ? 'Sign in again to download your saved voucher.' : 'The PDF is temporarily unavailable. Your payment and saved voucher are unchanged. Try again or use Vouchers in Dashboard.');
+  if (!response.ok) throw Error(response.status === 401 ? words.signIn || 'Sign in again to download your saved voucher.' : words.unavailable || 'The PDF is temporarily unavailable. Your payment and saved voucher are unchanged. Try again or use Vouchers in Dashboard.');
   const blob = await response.blob();
-  if (!(response.headers.get('content-type') || '').toLowerCase().startsWith('application/pdf') || await blob.slice(0, 5).text() !== '%PDF-') throw Error('The PDF is unavailable. Try again from your saved vouchers.');
+  if (!(response.headers.get('content-type') || '').toLowerCase().startsWith('application/pdf') || await blob.slice(0, 5).text() !== '%PDF-') throw Error(words.unavailable || 'The PDF is unavailable. Try again from your saved vouchers.');
   const url = urls.createObjectURL(blob), link = doc.createElement('a');
   link.href = url; link.download = 'ndahi-voucher-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf';
   try { doc.body.appendChild(link); link.click(); } finally { link.remove(); const cleanup = setTimeout(() => urls.revokeObjectURL(url), 60000); if (cleanup && typeof cleanup.unref === "function") cleanup.unref(); }
-  return 'Voucher PDF offered to your browser. If no file appears, try Download Voucher again or open Vouchers in your normal browser.';
+  return words.offered || 'Voucher PDF offered to your browser. If no file appears, try Download Voucher again or open Vouchers in your normal browser.';
 }

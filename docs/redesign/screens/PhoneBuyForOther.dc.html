@@ -95,13 +95,26 @@ a{color:#003b2b}a:hover{color:#062a20}
     </div>
   </sc-if>
 
-  <sc-if value="{{isWait}}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{waitOpen}}" hint-placeholder-val="{{ false }}">
     <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
       <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{waitIcon}}"></path></svg></div>
       <h1 class="h1">{{waitTitle}}</h1>
       <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">{{waitA}}<strong>[TOTAL] XAF</strong>{{waitB}}</p>
     </main>
     <div class="foot"><button type="button" class="btn" onClick="{{toDone}}">Check status</button><a class="btn2" href="PhonePaymentFailed.dc.html">Payment didn't go through?</a></div>
+  </sc-if>
+
+  <!-- Back from the card page while Flutterwave's answer is unknown (#745), as on PhoneBuyBundle
+       cardResult=checking: never "not charged", nothing here pays again. -->
+  <sc-if value="{{waitChecking}}" hint-placeholder-val="{{ false }}">
+    <main style="flex: 1; padding: 30px 22px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+      <div style="width: 84px; height: 84px; border-radius: 50%; background: #fff4e0; display: grid; place-items: center"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b3a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2"></path></svg></div>
+      <h1 class="h1">Checking your card payment</h1>
+      <p style="margin: 0; color: #3d4a44; font-size: 15px; line-height: 1.55">Flutterwave hasn't told us yet whether your card was charged <strong>[TOTAL] XAF</strong>. If it was, the gift goes through by itself — this screen updates by itself.</p>
+      <p role="status" style="align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left"><strong>We're still checking your card payment. Don't pay again.</strong></p>
+      <p style="margin: 0; font-size: 13px; color: #5c6963">Reference: <strong style="font-family: ui-monospace, Menlo, monospace; color: #10241c">[REFERENCE]</strong></p>
+    </main>
+    <div class="foot"><button type="button" class="btn" onClick="{{toDone}}">Check status</button><a class="btn2" href="PhoneHelp.dc.html">Payment help</a></div>
   </sc-if>
 
   <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
@@ -124,7 +137,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"recipient":{"editor":"enum","options":["noAccount","hasAccount","activeBundle"],"default":"noAccount"},"step":{"editor":"enum","options":["who","plan","wait","done"],"default":"who"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"recipient":{"editor":"enum","options":["noAccount","hasAccount","activeBundle"],"default":"noAccount"},"step":{"editor":"enum","options":["who","plan","wait","done"],"default":"who"},"kind":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"method":{"editor":"enum","options":["mtn","orange","card"],"default":"mtn"},"cardResult":{"editor":"enum","options":["open","checking"],"default":"open"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { step: props.step ?? 'who', who: props.recipient ?? 'noAccount', kind: props.kind ?? 'personal', dur: '7d', dev: 2, shared: false, method: props.method ?? 'mtn' }; }
   renderVals() {
@@ -171,6 +184,7 @@ class Component extends DCLogic {
       waitA: card ? "Flutterwave's secure card page opened for " : `An ${net} request for `,
       waitB: card ? " (incl. [CARD FEE] XAF fee). When you're done you come back here — this screen updates by itself." : ' (incl. [FEE] XAF fee) was sent to your number. This screen updates by itself.',
       isWho: s.step === 'who', isPlan: s.step === 'plan', isWait: s.step === 'wait', isDone: s.step === 'done',
+      waitOpen: s.step === 'wait' && !(card && this.props.cardResult === 'checking'), waitChecking: s.step === 'wait' && card && this.props.cardResult === 'checking',
       stepLabel: { who: 'Step 1 of 3', plan: 'Step 2 of 3', wait: 'Step 3 of 3', done: 'Done' }[s.step],
       cases, toPlan: go('plan'), toWait: go('wait'), toDone: go('done'),
       kinds, durations, devices, perks, isPersonal: !wisp,

@@ -239,6 +239,30 @@ try {
   await scenario('customers copy and download current and historical voucher codes', async (page, context) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(`${portal}/dashboard#vouchers`);
+    if (uiV2) {
+      // v2 (#761, canvas PhoneInternet tab=vouchers): the voucher in use is a card;
+      // a used voucher is a row that opens to Copy code and Download PDF.
+      const tab = page.locator('#voucherHistory [data-voucher-tab]'), card = tab.locator('.portal-vouchers__card');
+      await card.waitFor();
+      assert.equal(await tab.locator('.portal-vouchers__used-row').count(), 1);
+      const row = tab.locator('.portal-vouchers__used-row[data-voucher-id="historical"]');
+      assert.equal(await row.locator('.portal-vouchers__pill').innerText(), 'Expired');
+      await row.locator('summary').click();
+      await row.getByRole('button', { name: 'Copy code', exact: true }).click();
+      await row.getByRole('button', { name: 'Copied', exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'NC-HIST-0001');
+      const downloaded = page.waitForEvent('download');
+      await row.getByRole('button', { name: 'Download PDF', exact: true }).click();
+      const file = await downloaded;
+      assert.match(file.suggestedFilename(), /^ndahi-voucher-historical\.pdf$/);
+      assert.equal((await readFile(await file.path())).subarray(0, 5).toString(), '%PDF-');
+      assert.ok(!page.url().includes('NC-HIST'));
+      await card.getByRole('button', { name: 'Copy code', exact: true }).click();
+      await card.getByRole('button', { name: 'Copied', exact: true }).waitFor();
+      assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^NC-/);
+      await page.screenshot({ path: `${screenshots}/vouchers-mobile.png`, fullPage: true });
+      return;
+    }
     const cards = page.locator('[data-portal-view="vouchers"] .voucher-card'); await cards.first().waitFor();
     assert.equal(await cards.count(), 1);
     await page.getByLabel('Voucher status', { exact: true }).selectOption('expired');
@@ -262,6 +286,36 @@ try {
     });
     await page.clock.install({ time: now });
     await page.goto(`${portal}/dashboard#vouchers`);
+    if (uiV2) {
+      // v2 (#761): used vouchers 6 a page with All · Expired · Used up and
+      // Newer/Older; when the voucher in use runs out it joins the used list.
+      const tab = page.locator('#voucherHistory [data-voucher-tab]'), rows = tab.locator('.portal-vouchers__used-row');
+      const pageLine = tab.locator('[data-voucher-page]'), older = tab.locator('[data-voucher-older]');
+      await tab.locator('.portal-vouchers__card').waitFor();
+      assert.equal(await rows.count(), 6); assert.equal(await pageLine.innerText(), 'Page 1 of 3');
+      await older.click(); assert.equal(await pageLine.innerText(), 'Page 2 of 3');
+      await tab.getByRole('button', { name: 'Used up', exact: true }).click();
+      assert.equal(await pageLine.innerText(), 'Page 1 of 2'); assert.equal(await rows.count(), 6);
+      await older.click(); assert.equal(await rows.count(), 1);
+      await tab.getByRole('button', { name: 'All', exact: true }).click();
+      // Exercise the page lifecycle used by a browser-history cache restore.
+      // Expiry must keep updating afterwards without another navigation.
+      await page.evaluate(() => {
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      });
+      now = new Date(+now + 31000);
+      await page.clock.fastForward(31000);
+      await tab.locator('.portal-vouchers__card').waitFor({ state: 'detached' });
+      assert.equal(await pageLine.innerText(), 'Page 1 of 3');
+      await tab.getByRole('button', { name: 'Expired', exact: true }).click();
+      assert.ok(await rows.count() > 0);
+      // The voucher that just ran out is the newest used one.
+      assert.equal(await rows.first().getAttribute('data-voucher-id'), (await store.snapshot()).vouchers[0].id);
+      assert.equal((await store.snapshot()).vouchers.length, 16);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      return;
+    }
     await page.locator('#voucherHistory .voucher-card').first().waitFor();
     assert.equal(await page.locator('#voucherHistory .voucher-card').count(), 1);
     await page.getByRole('button', { name: 'View voucher history', exact: true }).click();
