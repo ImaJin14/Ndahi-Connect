@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { openSecurityManager, useVoucherSignIn, uiV2 } from "./portal-tabs.mjs";
+import { openSecurityManager, useVoucherSignIn, uiV2, pinSetupPage, pinSetupFields } from "./portal-tabs.mjs";
 import { mkdir } from "node:fs/promises";
 import { createServer, createStore } from "../server.mjs";
 import { createStaticServer } from "../static-server.mjs";
@@ -148,11 +148,15 @@ try {
   });
 
   await scenario("PIN setup locks duplicate submissions and restores retry after failure",async page=>{
-    await page.addInitScript(()=>sessionStorage.setItem("ndahi-login-challenge",JSON.stringify({setupPin:true,phone:"670080001",code:"NC-ABCD-EFGH"})));
+    // v2 creates a paid guest's PIN in Sign in (#762), from the checkout grant;
+    // the frozen v1 page also reads a stored challenge.
+    if(uiV2)await page.route("**/api/account/setup/checkout",route=>route.request().method()!=="GET"?route.continue()
+      :route.fulfill({contentType:"application/json",body:JSON.stringify({mode:"setup",paymentId:"fixture-payment",phone:"670080001",expiresAt:new Date(Date.now()+600000).toISOString()})}));
+    else await page.addInitScript(()=>sessionStorage.setItem("ndahi-login-challenge",JSON.stringify({setupPin:true,phone:"670080001",code:"NC-ABCD-EFGH"})));
     const request=await hold(page,"/api/account/setup/pin",{error:"Fixture PIN setup failure"});
-    await page.goto(`${portal}/verify.html`);await page.locator("#primary").fill("1234");await page.locator("#confirm").fill("1234");
-    await submitTwice(page,"#verify");await request.started;assert.equal(await page.locator("#submitLabel").isDisabled(),true);
-    request.release();await idle(page,"#submitLabel");assert.equal(request.count(),1);await page.getByText("Fixture PIN setup failure",{exact:true}).waitFor();
+    await page.goto(portal+(uiV2?pinSetupPage+"?setup=checkout":"/verify.html"));await page.locator(pinSetupFields.pin).fill("1234");await page.locator(pinSetupFields.confirm).fill("1234");
+    await submitTwice(page,pinSetupFields.form);await request.started;assert.equal(await page.locator(pinSetupFields.submit).isDisabled(),true);
+    request.release();await idle(page,pinSetupFields.submit);assert.equal(request.count(),1);await page.getByText("Fixture PIN setup failure",{exact:true}).waitFor();
   });
   await scenario("passkey enrollment keeps duplicate actions locked and restores retry",async page=>{
     const request=await hold(page,"/api/account/passkeys/options",{error:"Fixture passkey options failure"});

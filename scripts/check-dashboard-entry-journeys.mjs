@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createStaticServer } from '../static-server.mjs';
 import { pairingFixture, mainMac } from '../test/helpers/wifi-pairing-fixture.mjs';
-import { portalTab, openSecurityManager, waitForAccount, useVoucherSignIn } from "./portal-tabs.mjs";
+import { portalTab, openSecurityManager, waitForAccount, useVoucherSignIn, uiV2 } from "./portal-tabs.mjs";
 let browser, checks = 0;
 const website = http.createServer();
 await new Promise(r => website.listen(0, '127.0.0.1', r));
@@ -77,10 +77,19 @@ try {
     await page.goto(portal + '/login'); await page.locator('#login [name="phone"]').fill('670050001'); await page.locator('#customerPasskeyLogin').click(); await page.waitForURL(portal + '/dashboard');
   });
   await scenario('onboarding PIN setup remains required, then defaults to Dashboard', async (page, context) => {
-    await context.addInitScript(() => sessionStorage.setItem('ndahi-login-challenge', JSON.stringify({ setupPin: true, phone: '670050001', code: 'NC-AAAA-1111' })));
-    await page.goto(portal + '/verify.html'); await page.getByRole('heading', { name: 'Create your PIN.' }).waitFor();
-    assert.equal(new URL(page.url()).pathname, '/verify.html');
-    await page.locator('#primary').fill('2468'); await page.locator('#confirm').fill('2468'); await page.locator('#submitLabel').click(); await page.waitForURL(portal + '/dashboard');
+    if (uiV2) {
+      // v2 (#762): a voucher sign-in that needs a PIN asks for it in Sign in (canvas: PhoneLogin, setup=voucher).
+      await page.goto(portal + '/login'); await useVoucherSignIn(page);
+      await page.locator('#login [name="phone"]').fill('670050001'); await page.locator('#login [name="code"]').fill('NC-AAAA-1111'); await page.locator('#loginSubmit').click();
+      await page.locator('body[data-login-setup="voucher"]').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('#loginTitle').textContent(), 'Create your PIN');
+      await page.locator('#customerPin').fill('2468'); await page.locator('#confirmPin').fill('2468'); await page.locator('#loginSubmit').click(); await page.waitForURL(portal + '/dashboard');
+    } else {
+      await context.addInitScript(() => sessionStorage.setItem('ndahi-login-challenge', JSON.stringify({ setupPin: true, phone: '670050001', code: 'NC-AAAA-1111' })));
+      await page.goto(portal + '/verify.html'); await page.getByRole('heading', { name: 'Create your PIN.' }).waitFor();
+      assert.equal(new URL(page.url()).pathname, '/verify.html');
+      await page.locator('#primary').fill('2468'); await page.locator('#confirm').fill('2468'); await page.locator('#submitLabel').click(); await page.waitForURL(portal + '/dashboard');
+    }
     assert.ok((await f.store.snapshot()).customers[0].pinHash);
   }, { pendingPin: true });
   await scenario('a connected captive return skips duplicate activation and rejects an external next', async (page, context) => {

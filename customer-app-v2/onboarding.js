@@ -37,7 +37,8 @@ const fromScan = new URLSearchParams(location.search).get("from") === "scan";
 const afterPaid = (paymentId) => (fromScan && savedVoucherScan() ? "/voucher-connect.html" : purchaseVoucherDestination(paymentId));
 const paidSignIn = (paymentId) => "/login?account=1&payment=confirmed&next=" + encodeURIComponent(afterPaid(paymentId))
   + (fromScan ? "" : "&connectionPayment=" + encodeURIComponent(paymentId));
-const paidSetup = () => "/verify.html?setup=checkout" + (fromScan ? "&from=scan" : "");
+// A paid guest creates their PIN in Sign in (canvas: PhoneLogin, setup; #762).
+const paidSetup = () => "/login?setup=checkout" + (fromScan ? "&from=scan" : "");
 const api = window.NDAHI_CONFIG.apiUrl,
   $ = (selector) => document.querySelector(selector),
   money = (value) => new Intl.NumberFormat("en-CM").format(value) + " FCFA",
@@ -423,7 +424,7 @@ async function initialize() {
     if (setup) {
       clearRequestKey(); paymentInProgress = { id: setup.paymentId, status: "paid" }; renderPlans();
       notice("Payment confirmed. Finish creating your PIN to open your account.", false);
-      $("#planNotice").firstElementChild.insertAdjacentHTML("beforeend", `<a href="${h(withWifiHint("/verify.html?setup=checkout"))}">Continue PIN setup</a>`);
+      $("#planNotice").firstElementChild.insertAdjacentHTML("beforeend", `<a href="${h(withWifiHint("/login?setup=checkout"))}">Continue PIN setup</a>`);
       return;
     }
     await restoreSavedCheckout();

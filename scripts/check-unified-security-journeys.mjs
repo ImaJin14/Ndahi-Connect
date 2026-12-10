@@ -127,16 +127,14 @@ try {
     await pinChange(page); await page.getByRole("button", { name: pinSave, exact: true }).click(); await pinChanged(page);
     await page.locator('[data-security-panel="recovery"]').click(); await page.getByRole("link", { name: "Recover a forgotten PIN", exact: true }).waitFor();
   }, { unsupported: true, blockedStorage: true });
-  for (const action of ["passkey", "pin", "backup"]) await scenario(`lost ${action} reply is reconciled through a receipt without repeating its mutation`, async ({ page, context }) => {
+  for (const action of ["passkey", "pin"]) await scenario(`lost ${action} reply is reconciled through a receipt without repeating its mutation`, async ({ page, context }) => {
     let requests = 0;
-    const path = action === "passkey" ? "/api/account/passkeys/verify" : action === "pin" ? "/api/account/security/pin" : "/api/account/security/account-backup/generate";
+    const path = action === "passkey" ? "/api/account/passkeys/verify" : "/api/account/security/pin";
     await page.route("**" + path, async route => { requests++; const response = await route.fetch(); assert.equal(response.status(), 200); await route.fulfill({ response, body: "{lost JSON" }); });
     if (action === "passkey") {
       await virtualKey(page, context); await open(page, "passkeys"); await page.locator("#addCustomerPasskey").click(); await page.locator('[data-passkey-owner-proof] [name="pin"]').fill("2468"); await page.getByRole("button", { name: "Confirm with PIN", exact: true }).click(); await success(page, "Passkey added.");
-    } else if (action === "pin") {
-      await open(page); await pinChange(page); await page.getByRole("button", { name: pinSave, exact: true }).click(); await pinChanged(page);
     } else {
-      await open(page, "recovery"); await page.locator("#backupCodeSettings>summary").click(); await page.locator('#accountBackup [name="currentPin"]').fill("2468"); await page.getByRole("button", { name: "Generate codes with PIN", exact: true }).click(); await page.locator("#securityMessage").getByText(/response was lost/).waitFor(); assert.equal(await page.locator("#accountBackupOutput code").count(), 0);
+      await open(page); await pinChange(page); await page.getByRole("button", { name: pinSave, exact: true }).click(); await pinChanged(page);
     }
     assert.equal(requests, 1);
   });
@@ -153,12 +151,20 @@ try {
     await success(page, "Security refreshed. Review your current settings before trying again.");
     assert.equal(await page.locator("[data-remove-passkey]").count(), 1); assert.equal(requests, 1);
   });
-  await scenario("backup codes stay private, download once and disappear on Escape with restored focus", async ({ page }) => {
-    await open(page, "recovery"); await page.locator("#backupCodeSettings>summary").click(); await page.locator('#accountBackup [name="currentPin"]').fill("2468"); await page.getByRole("button", { name: "Generate codes with PIN", exact: true }).click();
-    await page.getByRole("heading", { name: "Save your account backup codes", exact: true }).waitFor(); assert.equal(await page.locator("#accountBackupOutput code").count(), 5);
-    const download = page.waitForEvent("download"); await page.getByRole("button", { name: "Download codes", exact: true }).click(); assert.equal((await download).suggestedFilename(), "ndahi-account-backup-codes.txt");
-    await page.keyboard.press("Escape"); assert.equal(await page.locator("#accountBackupOutput code").count(), 0); // v1 returns focus to the summary; v2 closes the page back to Account.
-    if (uiV2) await page.waitForURL(/#account$/); else assert.equal(await page.locator("#securityManager>summary").evaluate(node => node === document.activeElement), true);
+  // PIN or passkey only (#762): no account backup codes are offered or issued,
+  // on either version; recovery is email or support.
+  await scenario("no account backup codes are offered, and the API issues none", async ({ page }) => {
+    await open(page, "recovery"); await page.getByRole("link", { name: "Recover a forgotten PIN", exact: true }).waitFor();
+    assert.equal(await page.locator("#backupCodeSettings, #accountBackup, #accountBackupOutput").count(), 0);
+    assert.equal(await page.getByRole("button", { name: /Generate codes/ }).count(), 0);
+    assert.doesNotMatch(await page.locator('[data-security-content="recovery"]').textContent(), /backup code/i);
+    const refused = await page.evaluate(async (base) => {
+      const { csrfToken } = await (await fetch(base + "/api/account/dashboard", { credentials: "include" })).json();
+      const reply = await fetch(base + "/api/account/security/account-backup/generate", { method: "POST", credentials: "include", headers: { "content-type": "application/json", "x-csrf-token": csrfToken }, body: JSON.stringify({ currentPin: "2468" }) });
+      return { status: reply.status, body: await reply.json() };
+    }, api);
+    assert.equal(refused.status, 410); assert.equal(refused.body.code, "BACKUP_CODES_RETIRED"); assert.equal(refused.body.codes, undefined);
+    assert.equal((await f.store.snapshot()).customers[0].accountBackupCodes, undefined);
   });
   console.log(`PASS ${checks} unified security browser journeys`);
 } finally {

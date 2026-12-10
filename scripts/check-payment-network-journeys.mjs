@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createServer, createStore } from '../server.mjs';
 import { createStaticServer } from '../static-server.mjs';
-import { uiV2 } from './portal-tabs.mjs';
+import { uiV2, isPinSetup } from './portal-tabs.mjs';
 const store=createStore({persistent:false});let now=new Date();
 const website=http.createServer();await new Promise(r=>website.listen(0,'127.0.0.1',r));const portal=`http://127.0.0.1:${website.address().port}`;
 const server=createServer({store,now:()=>now,env:{NODE_ENV:'test',PAYMENT_MODE:'mock',EMAIL_MODE:'mock',MIKROTIK_MODE:'mock',OMADA_MODE:'mock',BILLING_WORKER_ENABLED:'false',SESSION_COOKIE_SECURE:'false',CUSTOMER_APP_URL:portal}});
@@ -45,7 +45,7 @@ try{
    await page.locator('#requestPayment').dblclick();await page.locator('#confirm').waitFor();
    let s=await store.snapshot();const payment=s.payments.find(p=>p.payerPhone==='690123459');assert.equal(payment.network,'orange');assert.equal(s.payments.length,baseline.payments.length+1);
    await post(`/api/payments/${payment.id}/confirm`);await post(`/api/payments/${payment.id}/confirm`);
-   await page.locator('#confirm').click();await page.waitForURL('**/verify.html?setup=checkout');s=await store.snapshot();assert.equal(s.vouchers.filter(v=>v.customerId===payment.customerId).length,1);
+   await page.locator('#confirm').click();await page.waitForURL(isPinSetup);s=await store.snapshot();assert.equal(s.vouchers.filter(v=>v.customerId===payment.customerId).length,1);
   });
   await scenario('lost creation response recovers the original manually corrected payer/provider without another charge',async page=>{
    await open(page);await details(page,'670123458');await page.getByLabel('Mobile Money network',{exact:true}).selectOption('orange');
