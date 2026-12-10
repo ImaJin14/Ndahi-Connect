@@ -60,6 +60,11 @@ test("the owner names the hotspot and the Wi-Fi page shows it", { timeout: 18000
   let { context, page, errors } = await wifiPage();
   assert.equal(await page.locator("#hotspotWifi").innerText(), "YOU'RE ON NDAHI WI-FI");
   assert.equal(await page.locator("#hotspotLede").innerText(), "Choose how you'd like to get online.");
+  // The quick-start guide's row, right above the store link (owner, 10 Dec; canvas: PhoneHotspot).
+  assert.equal(await page.locator('.portal-hotspot__guide [data-i18n="hotspotGuide"]').innerText(), "How it works: read the guide");
+  assert.match(await page.locator(".portal-hotspot__guide").getAttribute("href"), /^\/guide\.html/);
+  const [guideBox, storeBox] = await Promise.all([page.locator(".portal-hotspot__guide").boundingBox(), page.locator(".portal-hotspot__store").boundingBox()]);
+  assert.ok(Math.abs(guideBox.y + guideBox.height - storeBox.y) <= 1, `the store link follows the guide's row (${guideBox.y + guideBox.height} vs ${storeBox.y})`);
   await context.close();
 
   // The owner names it in Network setup → More network tools.
@@ -94,6 +99,7 @@ test("the owner names the hotspot and the Wi-Fi page shows it", { timeout: 18000
   ({ context, page, errors } = await wifiPage("fr"));
   await page.waitForFunction(() => /Bamenda/.test(document.getElementById("hotspotLede").textContent));
   assert.equal(await page.locator("#hotspotLede").innerText(), "Choisissez comment vous connecter à NDAHI Bamenda (FR).");
+  assert.equal(await page.locator('.portal-hotspot__guide [data-i18n="hotspotGuide"]').innerText(), "Comment ça marche : lire le guide");
   await page.screenshot({ path: `${screenshots}/hotspot-390-fr.png`, fullPage: true });
   assert.deepEqual(errors, []);
   await context.close();
