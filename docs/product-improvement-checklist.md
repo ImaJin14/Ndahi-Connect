@@ -3011,7 +3011,7 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 
 ## Batch 36, Batch A: money and connection correctness (10 December 2026)
 
-Statuses as of 10 December. All five PRs are marked ready for review: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 36 in `docs/redesign/merge-batches.json`, tracker #429).
+Statuses as of 10 December. All five PRs are **implemented, tested and merged** (10 December, with the plan PR #750); production deploys them as main's checks pass. **Not physically verified.** None needs a switch or a Render setting. The plan is batch 36 in `docs/redesign/merge-batches.json` (tracker #429).
 
 - [ ] **PAY-745 — A card return never says "not charged" while the result is unknown** ([#745](https://github.com/ImaJin14/Ndahi-Connect/issues/745); PR #754).
   - A card checkout is called not charged only when Flutterwave confirms a failure or cancellation, has no transaction for our reference, or the checkout never reached Flutterwave.
@@ -3047,7 +3047,7 @@ Statuses as of 10 December. All five PRs are marked ready for review: **implemen
 
 ## Batch 37, Batch B: Wi-Fi and account screens (10 December 2026)
 
-Statuses as of 10 December. All five PRs are marked ready for review: **implemented and tested, not merged, not deployed, not physically verified.** None needs a switch or a Render setting. The plan is PR #750 (batch 37).
+Statuses as of 10 December. All five PRs are **implemented, tested and merged** (10 December); production deploys them as main's checks pass. **Not physically verified.** None needs a switch or a Render setting. The plan is batch 37.
 
 - [ ] **WIFI-759 — The Wi-Fi start page waits on a neutral check instead of flashing one screen into another** ([#759](https://github.com/ImaJin14/Ndahi-Connect/issues/759); PR #763).
   - `/hotspot` opens on "Checking your connection…" (EN/FR) under the brand head. Once `/api/account/connectivity` answers, it shows exactly one screen: the choices, the connect card, or nothing during a redirect.
@@ -3075,7 +3075,7 @@ Found on the way, not in the batch: #770 (the saved voucher page's Print slip op
 
 ## Batch 38, Batch C: admin speed, staff PIN reset, departed devices, voucher save (10 December 2026)
 
-Statuses as of 10 December. All four PRs are marked ready for review: **implemented and tested, not merged, not deployed, not physically verified.** C3 (#766, Home WISP 25/6 speed limit) was dropped: the owner sets speeds on the access points. The plan is PR #750 (batch 38).
+Statuses as of 10 December. All four PRs are **implemented, tested and merged** (10 December); production deploys them as main's checks pass. **Not physically verified.** C3 (#766, Home WISP 25/6 speed limit) was dropped: the owner sets speeds on the access points. The plan is batch 38.
 
 - [ ] **ADMIN-683 — Admin pages read their own rows from the database, step 2 part 1** ([#683](https://github.com/ImaJin14/Ndahi-Connect/issues/683); PR #780, `Refs #683`).
   - Payments, Security events, Events, the Audit log and Cash & settlements no longer read the whole state. Payments is searched, counted and paged in PostgreSQL (`$page`). Search keeps a superset in SQL (A–Z lowered under the "C" collation) and JavaScript makes the final check, as before.
