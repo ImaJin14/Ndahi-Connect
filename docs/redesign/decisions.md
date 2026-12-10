@@ -553,3 +553,13 @@ This changes "New signup addresses need confirmation" for addresses typed when b
 - **The confirmation link is sent at once,** when the payment is confirmed. It is the same link Edit profile sends, working once, within 30 minutes. Opening it confirms the address, and the customer signs in again, as for any email change.
 - **Account shows it** (`PhoneAccount`, `email=unconfirmed`). Security's first row is the address with "Not confirmed" and **Confirm**. Confirm asks for the PIN, as Edit profile does, then sends a new link. While a link is out, the row reads "Link sent. Open it to confirm." (`email=sent`). Once confirmed, the row goes away.
 - **Never for sign-in or recovery until confirmed.** Forgot PIN, staff's "Send PIN reset email" and account recovery use only a confirmed address.
+
+## Buy a bundle with a bundle already running says what is running, signed in (10 Dec, #749)
+
+Signed in, with a bundle running, Buy a bundle showed the signed-out answer: "…Bundles cannot be stacked, renewed or switched until expiry or data exhaustion. Sign in to connect and continue using your existing bundle." The customer was already signed in.
+
+- **The plan step (canvas: `PhoneBuyBundle`, `current`, `running` and `waiting`):** under "Choose your bundle", a card says what is running and what buying now does. Running: "Your bundle is still running", its terms ("Personal Unlimited · 7 days · 2 devices"), "Ends Fri 11 Dec · 1 day 13 h left", then "Bundles don't stack, so you can buy your next one for yourself once this one ends. You can buy one for someone else now. Why?". Waiting to start: "Your bundle is waiting to start", its terms, "Starts when you first connect a device to NDAHI Wi-Fi", and the same line with "once this one has started and ended". **See my bundle** (Internet) and **Buy for someone else** sit under it.
+- The bundle choices stay, so prices can still be compared. The usual "You can buy once your current bundle has ended. Rules" line gives way to the card. The button reads **Available when your bundle ends** and stays disabled.
+- **If a bundle starts while the page is open,** Pay Now gets "Your bundle is already running, so this payment wasn't started. Bundles don't stack.", with **See my bundle** and **Back to bundles**. No payment is created; the server already refuses it (`ACTIVE_BUNDLE_EXISTS`).
+- **Signed out,** nothing changes: the server's answer, with **Sign in to connect**, is right for a phone number whose account has a bundle running. Desktop Buy a bundle keeps its one line under Pay Now (#589).
+- English and French.
