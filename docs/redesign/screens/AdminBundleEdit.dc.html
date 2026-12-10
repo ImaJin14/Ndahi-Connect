@@ -78,7 +78,7 @@ a{color:#003b2b}a:hover{color:#062a20}
                 <input class="in" aria-label="Other number of device slots" inputmode="numeric" value="{{slotsValue}}" onInput="{{setSlots}}" style="width: 80px">
               </div>
               <sc-if value="{{slotsBad}}" hint-placeholder-val="{{ false }}"><p class="err" role="alert">Between 1 and 10 device slots.</p></sc-if>
-              <p class="hint">Each slot is bound to one device's Wi-Fi address when it signs in. When all slots are used, new devices are refused, even if a registered one is offline.</p>
+              <p class="hint">{{slotsHint}}</p>
             </div>
           </sc-if>
           <sc-if value="{{isWisp}}" hint-placeholder-val="{{ false }}">
@@ -141,7 +141,7 @@ a{color:#003b2b}a:hover{color:#062a20}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"type":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"$preview":{"width":1280,"height":1460}}'>
+<script type="text/x-dc" data-dc-script data-props='{"type":{"editor":"enum","options":["personal","wisp"],"default":"personal"},"release":{"editor":"enum","options":["off","on"],"default":"off"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":1280,"height":1460}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -169,8 +169,19 @@ class Component extends DCLogic {
     const suggested = wisp ? `Home WISP Unlimited · ${vText}` : `Personal Unlimited · ${vText} · ${n} device${n === 1 ? '' : 's'}`;
     const invalid = priceBad || validityBad || slotsBad;
     const unpub = s.pub === 'unpub' || s.archived;
+    // release: WIFI_RELEASE_DEPARTED_DEVICES on the API (#769). Off: today's
+    // wording, a registered device keeps its slot while offline. On: a slot
+    // frees a few minutes after the router disconnects its device. lang covers
+    // this hint only; the rest keeps its English drawing (the admin's French
+    // for it doesn't change).
+    const freed = (this.props.release ?? 'off') === 'on', fr = (this.props.lang ?? 'en') === 'fr';
+    const slotsHint = fr
+      ? (freed ? "Chaque emplacement est lié à l'adresse Wi-Fi d'un appareil lors de sa connexion. Quand tous les emplacements sont pris, les nouveaux appareils sont refusés. Un emplacement se libère quelques minutes après que le routeur a déconnecté son appareil."
+        : "Chaque emplacement est lié à l'adresse Wi-Fi d'un appareil lors de sa connexion. Quand tous les emplacements sont pris, les nouveaux appareils sont refusés, même si un appareil enregistré est hors ligne.")
+      : (freed ? "Each slot is bound to one device's Wi-Fi address when it signs in. When all slots are used, new devices are refused. A slot frees a few minutes after the router disconnects its device."
+        : "Each slot is bound to one device's Wi-Fi address when it signs in. When all slots are used, new devices are refused, even if a registered one is offline.");
     return {
-      types, units, pubs, slots,
+      types, units, pubs, slots, slotsHint,
       isPersonal: s.type === 'personal', isWisp: wisp,
       titleName: s.archived ? suggested + ' (archived)' : suggested, nameValue: suggested, suggested,
       price: s.price, setPrice: (e) => set({ price: e.target.value }), priceBad, priceClass: priceBad ? 'in bad' : 'in',

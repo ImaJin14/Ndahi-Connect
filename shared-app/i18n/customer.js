@@ -1006,6 +1006,8 @@ export const en = {
   slotsFill: "To fill it, connect the new device to NDAHI Wi-Fi and sign in on it. Or show it a pairing code from here.",
   slotsFullTitle: "All slots are in use.",
   slotsFullBody: "A new device can't connect, even while one of yours is off. Replace a device to move its slot. Your bundle's end date never changes.",
+  // With WIFI_RELEASE_DEPARTED_DEVICES on (#769): a device the router disconnected frees its slot.
+  slotsFullBodyReleased: "A new device can connect a few minutes after one of yours leaves NDAHI Wi-Fi. To connect it now, replace a device. Your bundle's end date never changes.",
   // A private Wi-Fi address (#649; canvas PhoneDevices, PhoneWifiConnected).
   slotsPrivate: "Private address",
   slotsPrivateKeep: "keep it the same",
@@ -2608,6 +2610,7 @@ export const fr = {
   slotsFill: "Pour l’occuper, connectez le nouvel appareil au Wi-Fi NDAHI et connectez-vous dessus. Ou montrez-lui un code d’appairage d’ici.",
   slotsFullTitle: "Tous les emplacements sont utilisés.",
   slotsFullBody: "Un nouvel appareil ne peut pas se connecter, même si l’un des vôtres est éteint. Remplacez un appareil pour libérer son emplacement. La date de fin de votre forfait ne change jamais.",
+  slotsFullBodyReleased: "Un nouvel appareil peut se connecter quelques minutes après qu’un des vôtres a quitté le Wi-Fi NDAHI. Pour le connecter tout de suite, remplacez un appareil. La date de fin de votre forfait ne change jamais.",
   slotsPrivate: "Adresse privée",
   slotsPrivateKeep: "gardez la même",
   privateIphoneLabel: "iPhone :",

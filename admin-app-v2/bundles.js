@@ -93,7 +93,7 @@ export function mountBundleEdit(host, { call, setHead, statusHost, speedLimitsOn
       : `<div><span class="admin-edit__lbl" id="editSlotsLabel">${h(L("adminEditSlots"))}</span>
       <div class="admin-edit__chips" role="group" aria-labelledby="editSlotsLabel">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" class="admin-edit__chip" data-edit-slots="${n}" aria-pressed="${String(f.slots).trim() === String(n)}">${n}</button>`).join("")}
         <span class="admin-edit__or">${h(L("adminEditOr"))}</span><input class="admin-edit__in admin-edit__in--slots${shown(d, "slots") ? " admin-edit__in--bad" : ""}" id="editSlots" name="slots" aria-label="${h(L("adminEditOtherSlots"))}" inputmode="numeric" value="${h(f.slots)}" autocomplete="off"></div>
-      ${err("slots", "adminEditSlotsError")}<p class="admin-edit__hint">${h(L("adminEditSlotsHint"))}</p></div>`}
+      ${err("slots", "adminEditSlotsError")}<p class="admin-edit__hint">${h(L(data?.releaseDeparted === true ? "adminEditSlotsHintReleased" : "adminEditSlotsHint"))}</p></div>`}
     <div><span class="admin-edit__lbl">${h(L("adminEditData"))}</span><div class="admin-edit__lock">${h(L("adminBundleUnlimited"))}</div></div>
   </section>
   <section class="nd-panel admin-edit__panel" aria-labelledby="editSale"><h2 class="admin-edit__h2" id="editSale">${h(L("adminEditOnSale"))}</h2>
