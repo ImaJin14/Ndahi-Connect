@@ -2974,3 +2974,18 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
   - **Implemented and tested (#741):** the script is deleted, and `login.html`, `index.html` and `onboarding.html` no longer load it. Home customers still reach `/home-router.html` from the Home bundle card, Account → Home WISP router, Internet, the buy flow and the dashboard's router controls. v1 is frozen and unchanged.
   - **Deployed 10 Dec 2026:** production served `491d1686` from 00:13 UTC. Checked on production at 390 px and 1280 px, signed out, with `/api/home/config` enabled: `/login` and `/onboarding.html` show no NDAHI Home link and have no page errors, and none of `/login`, `/onboarding.html` or `/dashboard` references `home-entry.js`.
   - **Found on the way:** the main commit's first run failed `test/redesign-browser/device-slots.test.mjs` ("2 of 2 in use" instead of "2 of 2 used"), which held the deploy until a re-run passed. It's a race between two writers of the Devices count: #742.
+
+## PIN or passkey only: Create your PIN in Sign in (#762, 10 December 2026)
+
+- [-] **AUTH-PIN-ONLY — no new account backup codes, and Create your PIN is part of the v2 Sign in page**
+  - **Asked by the owner, 10 Dec (Batch B, item B5):** "PIN or passkey only: remove backup-code generation, keep accepting existing codes, remove verify.html and verify.js, and redirect to the v2 sign-in." Recorded in `docs/redesign/decisions.md` ("PIN or passkey only: Create your PIN moves into Sign in"). The PhoneLogin board has the new states (`setup`: checkout, voucher, expired; `lang`: en, fr).
+  - **Implemented and tested:**
+    - A paid guest creates the PIN on `/login?setup=checkout`: the masked number (read-only), two PIN fields, and **Create PIN and continue**. They land where `verify.html` sent them: the paid bundle's connection step, or the scan they came from. The API calls and the one-use, 10-minute grant are unchanged.
+    - When the grant has run out or was used, Sign in says "Your PIN setup has ended." with what to do and Contact support. It doesn't offer "Buy your first bundle".
+    - A voucher sign-in on an account without a PIN shows the drawn "Create your PIN" state.
+    - `customer-app-v2/verify.html` and `verify.js` are deleted. On v2, `/verify.html` (any query) redirects to `/login` with the same query. v1 keeps its own page.
+    - The API refuses to make account backup codes (`410 BACKUP_CODES_RETIRED`). Codes customers saved earlier still reset a PIN at `/api/account/pin-reset/backup`, which the frozen v1 Forgot PIN uses. Account → PIN & passkeys → Recovery offers email or support only, in English and French.
+    - Sign in now follows the French choice made in Account. Until now it was always in English.
+    - The support recovery code (Admin → customer → Recover PIN) is unchanged.
+    - Tests: `test/verify-redirect.test.mjs`, `test/redesign-browser/phone-sign-in-setup.test.mjs`, and the account-recovery and unified-security API suites. The guest-checkout journeys run on both UI lanes.
+  - **Not deployed. Not physically verified.**

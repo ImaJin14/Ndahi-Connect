@@ -29,7 +29,9 @@ test("every static customer and admin button belongs to a handled form or click 
   assert.match(files.accountSecurity, /data-rename-passkey/);
   assert.match(files.customerApp, /data-revoke-session/);
   assert.match(files.customerApp, /mountAccountSecurity/);
-  assert.match(files.accountRecovery, /accountBackup/);
+  // No account backup codes are made any more (#762): only the PIN form is mounted.
+  assert.match(files.accountRecovery, /querySelector\("#changePin"\)/);
+  assert.doesNotMatch(files.accountRecovery, /accountBackup|account-backup/);
   assert.match(files.customerApp, /#logoutEverywhere"\)/);
   assert.match(files.customerLoginJs, /#login"\)\.onsubmit/);
   assert.match(files.customerVerifyJs, /#verify"\)\.onsubmit/);

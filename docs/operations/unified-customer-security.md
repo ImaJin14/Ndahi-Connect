@@ -41,6 +41,10 @@ Refresh security and sign-in, without claiming success. If the PIN response and 
 new session cookie were both lost, the user signs in using the new PIN. Existing
 email/backup/audited-support recovery stays reachable at `/forgot-pin` and Help.
 
+Account backup codes are no longer issued (#762): the generate and options routes
+answer `410 BACKUP_CODES_RETIRED`, and codes saved earlier still reset a PIN at
+`/api/account/pin-reset/backup`. What follows describes how they were issued.
+
 Backup codes are Argon2id-hashed in storage and shown only in the successful
 mutation response. A receipt cannot retrieve them. If generation committed but the
 response was lost, the customer waits for the existing one-minute rate limit and
