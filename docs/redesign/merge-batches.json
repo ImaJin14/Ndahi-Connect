@@ -855,11 +855,21 @@
   },
   {
    "batch": 35,
-   "name": "Owner tasks: checks on the router (no PR; done when the owner closes the issue)",
+   "name": "Owner tasks: checks on the router, and one design decision (no PR; done when the owner closes the issue)",
    "items": [
     {
      "issue": 628,
      "title": "Router: on-site checks for the upload speed limit and the daily configuration backup (owner)",
+     "owner": true
+    },
+    {
+     "issue": 743,
+     "title": "Departed-device release: on-site test, board wording and switching it on (owner)",
+     "owner": true
+    },
+    {
+     "issue": 720,
+     "title": "Design differences in the mobile-flow release (Codex's work, 5 Dec)",
      "owner": true
     }
    ]
