@@ -3104,3 +3104,11 @@ Statuses as of 10 December. All four PRs are **implemented, tested and merged** 
   - Voucher-code connect is on in production, so this goes live with the deploy after the merge.
   - Tests: `test/voucher-code-connect.test.mjs`, `test/targeted-device-actions-681.test.mjs`, `test/redesign-browser/voucher-save-proof-767.test.mjs`.
   - **Not yet:** on-site tests 11–13 in `docs/operations/voucher-code-connect.md` after deploy; tests 1–10 from #684 are still unconfirmed.
+
+## Release follow-ups after Batches A, B and C (10 December 2026)
+
+Statuses as of 10 December. Both are **test-only, merged**; no customer or admin behaviour changed.
+
+- [x] **The card journey after #762** ([#781](https://github.com/ImaJin14/Ndahi-Connect/issues/781); PR #782). #754 added a step waiting for `verify.html?setup=checkout`, which #772 retired in v2; a paid card checkout that was still checking now opens Sign in. "Browser journeys on UI v2" had failed on every main commit from #772 on, so production stayed on #771 (`be3742b5`). The whole v2 journeys job passed locally before the merge.
+- [x] **The voucher scanner test no longer races its dialog** ([#774](https://github.com/ImaJin14/Ndahi-Connect/issues/774); PR #783). `test/redesign-browser/get-connected.test.mjs` failed about 1 run in 3 on a loaded machine because the dialog closes about a second after the code is read. The page now reports the dialog as it opens; six parallel runs passed, and a dialog that does not open still fails the test.
+- [ ] **Production:** Batches A–C, #782 and #783 are live once `/api/health` names this commit or a later one; then the changed pages are checked on production, signed out.
