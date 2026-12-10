@@ -211,6 +211,22 @@ function phoneCardWait(payment, amount, { extra = "", problem = "" } = {}) {
   ? `<button type="button" class="buy-phone__btn buy-phone__btn--secondary" id="cardReopen">${h(cardReopenLabel())}</button>` : ""}${problem}`)}`;
 }
 
+// Back from the card page while Flutterwave's answer is unknown (#745;
+// PhoneBuyBundle cardResult=checking): never "not charged", and nothing here
+// opens the card page or starts another payment. The screen keeps checking.
+export function phoneCardChecking(payment) {
+  const { amount } = charged(payment);
+  const reference = payment.reference || payment.providerReference || payment.id;
+  return `<div class="buy-phone__stage buy-phone__stage--center" data-card-checking="${h(payment.id)}">
+  <div class="buy-phone__icon buy-phone__icon--wait"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2"></path></svg></div>
+  <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L("cardCheckingTitle"))}</h1>
+  <p class="buy-phone__line" id="paymentRequestSummary">${h(L("cardCheckingLine", { amount }))}</p>
+  <p class="buy-phone__checking" role="status"><strong>${h(L("cardStillChecking"))}</strong></p>
+  <p class="buy-phone__ref">${h(L("phoneBuyReference"))} <strong>${h(reference)}</strong></p>
+  ${SLOT}
+</div>${FOOT(`<button type="button" class="buy-phone__btn" id="phoneCheck">${h(L("phoneBuyCheck"))}</button><a class="buy-phone__problem" href="/help#payment">${h(L("cardPaymentHelp"))}</a>`)}`;
+}
+
 // Paid: the confirmation and the Wi-Fi being activated.
 export function phoneActivating(payment) {
   const { known, amount } = charged(payment);

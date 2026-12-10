@@ -62,11 +62,59 @@ test("one measured allowance covers household traffic; repeated observations nev
  f.meter.bytes=200;f.advance(15001);await f.service.run();s=await f.store.snapshot();assert.equal(s.vouchers[0].usedBytes,220);assert.equal(s.homeUsageObservations.filter(o=>o.type==="usage.high_water").length,1);
  assert.ok(s.homeOperations.length<=2,"refresh reuses a bounded durable job rather than adding a heartbeat row");
 });
-test("counter or reboot epoch discontinuity fails closed without resetting balance",async()=>{
- for(const change of [meter=>{meter.bytes=0;},meter=>{meter.epoch=null;}]){
-  const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();f.meter.bytes=100;f.advance(15001);await f.service.run();
-  change(f.meter);f.advance(15001);await f.service.run();const s=await f.store.snapshot();assert.equal(s.vouchers[0].usedBytes,120);assert.equal(s.vouchers[0].homeStatus,"accounting_review");assert.equal(f.meter.connected,false);assert.equal(s.homeOperations.at(-1).status,"needs_review");
- }
+test("a counter going backwards within one epoch, or another generation's reading, still fails closed without resetting balance",async()=>{
+ const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();f.meter.bytes=100;f.advance(15001);await f.service.run();
+ f.meter.bytes=0;f.advance(15001);await f.service.run();const s=await f.store.snapshot();assert.equal(s.vouchers[0].usedBytes,120);assert.equal(s.vouchers[0].homeStatus,"accounting_review");assert.equal(f.meter.connected,false);assert.equal(s.homeOperations.at(-1).status,"needs_review");
+ assert.equal(s.homeUsageObservations.some(o=>o.type==="accounting.epoch_rebased"),false);
+ const t=state(),v=voucher({accessMode:"home",homeGeneration:"g",usedBytes:120,homeAccounting:{base:20,raw:100,epoch:"e"}});t.vouchers.push(v);
+ assert.throws(()=>applyHomeUsage(t,v,{bytes:150,epoch:"e",generation:"other"},at),{code:"HOME_ACCOUNTING_REVIEW"});
+ assert.throws(()=>applyHomeUsage(t,v,{bytes:150,epoch:null,generation:"other"},at),{code:"HOME_ACCOUNTING_REVIEW"},"a restart never explains another generation");
+ assert.deepEqual(v.homeAccounting,{base:20,raw:100,epoch:"e"});assert.equal(v.usedBytes,120);
+});
+test("a main-router reboot rebases the ledger and the household reconnects by itself (#746)",async()=>{
+ const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();
+ f.meter.bytes=100;f.advance(15001);await f.service.run();
+ let s=await f.store.snapshot();const read=s.vouchers[0].lastUsageSyncAt,expires=s.vouchers[0].expiresAt,meterEpoch=s.vouchers[0].homeMeterId||s.vouchers[0].homeGeneration;
+ assert.equal(s.vouchers[0].usedBytes,120);
+ // The allowance the router is given when it is authorized again: quota minus the ledger's base.
+ const armed=[],authorize=f.router.authorizeHome;f.router.authorizeHome=async(input)=>{armed.push(structuredClone(input.voucher.homeAccounting));return authorize(input);};
+ // The reboot: the in-memory epoch is gone, the household's session dropped, and the counters lost what wasn't saved.
+ Object.assign(f.meter,{epoch:null,connected:false,bytes:60});f.advance(15001);await f.service.run();
+ s=await f.store.snapshot();let v=s.vouchers[0];
+ assert.equal(v.usedBytes,120,"recorded usage is kept, never reset");assert.equal(v.homeStatus,"connected");assert.equal(f.meter.connected,true);assert.equal(f.meter.epoch,meterEpoch);
+ assert.deepEqual({base:v.homeAccounting.base,raw:v.homeAccounting.raw,epoch:v.homeAccounting.epoch},{base:60,raw:60,epoch:meterEpoch});
+ assert.deepEqual(armed.map(l=>[l.base,l.raw,l.epoch]),[[60,60,null]],"authorized again from the rebased ledger: the router allows 1000-60 on a counter at 60, i.e. the 880 left");
+ assert.equal(s.homeOperations.some(o=>o.status==="needs_review"),false);assert.equal(s.payments.length,0);assert.equal(v.expiresAt,expires);
+ const rebased=s.homeUsageObservations.filter(o=>o.type==="accounting.epoch_rebased");
+ assert.equal(rebased.length,1);
+ assert.deepEqual({previousEpoch:rebased[0].previousEpoch,epoch:rebased[0].epoch,previousRaw:rebased[0].previousRaw,raw:rebased[0].raw,usedBytes:rebased[0].usedBytes,uncountedFrom:rebased[0].uncountedFrom,countersKept:rebased[0].countersKept,voucherId:rebased[0].voucherId},
+  {previousEpoch:meterEpoch,epoch:null,previousRaw:100,raw:60,usedBytes:120,uncountedFrom:read,countersKept:false,voucherId:"v1"});
+ // Later usage counts from the rebased reading, once.
+ f.meter.bytes=160;f.advance(15001);await f.service.run();f.advance(15001);await f.service.run();
+ s=await f.store.snapshot();v=s.vouchers[0];assert.equal(v.usedBytes,220);assert.equal(v.homeStatus,"connected");
+ assert.equal(s.homeUsageObservations.filter(o=>o.type==="accounting.epoch_rebased").length,1);
+});
+test("a restart that kept the counters counts them; NDAHI arming the epoch isn't another restart",()=>{
+ const s=state(),v=voucher({accessMode:"home",homeGeneration:"g",usedBytes:120,homeAccounting:{base:20,raw:100,epoch:"g"}});s.vouchers.push(v);
+ applyHomeUsage(s,v,{bytes:130,epoch:null,generation:"g"},at);
+ assert.equal(v.usedBytes,150);assert.deepEqual([v.homeAccounting.base,v.homeAccounting.raw,v.homeAccounting.epoch],[20,130,null]);
+ assert.equal(s.homeUsageObservations.at(-1).countersKept,true);
+ // The worker arms this meter's epoch on the same counters.
+ applyHomeUsage(s,v,{bytes:140,epoch:"g",generation:"g"},new Date(+at+15000));
+ assert.equal(v.usedBytes,160);assert.equal(v.homeAccounting.epoch,"g");
+ assert.equal(s.homeUsageObservations.filter(o=>o.type==="accounting.epoch_rebased").length,1);
+ // Unarmed, a counter going backwards is not a restart.
+ const u=voucher({accessMode:"home",homeGeneration:"g",usedBytes:150,homeAccounting:{base:20,raw:130,epoch:null}});
+ assert.throws(()=>applyHomeUsage(s,u,{bytes:0,epoch:null,generation:"g"},at),{code:"HOME_ACCOUNTING_REVIEW"});
+});
+test("a bundle that ends after a reboot is cut off with its usage, not held for review (#746)",async()=>{
+ const f=await fixture();await f.store.transaction(s=>requestHomeMode(s,"c1","v1","home",at));await f.service.run();
+ f.meter.bytes=100;f.advance(15001);await f.service.run();
+ Object.assign(f.meter,{epoch:null,connected:false,bytes:100});f.advance(86400001);await f.service.run();
+ const s=await f.store.snapshot();
+ assert.equal(s.vouchers[0].homeStatus,"revoked");assert.equal(s.vouchers[0].usedBytes,120);
+ assert.equal(s.homeUsageObservations.filter(o=>o.type==="authorization.cutoff_confirmed" && o.reason==="expired").length,1);
+ assert.equal(s.homeOperations.some(o=>o.status==="needs_review"),false);
 });
 test("only Home WISP Unlimited registers or uses a router; it never leaves the router (owner, 2 Dec)",()=>{
  // No Home WISP: no router can be registered, whatever else the account has, finished or archived bundles included.

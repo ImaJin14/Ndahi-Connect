@@ -382,6 +382,8 @@ body.buy-phone .buy-phone__foot .buy-phone__problem { align-self: center; displa
 @keyframes buy-phone-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .buy-phone__spinner { animation: none; } }
 .buy-phone__ref { margin: 0; color: var(--nd-muted); font-size: 13px; }
+/* Card payment still being checked (#745; PhoneBuyBundle cardResult=checking). */
+.buy-phone__checking { align-self: stretch; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45; text-align: left; }
 .buy-phone__ref strong { color: var(--nd-ink); font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 .buy-phone__active { align-self: stretch; padding: 14px; border-radius: 12px; background: var(--nd-forest); color: var(--nd-white); text-align: left; }
 .buy-phone__active p { margin: 0; }

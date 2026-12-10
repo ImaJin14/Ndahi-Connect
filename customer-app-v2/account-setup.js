@@ -63,8 +63,11 @@ async function call(path, input) {
   }
 }
 
+// A code request; a link (Edit profile, or the one sent for an email typed
+// when buying, #748) has no code to enter here, so a new code is requested.
 const pending = () =>
   dashboard.customer.pendingEmail &&
+  dashboard.customer.pendingEmail.method !== "link" &&
   Date.parse(dashboard.customer.pendingEmail.expiresAt) > Date.now()
     ? dashboard.customer.pendingEmail
     : null;
