@@ -21,20 +21,20 @@ a{color:#003b2b}a:hover{color:#062a20}
 </helmet>
 <div style="position: relative; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; min-height: 1020px; display: flex; flex-wrap: wrap">
   <aside style="flex: 0 0 240px; background: #003b2b">
-    <dc-import name="AdminSide" current="customers" hint-size="240px,860px"></dc-import>
+    <dc-import name="AdminSide" current="customers" lang="{{lang}}" hint-size="240px,860px"></dc-import>
   </aside>
   <main style="flex: 999 1 560px; min-width: 0; padding: 32px 32px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; max-width: 1080px">
-    <a href="AdminCustomers.dc.html" style="font-size: 14px; font-weight: 700">← Customers</a>
+    <a href="AdminCustomers.dc.html" style="font-size: 14px; font-weight: 700">{{s.back}}</a>
     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
       <span style="width: 60px; height: 60px; border-radius: 50%; background: #003b2b; color: #b9ee2e; display: grid; place-items: center; font-weight: 700; font-size: 22px">A</span>
       <div style="flex: 1">
         <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 32px">Amina N.</h1>
-        <p style="margin: 2px 0 0; color: #5c6963; font-size: 14px">+237 6•• •• 12 45 · amina@example.com · customer since 12 Sep</p>
+        <p style="margin: 2px 0 0; color: #5c6963; font-size: 14px">{{s.lede}}</p>
       </div>
-      <span class="pill" style="background: #eaf6d5; color: #345000; font-size: 13px">Active</span>
+      <span class="pill" style="background: #eaf6d5; color: #345000; font-size: 13px">{{s.active}}</span>
     </div>
 
-    <div role="tablist" aria-label="Customer" style="display: flex; gap: 6px; border-bottom: 1px solid #dfe5dc">
+    <div role="tablist" aria-label="{{s.customer}}" style="display: flex; gap: 6px; border-bottom: 1px solid #dfe5dc">
       <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
         <button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
       </sc-for>
@@ -43,17 +43,17 @@ a{color:#003b2b}a:hover{color:#062a20}
     <sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start">
         <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
-        <section aria-label="Bundle" class="panel">
-          <div class="row"><span style="color: #5c6963">Active bundle</span><strong>[PLAN 2]</strong></div>
-          <div class="row"><span style="color: #5c6963">Time left</span><strong>2 days 14 h</strong></div><div class="row"><span style="color: #5c6963">Used this bundle</span><strong>2.9 GB · 420 MB today</strong></div><div class="row"><span style="color: #5c6963">Device slots</span><strong>2 of 2 used</strong></div>
-          <div class="row"><span style="color: #5c6963">Ends</span><strong>25 Nov · 18:03</strong></div>
-          <div class="row"><span style="color: #5c6963">Home WISP router</span><strong>None registered</strong></div>
-          <div class="row" style="border-bottom: 0"><span style="color: #5c6963">Voucher code</span><strong style="font-family: ui-monospace, Menlo, monospace; letter-spacing: .06em">HX7D-2KQM</strong></div>
+        <section aria-label="{{s.bundle}}" class="panel">
+          <div class="row"><span style="color: #5c6963">{{s.activeBundle}}</span><strong>[PLAN 2]</strong></div>
+          <div class="row"><span style="color: #5c6963">{{s.timeLeft}}</span><strong>{{s.timeLeftValue}}</strong></div><div class="row"><span style="color: #5c6963">{{s.used}}</span><strong>{{s.usedValue}}</strong></div><div class="row"><span style="color: #5c6963">{{s.slots}}</span><strong>{{s.slotsValue}}</strong></div>
+          <div class="row"><span style="color: #5c6963">{{s.ends}}</span><strong>{{s.endsValue}}</strong></div>
+          <div class="row"><span style="color: #5c6963">{{s.router}}</span><strong>{{s.routerValue}}</strong></div>
+          <div class="row" style="border-bottom: 0"><span style="color: #5c6963">{{s.code}}</span><strong style="font-family: ui-monospace, Menlo, monospace; letter-spacing: .06em">HX7D-2KQM</strong></div>
           <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px">
-            <button type="button" class="go" onClick="{{openPrint}}">Print voucher</button>
-            <a class="go2" href="AdminVoucherDetail.dc.html" style="display: flex; align-items: center; text-decoration: none">Open voucher</a>
+            <button type="button" class="go" onClick="{{openPrint}}">{{s.print}}</button>
+            <a class="go2" href="AdminVoucherDetail.dc.html" style="display: flex; align-items: center; text-decoration: none">{{s.openVoucher}}</a>
           </div>
-          <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">For a customer who lost the code or wants to connect another device.</p>
+          <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">{{s.printNote}}</p>
         </section>
         </sc-if>
         <sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
@@ -79,27 +79,59 @@ a{color:#003b2b}a:hover{color:#062a20}
           <p style="margin: 10px 0 0; color: #5c6963; font-size: 13px">No bundle running. The customer can buy one, or you can give one.</p>
         </section>
         </sc-if>
-        <section aria-label="Support actions" class="panel" style="display: flex; flex-direction: column; gap: 10px">
-          <h2 style="margin: 0 0 4px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">Support actions</h2>
-          <button type="button" class="go2">Send PIN reset email</button>
-          <button type="button" class="go2">Remove lost passkeys</button>
-          <a class="go2" href="AdminVouchers.dc.html" style="display: flex; align-items: center; justify-content: center; text-decoration: none">Give a voucher (sold or gift)</a>
-          <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">Revoke current subscription</button>
-          <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">Suspend customer</button>
-          <p style="margin: 0; color: #5c6963; font-size: 13px">Each action asks you to confirm and is written to the audit log.</p>
+        <section aria-label="{{s.support}}" class="panel" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0 0 4px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">{{s.support}}</h2>
+          <button type="button" class="go2">{{s.sendReset}}</button>
+          <!-- Reset PIN (owner, 10 Dec, #765): owners only, as the server; not for a suspended customer. -->
+          <button type="button" class="go2" onClick="{{openReset}}">{{s.resetPin}}</button>
+          <button type="button" class="go2">{{s.removePasskeys}}</button>
+          <a class="go2" href="AdminVouchers.dc.html" style="display: flex; align-items: center; justify-content: center; text-decoration: none">{{s.give}}</a>
+          <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">{{s.revoke}}</button>
+          <button type="button" class="go2" style="color: #a73535; border-color: #e3b4b4">{{s.suspend}}</button>
+          <p style="margin: 0; color: #5c6963; font-size: 13px">{{s.supportNote}}</p>
         </section>
       </div>
+      <!-- reset (#765): the support-code form under the support actions, then the code, shown once. -->
+      <sc-if value="{{resetForm}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="rpT" class="panel" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 id="rpT" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">{{s.rpTitle}}</h2>
+        <p style="margin: -4px 0 0; max-width: 760px; color: #3d4a44; font-size: 14px; line-height: 1.5">{{s.rpLede}}</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">{{s.rpCase}}<input value="SUP-1210-014" style="min-height: 44px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 9px; background: #ffffff; font: 500 14px 'DM Sans', sans-serif; color: #10241c"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">{{s.rpMethod}}<select style="min-height: 44px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 9px; background: #ffffff; font: 500 14px 'DM Sans', sans-serif; color: #10241c"><option>{{s.rpInPerson}}</option><option>{{s.rpChannel}}</option></select></label>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">{{s.rpReason}}<textarea rows="3" style="padding: 10px 12px; border: 1px solid #b8c7bd; border-radius: 9px; background: #ffffff; font: 500 14px/1.45 'DM Sans', sans-serif; color: #10241c; resize: vertical">{{s.rpReasonSample}}</textarea></label>
+        <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 600"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0; accent-color: #003b2b">{{s.rpConfirm}}</label>
+        <p style="margin: 0; color: #5c6963; font-size: 13px">{{s.rpProof}}</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" class="go" onClick="{{issue}}">{{s.rpSubmit}}</button>
+          <button type="button" class="go2" onClick="{{closeReset}}">{{s.cancel}}</button>
+        </div>
+        <sc-if value="{{resetRefused}}" hint-placeholder-val="{{ false }}">
+          <p role="alert" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fdecec; color: #8a2a2a; font-size: 14px; font-weight: 600">{{s.rpRefused}}</p>
+        </sc-if>
+      </section>
+      </sc-if>
+      <sc-if value="{{resetIssued}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="rpI" class="panel" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 id="rpI" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 20px">{{s.rpIssued}}</h2>
+        <p role="note" style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>{{s.rpOnce}}</strong> {{s.rpOnceNote}}</p>
+        <code style="display: block; padding: 14px 16px; border-radius: 10px; background: #eef3e9; color: #10241c; font: 600 20px ui-monospace, Menlo, monospace; letter-spacing: .04em; word-break: break-all">{{supportCode}}</code>
+        <p style="margin: 0; color: #3d4a44; font-size: 14px; line-height: 1.5">{{s.rpNext}}</p>
+        <button type="button" class="go2" style="align-self: flex-start" onClick="{{closeReset}}">{{s.rpClose}}</button>
+      </section>
+      </sc-if>
       <section aria-labelledby="ptsH" class="panel" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 18px 22px">
         <div>
           <h2 id="ptsH" style="margin: 0; color: #4d6b00; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">Points</h2>
-          <p style="margin: 2px 0 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 30px; line-height: 1.1">1,240</p>
+          <p style="margin: 2px 0 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 30px; line-height: 1.1">{{s.points}}</p>
         </div>
         <div style="flex: 1 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 24px; font-size: 14px">
-          <span><span style="display: block; color: #5c6963; font-size: 12px">Worth</span><strong>about 6,200 XAF in bundles</strong></span>
-          <span><span style="display: block; color: #5c6963; font-size: 12px">Expiring next</span><strong>180 on 12 Feb 2027</strong></span>
-          <span><span style="display: block; color: #5c6963; font-size: 12px">Referral code</span><strong style="font-family: ui-monospace, Menlo, monospace">AMINA-7K2</strong> · 2 friends joined</span>
+          <span><span style="display: block; color: #5c6963; font-size: 12px">{{s.worth}}</span><strong>{{s.worthValue}}</strong></span>
+          <span><span style="display: block; color: #5c6963; font-size: 12px">{{s.expiring}}</span><strong>{{s.expiringValue}}</strong></span>
+          <span><span style="display: block; color: #5c6963; font-size: 12px">{{s.referral}}</span><strong style="font-family: ui-monospace, Menlo, monospace">AMINA-7K2</strong> · {{s.friends}}</span>
         </div>
-        <button type="button" class="go2" onClick="{toPoints}">See points</button>
+        <button type="button" class="go2" onClick="{toPoints}">{{s.seePoints}}</button>
       </section>
     </sc-if>
     <sc-if value="{{isPoints}}" hint-placeholder-val="{{ false }}">
@@ -217,16 +249,17 @@ a{color:#003b2b}a:hover{color:#062a20}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","usage","points","money","devices"],"default":"overview"},"print":{"editor":"enum","options":["closed","open"],"default":"closed"},"bundle":{"editor":"enum","options":["running","waiting","ended"],"default":"running"},"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","usage","points","money","devices"],"default":"overview"},"print":{"editor":"enum","options":["closed","open"],"default":"closed"},"bundle":{"editor":"enum","options":["running","waiting","ended"],"default":"running"},"reset":{"editor":"enum","options":["closed","form","issued","refused"],"default":"closed"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { tab: props.tab ?? 'overview', print: (props.print ?? 'closed') === 'open', paper: 58, printed: false, corrected: false }; }
+  constructor(props) { super(props); this.state = { tab: props.tab ?? 'overview', print: (props.print ?? 'closed') === 'open', paper: 58, printed: false, corrected: false, reset: props.reset ?? 'closed' }; }
   renderVals() {
     const t = this.state.tab;
     // bundle (owner, 3 Dec): "Active bundle" only while one runs; a bundle
     // still to start reads "Waiting bundle", one that ended "Last bundle".
     const bundle = this.props.bundle ?? 'running';
     const base = 'min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: 700 14px "DM Sans", sans-serif; cursor: pointer; margin-bottom: -1px; ';
-    const tabs = [['overview', 'Overview'], ['usage', 'Usage'], ['points', 'Points'], ['money', 'Payments & orders'], ['devices', 'Devices']].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
+    const tabNames = (this.props.lang ?? 'en') === 'fr' ? ['Aperçu', 'Utilisation', 'Points', 'Paiements et commandes', 'Appareils'] : ['Overview', 'Usage', 'Points', 'Payments & orders', 'Devices'];
+    const tabs = [['overview', tabNames[0]], ['usage', tabNames[1]], ['points', tabNames[2]], ['money', tabNames[3]], ['devices', tabNames[4]]].map(([id, label]) => ({ label, sel: id === t ? 'true' : 'false', style: base + (id === t ? 'color: #003b2b; border-bottom: 3px solid #003b2b;' : 'color: #5c6963; border-bottom: 3px solid transparent;'), pick: () => this.setState({ tab: id }) }));
     // 25 Oct to today (23 Nov), MB; null where there was no bundle. Earlier
     // bundles: 28 Oct, 29 Oct – 5 Nov and 5 – 12 Nov; this one from 18 Nov.
     const mb = [null, null, null, 600, 420, 610, 780, 850, 560, 640, 690, 450, 220, 380, 300, 0, 260, 330, 310,
@@ -249,7 +282,63 @@ class Component extends DCLogic {
     const papers = [[58, 'Receipt printer · 58 mm'], [80, 'Receipt printer · 80 mm']].map(([id, label]) => ({ label, pressed: this.state.paper === id ? 'true' : 'false',
       style: pb + (this.state.paper === id ? 'border: 2px solid #003b2b; background: #f3f9e8; color: #003b2b;' : 'border: 1px solid #b8c7bd; background: #fffef9; color: #3d4a44;'),
       pick: () => this.setState({ paper: id }) }));
-    return { running: bundle === 'running', waiting: bundle === 'waiting', ended: bundle === 'ended', tabs, isOverview: t === 'overview', isUsage: t === 'usage', isPoints: t === 'points', isMoney: t === 'money', isDevices: t === 'devices',
+    // reset (owner, 10 Dec, #765): Reset PIN opens the support-code form; Verify
+    // and issue (after the owner's own PIN or passkey) shows the code once;
+    // refused is the form again with the server's refusal.
+    const reset = this.state.reset;
+    // A made-up support code of the real length (43 characters), built here so
+    // no secret-shaped string is written in the file.
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789-_';
+    const supportCode = Array.from({ length: 43 }, (_, i) => A[(i * 23 + 7) % A.length]).join('');
+    const fr = (this.props.lang ?? 'en') === 'fr';
+    const s = fr ? {
+      back: '← Clients', lede: '+237 6•• •• 12 45 · amina@example.com · client depuis le 12 sept.', active: 'Actif', customer: 'Client', bundle: 'Forfait',
+      activeBundle: 'Forfait actif', timeLeft: 'Temps restant', timeLeftValue: '2 jours 14 h', used: 'Utilisé sur ce forfait', usedValue: '2,9 Go · 420 Mo aujourd’hui',
+      slots: "Emplacements d'appareils", slotsValue: '2 sur 2 utilisés', ends: 'Fin', endsValue: '25 nov. · 18:03', router: 'Routeur Home WISP', routerValue: 'Aucun enregistré',
+      code: 'Code du bon', print: 'Imprimer le bon', openVoucher: 'Ouvrir le bon', printNote: 'Pour un client qui a perdu le code ou veut connecter un autre appareil.',
+      support: "Actions d'assistance", sendReset: 'Envoyer un e-mail de réinitialisation du PIN', resetPin: 'Réinitialiser le PIN', removePasskeys: "Retirer les clés d'accès perdues",
+      give: 'Donner un ticket (vendu ou offert)', revoke: "Révoquer l'abonnement en cours", suspend: 'Suspendre le client',
+      supportNote: "Chaque action demande une confirmation et est inscrite au journal d'audit.",
+      points: '1 240', worth: 'Valeur', worthValue: 'environ 6 200 XAF en forfaits', expiring: 'Prochaine expiration', expiringValue: '180 le 12 févr. 2027',
+      referral: 'Code de parrainage', friends: '2 amis inscrits', seePoints: 'Voir les points',
+      rpTitle: "Réinitialiser le PIN avec un code d'assistance",
+      rpLede: "Pour un client qui ne peut pas réinitialiser son PIN par e-mail. Vérifiez son identité en personne ou par un canal déjà vérifié sur le compte, puis émettez un code d'assistance. Il fonctionne une fois, pendant 15 minutes. Le client le saisit sur la page « PIN oublié ? » et choisit un nouveau PIN ; vous ne le voyez jamais. Ses sessions du portail sont fermées et ses codes de secours cessent de fonctionner.",
+      rpCase: "Référence du dossier d'assistance", rpMethod: "Vérification d'identité", rpInPerson: 'Vérifiée en personne', rpChannel: 'Canal déjà vérifié',
+      rpReason: 'Motif et notes de vérification', rpReasonSample: "PIN oublié, pas d'e-mail sur le compte. Carte d'identité vérifiée au bureau.",
+      rpConfirm: "J'ai vérifié l'identité de ce client.",
+      rpProof: "Avant l'émission du code, vous confirmez avec votre propre PIN ou clé d'accès. La demande est inscrite au journal d'audit.",
+      rpSubmit: "Vérifier et émettre le code d'assistance", cancel: 'Annuler',
+      rpRefused: "Votre PIN ou votre clé d'accès n'a pas été vérifié. Aucun code n'a été émis.",
+      rpIssued: "Code d'assistance émis", rpOnce: 'Affiché une seule fois.',
+      rpOnceNote: "Ne le donnez qu'à Amina N., en personne ou par le canal vérifié. Il fonctionne une fois, jusqu'à 18:21.",
+      rpNext: "Amina N. ouvre « PIN oublié ? » sur la page de connexion, choisit « Utiliser un code de récupération de l'assistance », saisit ce code et choisit un nouveau PIN.",
+      rpClose: "Fermer le code d'assistance",
+    } : {
+      back: '← Customers', lede: '+237 6•• •• 12 45 · amina@example.com · customer since 12 Sep', active: 'Active', customer: 'Customer', bundle: 'Bundle',
+      activeBundle: 'Active bundle', timeLeft: 'Time left', timeLeftValue: '2 days 14 h', used: 'Used this bundle', usedValue: '2.9 GB · 420 MB today',
+      slots: 'Device slots', slotsValue: '2 of 2 used', ends: 'Ends', endsValue: '25 Nov · 18:03', router: 'Home WISP router', routerValue: 'None registered',
+      code: 'Voucher code', print: 'Print voucher', openVoucher: 'Open voucher', printNote: 'For a customer who lost the code or wants to connect another device.',
+      support: 'Support actions', sendReset: 'Send PIN reset email', resetPin: 'Reset PIN', removePasskeys: 'Remove lost passkeys',
+      give: 'Give a voucher (sold or gift)', revoke: 'Revoke current subscription', suspend: 'Suspend customer',
+      supportNote: 'Each action asks you to confirm and is written to the audit log.',
+      points: '1,240', worth: 'Worth', worthValue: 'about 6,200 XAF in bundles', expiring: 'Expiring next', expiringValue: '180 on 12 Feb 2027',
+      referral: 'Referral code', friends: '2 friends joined', seePoints: 'See points',
+      rpTitle: 'Reset PIN with a support code',
+      rpLede: "For a customer who can't reset their PIN by email. Check their identity in person or through a channel already verified on the account, then issue a support code. It works once, for 15 minutes. The customer enters it on the Forgot PIN page and chooses a new PIN; you never see it. Their portal sessions are signed out and their backup codes stop working.",
+      rpCase: 'Support case reference', rpMethod: 'Identity verification', rpInPerson: 'Verified in person', rpChannel: 'Existing verified channel',
+      rpReason: 'Reason and verification notes', rpReasonSample: 'Forgot PIN, no email on the account. ID card checked at the office.',
+      rpConfirm: "I verified this customer's identity.",
+      rpProof: 'Before the code is issued, you confirm with your own PIN or passkey. The request is written to the audit log.',
+      rpSubmit: 'Verify and issue support code', cancel: 'Cancel',
+      rpRefused: "Your PIN or passkey wasn't verified. No code was issued.",
+      rpIssued: 'Support code issued', rpOnce: 'Shown once.',
+      rpOnceNote: 'Give it only to Amina N., in person or through the verified channel. It works once, until 18:21.',
+      rpNext: 'Amina N. opens Forgot PIN? on the sign-in page, chooses Use a support recovery code, enters this code and sets a new PIN.',
+      rpClose: 'Close support code',
+    };
+    return { s, lang: fr ? 'fr' : 'en', supportCode, resetForm: reset === 'form' || reset === 'refused', resetRefused: reset === 'refused', resetIssued: reset === 'issued',
+      openReset: () => this.setState({ reset: 'form' }), closeReset: () => this.setState({ reset: 'closed' }), issue: () => this.setState({ reset: 'issued' }),
+      running: bundle === 'running', waiting: bundle === 'waiting', ended: bundle === 'ended', tabs, isOverview: t === 'overview', isUsage: t === 'usage', isPoints: t === 'points', isMoney: t === 'money', isDevices: t === 'devices',
       history, friends, papers, isPrint: this.state.print,
       toPoints: () => this.setState({ tab: 'points' }),
       openPrint: () => this.setState({ print: true, printed: false }), closePrint: () => this.setState({ print: false }),

@@ -868,6 +868,14 @@
    "x": 8160,
    "y": 2900,
    "page": "admin"
+  },
+  "PhoneGuide.dc.html": {
+   "h": 844,
+   "w": 390,
+   "x": 6980,
+   "y": 300,
+   "page": "mobile",
+   "title": "1b \u00b7 Quick-start guide \u2014 opened from the Hotspot page, works without a bundle"
   }
  },
  "createdOnFiles": {
@@ -1243,7 +1251,8 @@
   "AdminRewards.dc.html",
   "MobileFlow.dc.html",
   "AdminMap.dc.html",
-  "AdminRouterBackups.dc.html"
+  "AdminRouterBackups.dc.html",
+  "PhoneGuide.dc.html"
  ],
  "pages": [
   {

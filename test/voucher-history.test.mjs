@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { voucherHistory, displayedVoucherStatus } from "../shared-app/voucher-history.js";
+import { voucherHistory, displayedVoucherStatus, vouchersTab } from "../shared-app/voucher-history.js";
 import { parseRecordQuery, queryRecords, RecordQueryError } from "../lib/admin-records.mjs";
 import { pairingFixture } from "./helpers/wifi-pairing-fixture.mjs";
 const now = Date.parse("2030-01-01T12:00:00Z");
@@ -35,6 +35,48 @@ test("no-active and invalid paging states produce clear bounded history without 
   assert.equal(voucherHistory(source, { now }).currentId, null); assert.equal(voucherHistory(source, { now }).items.length, 0);
   const page = voucherHistory(source, { filter: "all", page: 999, pageSize: 1, now }); assert.equal(page.page, 2); assert.equal(page.items.length, 1);
   assert.equal(voucherHistory(source, { filter: "all", pageSize: 1e6, now }).items.length, 2);
+});
+
+test("the Vouchers tab splits the voucher in use, saved codes (newest first) and used ones (newest first) (#761)", () => {
+  const saved = (n, at) => ({ id: "saved-" + n, code: "NC-SAVE-000" + n, status: "available", createdAt: at });
+  const source = [history(1), saved(1, "2029-12-02T00:00:00Z"), current, { ...history(2), activatedAt: "2029-12-20T00:00:00Z" }, saved(2, "2029-12-05T00:00:00Z"), { id: "no-code", status: "available", createdAt: "2029-12-06T00:00:00Z" }];
+  const before = structuredClone(source), tab = vouchersTab(source, { activeId: "current", now });
+  assert.equal(tab.active.id, "current"); assert.equal(tab.active.displayStatus, "active");
+  assert.deepEqual(tab.saved.map((v) => v.id), ["saved-2", "saved-1"], "a saved voucher without a code isn't offered");
+  assert.deepEqual(tab.used.items.map((v) => v.id), ["old-2", "old-1"]); assert.equal(tab.used.total, 2); assert.equal(tab.used.pages, 1);
+  assert.deepEqual(source, before, "the records stay as they are");
+  // No voucher at all: nothing in use, nothing saved, nothing used.
+  const empty = vouchersTab([], { now }); assert.equal(empty.active, null); assert.deepEqual(empty.saved, []); assert.equal(empty.used.total, 0); assert.equal(empty.used.page, 1);
+  assert.equal(vouchersTab(undefined, { now }).used.total, 0);
+});
+
+test("the Vouchers tab pages used vouchers 6 at a time and filters to Expired or Used up, keeping the total (#761)", () => {
+  const source = [current, ...Array.from({ length: 14 }, (_, n) => ({ ...history(n), activatedAt: new Date(Date.parse("2029-12-31T00:00:00Z") - n * 864e5).toISOString() }))];
+  const pages = [1, 2, 3].map((page) => vouchersTab(source, { page, now }).used);
+  assert.deepEqual(pages.map((p) => p.items.length), [6, 6, 2]); assert.ok(pages.every((p) => p.pages === 3 && p.total === 14 && p.matching === 14));
+  assert.deepEqual(pages.flatMap((p) => p.items.map((v) => v.id)), Array.from({ length: 14 }, (_, n) => "old-" + n), "newest first, every one once");
+  const expired = vouchersTab(source, { filter: "expired", now }).used;
+  assert.equal(expired.matching, 7); assert.equal(expired.total, 14); assert.ok(expired.items.every((v) => v.displayStatus === "expired"));
+  const usedUp = vouchersTab(source, { filter: "exhausted", page: 2, now }).used;
+  assert.equal(usedUp.page, 2); assert.deepEqual(usedUp.items.map((v) => v.id), ["old-12"]);
+  // A filter that matches nothing keeps the total, so the filter stays on screen.
+  const none = vouchersTab([current, history(1)], { filter: "exhausted", now }).used; assert.equal(none.matching, 0); assert.equal(none.total, 1); assert.deepEqual(none.items, []);
+  // Unknown filters and pages fall back safely.
+  const odd = vouchersTab(source, { filter: "active", page: 99, pageSize: "x", now }).used;
+  assert.equal(odd.filter, "all"); assert.equal(odd.page, 3); assert.equal(odd.pageSize, 6);
+  assert.equal(vouchersTab(source, { page: -4, now }).used.page, 1);
+});
+
+test("the Vouchers tab moves an expired voucher in use to the used list, without changing the record (#761)", () => {
+  const source = [Object.freeze({ ...current, expiresAt: "2030-01-01T12:00:01Z" }), history(1)];
+  assert.equal(vouchersTab(source, { now }).active.id, "current");
+  const later = vouchersTab(source, { now: now + 1001 });
+  assert.equal(later.active, null); assert.deepEqual(later.used.items.map((v) => [v.id, v.displayStatus]), [["current", "expired"], ["old-1", "expired"]]);
+  assert.equal(source[0].status, "active");
+  // Two active vouchers: the account's current one is in use, the other is listed with the used ones.
+  const two = vouchersTab([{ ...current, id: "newer", activatedAt: "2030-01-01T06:00:00Z" }, current], { activeId: "current", now });
+  assert.equal(two.active.id, "current"); assert.deepEqual(two.used.items.map((v) => v.id), ["newer"]);
+  assert.equal(vouchersTab([{ ...current, id: "newer", activatedAt: "2030-01-01T06:00:00Z" }, current], { now }).active.id, "newer", "without an account choice, the newest one is in use");
 });
 
 test("admin voucher date/status/search combinations filter before pagination while retaining every raw status", () => {

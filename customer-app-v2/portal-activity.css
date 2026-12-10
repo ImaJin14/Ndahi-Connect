@@ -64,6 +64,14 @@ body[data-activity-filter="internet"] [data-activity-kind="orders"], body[data-a
 .portal-account__list > :last-child, .portal-account__list > .nd-wide-only:last-child .portal-account__item { border-bottom: 0; }
 .portal-account__item:hover { background: none; color: var(--nd-forest); }
 .portal-account__value { color: var(--nd-muted); font-size: 13px; font-weight: 600; }
+/* An email typed when buying, not yet confirmed (#748; PhoneAccount email=unconfirmed, email=sent). */
+.portal-account__email { min-height: 62px; cursor: default; }
+.portal-account__email:hover { color: var(--nd-ink); }
+.portal-account__email-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.portal-account__email-address { overflow-wrap: anywhere; }
+.portal-account__email-state { color: var(--nd-muted); font-size: 13px; font-weight: 500; }
+.portal-account__email-confirm { box-sizing: content-box; flex-shrink: 0; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--nd-forest); border-radius: 9px; color: var(--nd-forest); font-size: 13px; font-weight: 700; text-decoration: none; }
+.portal-account__email-confirm:hover { color: var(--nd-forest); }
 .portal-account__value .is-on { color: var(--nd-success-fg); font-weight: 700; }
 .portal-account__chevron { color: var(--nd-lime-text); font-size: 18px; }
 .portal-account__toggle { cursor: default; }

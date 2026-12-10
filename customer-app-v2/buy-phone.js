@@ -21,6 +21,7 @@ import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 import { xaf, validityLabel, planTitle, WALLET_NAMES } from "./buy-desktop.js";
 import { CARD, CARD_ICON, cardFeeLabel, cardName, cardNoticeHtml, cardWaitLine, cardWaitSteps, cardWaitTitle, cardReopenLabel } from "./card-pay.js";
+import { isUnlimited, unlimitedTerms, unlimitedDay, unlimitedLeft } from "./active-bundle.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const DEVICES = [1, 2, 3, 4, 5, 6];
@@ -111,10 +112,29 @@ export function phoneChoices(plans, selected, { forOther = false } = {}) {
 }
 // Step 1. `continueLabel` and `disabled` say when buying isn't possible now;
 // `signIn` is the sign-in address, given only for a signed-out visitor.
-export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "" } = {}) {
+// `current: true` (#749): the current bundle's card says the rule, so the rule
+// line goes, and the button that waits for it stays readable.
+export function phonePicker(plans, selected, { disabled = false, continueLabel, signIn = "", current = false } = {}) {
   return `${signIn ? phoneReturning(signIn) : ""}${phoneChoices(plans, selected)}
-<p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>
-<div class="buy-phone__foot"><button type="button" class="buy-phone__btn" id="phoneContinue" data-plan="${h(selected.id)}"${disabled ? " disabled" : ""}>${h(continueLabel || L("phoneBuyContinue", { price: xaf(selected.price) }))}</button></div>`;
+${!current ? `<p class="buy-phone__rule">${h(L("deskBuyRule"))} <a href="/billing-terms.html">${h(L("phoneBuyRules"))}</a></p>` : ""}
+<div class="buy-phone__foot"><button type="button" class="buy-phone__btn${current ? " buy-phone__btn--later" : ""}" id="phoneContinue" data-plan="${h(selected.id)}"${disabled ? " disabled" : ""}>${h(continueLabel || L("phoneBuyContinue", { price: xaf(selected.price) }))}</button></div>`;
+}
+
+// Signed in with a bundle running or waiting to start (#749; canvas
+// PhoneBuyBundle current=running|waiting): what it is, when it ends or starts,
+// and what buying now does. `bundle` is the dashboard's bundleStatus.bundle.
+export function currentBundleCard(bundle, { waiting = false, now = Date.now() } = {}) {
+  const v = bundle || {}, hours = Number(v.validityHours ?? v.plan?.validityHours);
+  const terms = isUnlimited(v) ? unlimitedTerms({ ...v, plan: { ...(v.plan || {}), validityHours: hours } }) : v.plan?.name || "";
+  const ends = Date.parse(v.expiresAt);
+  const when = waiting ? L("buyCurrentStarts") : Number.isFinite(ends) && ends > now ? L("buyCurrentEnds", { when: unlimitedDay(ends), left: unlimitedLeft(ends - now) }) : "";
+  const data = !waiting && !isUnlimited(v) && Number(v.quotaBytes ?? v.plan?.quotaBytes) > 0;
+  return `<section class="buy-current" aria-labelledby="buyCurrentTitle" data-current-bundle="${waiting ? "waiting" : "running"}">
+  <p class="buy-current__head"><strong id="buyCurrentTitle">${h(L(waiting ? "buyCurrentWaitTitle" : "buyCurrentRunTitle"))}</strong>${terms ? `<span>${h(terms)}</span>` : ""}</p>
+  ${when ? `<p class="buy-current__when">${h(when)}</p>` : ""}
+  <p class="buy-current__buy">${h(L(waiting ? "buyCurrentWaitBuy" : data ? "buyCurrentRunBuyData" : "buyCurrentRunBuy"))} <a href="/billing-terms.html">${h(L("portalWhy"))}</a></p>
+  <p class="buy-current__links"><a href="/dashboard#internet">${h(L("buyCurrentSee"))}</a><a href="/gift.html">${h(L("giftLink"))}</a></p>
+</section>`;
 }
 
 // Step 2: the plan under "Review and pay", Pay with, and what you'll pay.
@@ -189,6 +209,22 @@ function phoneCardWait(payment, amount, { extra = "", problem = "" } = {}) {
   ${extra}${SLOT}
 </div>${FOOT(`<button type="button" class="buy-phone__btn" id="phoneCheck">${h(L("phoneBuyCheck"))}</button>${payment.cardCheckoutUrl
   ? `<button type="button" class="buy-phone__btn buy-phone__btn--secondary" id="cardReopen">${h(cardReopenLabel())}</button>` : ""}${problem}`)}`;
+}
+
+// Back from the card page while Flutterwave's answer is unknown (#745;
+// PhoneBuyBundle cardResult=checking): never "not charged", and nothing here
+// opens the card page or starts another payment. The screen keeps checking.
+export function phoneCardChecking(payment) {
+  const { amount } = charged(payment);
+  const reference = payment.reference || payment.providerReference || payment.id;
+  return `<div class="buy-phone__stage buy-phone__stage--center" data-card-checking="${h(payment.id)}">
+  <div class="buy-phone__icon buy-phone__icon--wait"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2"></path></svg></div>
+  <h1 class="buy-phone__h1" id="phoneStageTitle" tabindex="-1">${h(L("cardCheckingTitle"))}</h1>
+  <p class="buy-phone__line" id="paymentRequestSummary">${h(L("cardCheckingLine", { amount }))}</p>
+  <p class="buy-phone__checking" role="status"><strong>${h(L("cardStillChecking"))}</strong></p>
+  <p class="buy-phone__ref">${h(L("phoneBuyReference"))} <strong>${h(reference)}</strong></p>
+  ${SLOT}
+</div>${FOOT(`<button type="button" class="buy-phone__btn" id="phoneCheck">${h(L("phoneBuyCheck"))}</button><a class="buy-phone__problem" href="/help#payment">${h(L("cardPaymentHelp"))}</a>`)}`;
 }
 
 // Paid: the confirmation and the Wi-Fi being activated.

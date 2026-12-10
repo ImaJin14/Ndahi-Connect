@@ -76,7 +76,7 @@ th{color:#5c6963;font-weight:600;font-size:13px}
           <button type="button" onClick="{{close}}" aria-label="Close" style="width: 40px; height: 40px; border: 0; border-radius: 10px; background: #eef3e9; color: #10241c; font: 700 18px 'DM Sans', sans-serif; cursor: pointer">×</button>
         </div>
         <sc-if value="{{d.full}}" hint-placeholder-val="{{ true }}">
-          <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef3e9; color: #3d4a44; font-size: 13px">All slots are in use. A new device is refused until one is replaced, even if a registered device goes offline.</p>
+          <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef3e9; color: #3d4a44; font-size: 13px">{{fullText}}</p>
         </sc-if>
         <table style="width: 100%; border-collapse: collapse">
           <thead><tr><th scope="col">Device</th><th scope="col">Access point</th><th scope="col">Signal</th><th scope="col">Today</th><th scope="col">Online since</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Action</span></th></tr></thead>
@@ -103,7 +103,7 @@ th{color:#5c6963;font-weight:600;font-size:13px}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"open":{"editor":"enum","options":["none","amina","fon","wisp"],"default":"none"},"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"open":{"editor":"enum","options":["none","amina","fon","wisp"],"default":"none"},"release":{"editor":"enum","options":["off","on"],"default":"off"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); const o = props.open ?? 'none'; this.state = { ap: 'all', open: o === 'none' ? null : o, gone: [] }; }
   renderVals() {
@@ -155,8 +155,19 @@ class Component extends DCLogic {
       style: base + (id === s.ap ? 'border: 1px solid #003b2b; background: #003b2b; color: #ffffff;' : 'border: 1px solid #b8c7bd; background: #fffef9; color: #10241c;'),
       pick: () => this.setState({ ap: id })
     }));
+    // release: WIFI_RELEASE_DEPARTED_DEVICES on the API (#769). Off: today's
+    // wording, a registered device keeps its slot while offline. On: a device's
+    // slot frees a few minutes after the router disconnects it. lang covers this
+    // line only; the rest keeps its English drawing (the admin's French for it
+    // doesn't change).
+    const on = (this.props.release ?? 'off') === 'on', fr = (this.props.lang ?? 'en') === 'fr';
+    const fullText = fr
+      ? (on ? "Toutes les places sont prises. Un nouvel appareil est refusé jusqu'au remplacement d'un autre ou au départ d'un appareil du Wi-Fi. La place d'un appareil se libère quelques minutes après que le routeur l'a déconnecté."
+        : "Toutes les places sont prises. Un nouvel appareil est refusé jusqu'au remplacement d'un autre, même si un appareil enregistré est hors ligne.")
+      : (on ? "All slots are in use. A new device is refused until one is replaced or a device leaves the Wi-Fi. A device's slot frees a few minutes after the router disconnects it."
+        : 'All slots are in use. A new device is refused until one is replaced, even if a registered device goes offline.');
     return {
-      rows, aps: apList, d, hasDialog: !!c,
+      rows, aps: apList, d, hasDialog: !!c, fullText,
       deviceCount: C.reduce((t, x) => t + x.devices.length, 0), customerCount: C.filter((x) => x.devices.length).length,
       close: () => this.setState({ open: null }),
       kickAll: () => this.setState({ gone: [...s.gone, ...(c ? c.devices.map((x) => x.id) : [])] })

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import argon2 from "argon2";
+import { randomBytes, randomUUID } from "node:crypto";
 import { pairingFixture } from "./helpers/wifi-pairing-fixture.mjs";
 import { securityKey, securityAssertion } from "./helpers/customer-security-key.mjs";
 const pin = "/api/account/security/pin", backup = "/api/account/security/account-backup", passkeys = "/api/account/passkeys";
@@ -45,18 +46,39 @@ test("a v2 PIN change keeps the customer's other devices signed in", async t => 
   assert.equal((await f.call(pin, { ...change, currentPin: "2468", newPin: "1357", confirmPin: "1357", keepOtherSessions: true })).status, 401);
 });
 
-test("security receipts are bounded, expire, require the initiating session and contain no proof or backup codes", async t => {
-  const f = await fixture(t), generated = await f.call(backup + "/generate", { currentPin: "2468", operationId: actionId });
-  assert.equal(generated.status, 200); assert.equal(generated.body.codes.length, 5);
+test("security receipts are bounded, expire, require the initiating session and contain no proof", async t => {
+  const f = await fixture(t), changed = await f.call(pin, { ...change, keepOtherSessions: true });
+  assert.equal(changed.status, 200);
   assert.equal((await f.call(receipt, undefined, { session: "secondary" })).status, 404);
   assert.equal((await f.call(receipt, undefined, { session: "other" })).status, 404);
-  const status = await f.call(receipt); assert.equal(status.headers.get("cache-control"), "no-store"); assert.equal(status.body.action, "backup_generate");
-  assert.ok(generated.body.codes.every(code => !JSON.stringify(status.body).includes(code)));
+  const status = await f.call(receipt); assert.equal(status.headers.get("cache-control"), "no-store"); assert.equal(status.body.action, "pin_change");
+  assert.deepEqual(Object.keys(status.body).sort(), ["action", "completed", "completedAt"]);
   f.advance(601); assert.equal((await f.call(receipt)).status, 404);
 });
 
+// Backup codes are no longer issued (#762), and none can be had from settings.
+test("account backup codes are refused in settings, with or without proof, and nothing changes", async t => {
+  const f = await fixture(t), before = (await f.store.snapshot()).customers[0];
+  for (const route of ["/generate", "/options"]) for (const input of [{ currentPin: "2468", operationId: actionId }, {}]) {
+    const refused = await f.call(backup + route, input);
+    assert.equal(refused.status, 410); assert.equal(refused.body.code, "BACKUP_CODES_RETIRED"); assert.equal(refused.body.codes, undefined);
+  }
+  assert.equal((await f.call(backup + "/generate", { currentPin: "2468" }, { csrf: "wrong" })).status, 403, "the security token is still checked first");
+  const after = (await f.store.snapshot()).customers[0];
+  assert.equal(after.accountBackupCodes, before.accountBackupCodes); assert.equal(after.pinHash, before.pinHash);
+  assert.equal((await f.call(receipt)).status, 404, "no receipt for a refused request");
+});
+
+// A set saved before #762 keeps working where it did: one-use PIN recovery only.
+async function savedBackupCode(f) {
+  const code = "NC-REC-" + randomBytes(15).toString("base64url");
+  const hash = await argon2.hash(code, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+  await f.store.transaction(s => { s.customers[0].accountBackupCodes = [{ id: randomUUID(), hash }]; });
+  return code;
+}
+
 test("backup codes retain one-use PIN recovery and cannot substitute for current proof in settings", async t => {
-  const f = await fixture(t), generated = await f.call(backup + "/generate", { currentPin: "2468" }), code = generated.body.codes[0];
+  const f = await fixture(t), code = await savedBackupCode(f);
   assert.equal((await f.call(pin, { ...change, currentPin: undefined, backupCode: code })).status, 401);
   const input = { phone: "670050001", backupCode: code, newPin: "5830", confirmPin: "5830" };
   assert.equal((await f.call("/api/account/pin-reset/backup", input, { session: "" })).status, 200);
@@ -72,7 +94,7 @@ test("wrong PIN proofs are rate limited without changing the credential", async 
 
 for (const mode of ["target", "session", "purpose", "expiry", "origin", "rp", "uv", "credential"]) test(`PIN passkey proof rejects ${mode} mismatch and consumes the attempted challenge`, async t => {
   const f = await fixture(t), key = securityKey(); await f.store.transaction(s => { s.customers[0].passkeys = [key.record]; });
-  const options = await f.call(mode === "purpose" ? backup + "/options" : pin + "/options", { newPin: "5830", confirmPin: "5830" }); assert.equal(options.status, 200);
+  const options = mode === "purpose" ? await f.call(passkeys + "/proof/options", { purpose: "passkey_add" }) : await f.call(pin + "/options", { newPin: "5830", confirmPin: "5830" }); assert.equal(options.status, 200);
   if (mode === "expiry") f.advance(301);
   if (mode === "credential") await f.store.transaction(s => { s.customers[0].pinHash = "changed-credential"; });
   const input = { ...change, currentPin: undefined, challengeId: options.body.challengeId, response: securityAssertion(key, options.body.options, { origin: mode === "origin" ? "https://attacker.test" : undefined, rpID: mode === "rp" ? "attacker.test" : undefined, uv: mode !== "uv" }) };
@@ -99,7 +121,7 @@ test("failed commit cannot publish a successful credential change or receipt", a
 
 test("invalid operation IDs reject before mutation and suspended accounts cannot inspect receipts", async t => {
   const f = await fixture(t); assert.equal((await f.call(pin, { ...change, operationId: "invalid" })).status, 400);
-  await f.call(backup + "/generate", { currentPin: "2468", operationId: actionId });
+  assert.equal((await f.call(pin, { ...change, keepOtherSessions: true })).status, 200); assert.equal((await f.call(receipt)).status, 200);
   await f.store.transaction(s => { s.customers[0].status = "suspended"; }); assert.equal((await f.call(receipt)).status, 403);
 });
 

@@ -22,7 +22,6 @@ function terms(slots) {
 }
 const replaceHref = (row) => { const hint = wifiHint(); return "/replace-device.html?" + new URLSearchParams({ slot: row.id, ...(hint ? { mac: hint.mac, address: hint.address } : {}) }); };
 
-export function slotsCount(slots) { return L("slotsCount", { used: slots.rows.length, total: slots.total }); }
 export function deviceSlotsContent(slots) {
   const mine = slots.rows.some((row) => row.current), full = slots.rows.length >= slots.total;
   const cards = [];
@@ -37,7 +36,9 @@ export function deviceSlotsContent(slots) {
   const foot = full && !mine ? `<a class="portal-slots__btn" href="${h("/replace-device.html" + (wifiHint() ? "?" + new URLSearchParams({ mac: wifiHint().mac, address: wifiHint().address }) : ""))}">${h(L("slotsReplaceDevice"))}</a>`
     : `<button type="button" class="portal-slots__btn" data-slots-code>${h(L("slotsShowCode"))}</button>`;
   return `<div class="portal-slots" data-device-slots><p class="portal-slots__lede"><strong>${h(terms(slots))}.</strong> ${h(L("slotsLede"))}</p>${cards.join("")}`
-    + (full ? `<p class="portal-slots__full"><strong>${h(L("slotsFullTitle"))}</strong> ${h(L("slotsFullBody"))}</p>` : "")
+    // With WIFI_RELEASE_DEPARTED_DEVICES on, a device the router disconnected frees its slot (#769);
+    // anything but an explicit true keeps today's wording, which is true while it's off.
+    + (full ? `<p class="portal-slots__full"><strong>${h(L("slotsFullTitle"))}</strong> ${h(L(slots.releaseDeparted === true ? "slotsFullBodyReleased" : "slotsFullBody"))}</p>` : "")
     + `<details class="portal-slots__faq" id="privateHelp"><summary>${h(L("slotsFaq"))}</summary><p>${h(L("slotsFaqBody"))}</p>${privateSteps()}</details><div class="portal-slots__foot">${foot}</div></div>`;
 }
 // Remove: the drawn inline confirm, with the PIN (owner); the slot frees once the router confirms.

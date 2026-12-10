@@ -31,9 +31,13 @@ await store.transaction((s) => { s.storeSettings.open = true; s.storeSettings.pi
 const product = (await store.snapshot()).storeProducts[0];
 const made = [];
 let cardOutcome = "pending";
+// Card pages closed without paying: Flutterwave has no transaction for them (#745).
+const closedPages = new Set();
 const flutterwave = { configured: () => true,
   async createPayment(p) { made.push(structuredClone(p)); return { providerReference: p.id, status: "pending", authorizationMode: "redirect", checkoutUrl: `${cardHost}/pay/${p.id}` }; },
   async verifyPayment(p) {
+    if (cardOutcome === "outage") throw Error("Payment provider request failed (503): unavailable");
+    if (cardOutcome === "pending" && closedPages.has(p.id)) throw Object.assign(Error("Flutterwave has no transaction for this card payment"), { code: "PAYMENT_NOT_FOUND" });
     if (cardOutcome === "declined") return { status: "failed", failureCode: "card_declined", providerReference: p.id, transactionReference: p.id, amount: p.chargeAmount, currency: "XAF", card: { brand: "Visa", last4: "4242" } };
     if (cardOutcome === "paid") return { status: "paid", providerReference: "9001" + made.findIndex((m) => m.id === p.id), transactionReference: p.id, amount: p.chargeAmount, currency: "XAF",
       card: { brand: "Visa", last4: "4242" }, providerFee: p.fee, providerTotal: p.chargeAmount };
@@ -75,6 +79,7 @@ try {
     if (url.origin === cardHost) {
       const id = url.pathname.split("/").pop(), sent = made.find((m) => m.id === id);
       const back = new URL(sent.returnUrl);
+      if (pageAnswer === "cancelled") closedPages.add(id);
       back.searchParams.set("status", pageAnswer); back.searchParams.set("tx_ref", id);
       if (pageAnswer === "successful") back.searchParams.set("transaction_id", "9001");
       return route.fulfill({ status: 200, contentType: "text/html", body: `<title>Flutterwave</title><a id="back" href="${back.href}">Back</a>` });
@@ -150,7 +155,8 @@ try {
   assert.equal(await page.locator("#cardReopen").count(), 1, "Open the card page again");
   await page.screenshot({ path: `${shots}/card-wait.png` });
   cardOutcome = "paid";
-  await page.waitForURL(/verify\.html\?setup=checkout/, { timeout: 30000 });
+  // A paid guest creates the PIN in Sign in (canvas: PhoneLogin, setup; #762).
+  await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("setup") === "checkout", { timeout: 30000 });
   const paid = (await store.snapshot()).payments.find((p) => p.id === made[1].id);
   assert.equal(paid.status, "paid");
   assert.deepEqual(paid.card, { brand: "Visa", last4: "4242" });
@@ -158,10 +164,10 @@ try {
   console.log("PASS guest buys a bundle by card: closed card page, retry, paid");
 
   // Signed in (the account that card just paid for): its PIN, then Buy for someone else by card.
-  await page.locator("#verify:not([hidden])").waitFor();
-  await page.locator("#primary").fill("2468");
-  if (await page.locator("#confirmLabel").isVisible()) await page.locator("#confirm").fill("2468");
-  await Promise.all([page.waitForURL((url) => !url.pathname.startsWith("/verify")), page.locator("#submitLabel").click()]);
+  await page.locator('body[data-login-setup="checkout"]').waitFor({ state: "attached" });
+  await page.locator("#customerPin").fill("2468");
+  await page.locator("#confirmPin").fill("2468");
+  await Promise.all([page.waitForURL((url) => url.pathname !== "/login"), page.locator("#loginSubmit").click()]);
   await store.transaction((s) => { const c = s.customers.find((c) => String(c.phone).endsWith("670000888")); c.email = "guest@example.test"; c.emailVerifiedAt = new Date().toISOString(); });
   cardOutcome = "pending"; pageAnswer = "cancelled";
   await page.goto(`${portal}/gift.html`);
@@ -193,6 +199,31 @@ try {
   await page.locator(".gift__code").waitFor({ timeout: 30000 });
   assert.deepEqual(errors, []);
   console.log("PASS signed in, Buy for someone else by card: closed card page, then paid");
+
+  // PhoneBuyForOther method=card cardResult=checking (#745): the gift's card page
+  // closed while Flutterwave can't be reached. Still checking, then paid.
+  cardOutcome = "outage"; pageAnswer = "cancelled";
+  await page.goto(`${portal}/gift.html`);
+  await page.locator("#giftPhone").fill("670000997");
+  await page.locator("#giftWho [type=submit]").click();
+  await page.locator("#giftMethods").waitFor();
+  await page.locator('[data-gift-method="card"]').click();
+  await Promise.all([page.waitForURL(`${cardHost}/**`), page.locator("#giftPlan [type=submit]").click()]);
+  const checkingGift = made.at(-1);
+  await Promise.all([page.waitForURL(`${portal}/**`), page.locator("#back").click()]);
+  await page.locator("#giftHeading", { hasText: "Checking your card payment" }).waitFor();
+  const giftChecking = await page.locator("#giftBody").innerText();
+  assert.match(giftChecking, /We're still checking your card payment\. Don't pay again\./);
+  assert.doesNotMatch(giftChecking, /wasn't charged|card page was closed/);
+  assert.equal(await page.locator("#giftCardNot").count(), 0, "no Payment didn't go through?");
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${shots}/gift-card-checking.png` });
+  cardOutcome = "paid";
+  await store.transaction((s) => { s.payments.find((p) => p.id === checkingGift.id).nextVerificationAt = new Date(Date.now() - 1000).toISOString(); });
+  await page.locator(".gift__code").waitFor({ timeout: 30000 });
+  assert.equal((await store.snapshot()).vouchers.filter((v) => v.paymentId === checkingGift.id).length, 1);
+  assert.deepEqual(errors, []);
+  console.log("PASS Buy for someone else by card while Flutterwave is unreachable: still checking, then paid");
 
   // The receipt of the bundle paid by card (canvas: PhoneReceipt method=card).
   await page.goto(`${portal}/dashboard#activity`);
@@ -415,6 +446,74 @@ try {
   await popup.screenshot({ path: `${shots}/card-pass-refused.png` });
   assert.deepEqual(errors, []);
   console.log("PASS in the Wi-Fi sign-in pop-up: pass first, card page in the same tab; refused, the customer stays and is told why");
+
+  // PhoneBuyBundle step=wait method=card cardResult=checking (#745): back from the
+  // card page while Flutterwave can't be reached. Still checking, never "not
+  // charged", no second card payment; then Flutterwave confirms it, once.
+  const checking = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await checking.route("**/*", cardRoute);
+  const checkingPage = await checking.newPage();
+  page = checkingPage;
+  checkingPage.setDefaultTimeout(20000);
+  checkingPage.on("pageerror", (error) => errors.push(error.message));
+  pageAnswer = "cancelled"; cardOutcome = "outage"; passAnswer = "granted";
+  await checkingPage.goto(`${portal}/onboarding.html?plan=unlimited-7d-2`);
+  await checkingPage.locator('[data-phone-network="card"]').click();
+  await checkingPage.locator('#purchase [name="phone"]').fill("670000444");
+  await checkingPage.locator('#purchase [name="email"]').fill("checking@example.test");
+  await Promise.all([checkingPage.waitForURL(`${cardHost}/**`), checkingPage.locator("#requestPayment").click()]);
+  const unknown = made.at(-1);
+  await Promise.all([checkingPage.waitForURL(`${portal}/**`), checkingPage.locator("#back").click()]);
+  await checkingPage.locator("#phoneStageTitle", { hasText: "Checking your card payment" }).waitFor();
+  const checkingText = await checkingPage.locator("#phoneStage").innerText();
+  assert.match(checkingText, /We're still checking your card payment\. Don't pay again\./);
+  assert.match(checkingText, /whether your card was charged 4,140 XAF/);
+  assert.doesNotMatch(checkingText, /wasn't charged/);
+  assert.equal(await checkingPage.locator("#cardReopen").count(), 0, "no way back to the card page");
+  assert.equal(await checkingPage.locator("[data-payment-failed]").count(), 0, "no Payment didn't go through?");
+  assert.equal(await checkingPage.locator("#paymentFailed:not([hidden])").count(), 0);
+  assert.equal(await checkingPage.locator("#phoneStage a.buy-phone__problem").getAttribute("href"), "/help#payment");
+  await checkingPage.evaluate(() => document.fonts.ready);
+  await checkingPage.screenshot({ path: `${shots}/card-still-checking.png` });
+  const held = (await store.snapshot()).payments.find((p) => p.id === unknown.id);
+  assert.equal(held.status, "pending");
+  assert.ok(held.cardCheckingSince);
+  // A second card payment for this number, from another phone, is refused before any card
+  // page. (Another tab of this one offers to resume the saved checkout instead.)
+  const otherPhone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  await otherPhone.route("**/*", cardRoute);
+  const second = await otherPhone.newPage();
+  second.on("pageerror", (error) => errors.push(error.message));
+  await second.goto(`${portal}/onboarding.html?plan=unlimited-7d-2`);
+  await second.locator('[data-phone-network="card"]').click();
+  await second.locator('#purchase [name="phone"]').fill("670000444");
+  await second.locator('#purchase [name="email"]').fill("checking@example.test");
+  const sentBefore = made.length;
+  await second.locator("#requestPayment").click();
+  await second.locator("#message", { hasText: "We're still checking your card payment. Don't pay again." }).waitFor();
+  assert.equal(made.length, sentBefore, "no second card page");
+  await second.screenshot({ path: `${shots}/card-still-checking-refused.png` });
+  await otherPhone.close();
+  // The same screen in French (a reload picks the card checkout up again).
+  await checkingPage.addInitScript(() => {
+    const set = () => { if (document.documentElement && document.documentElement.lang !== "fr") document.documentElement.lang = "fr"; };
+    set(); new MutationObserver(set).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["lang"] });
+  });
+  await checkingPage.reload();
+  await checkingPage.locator("#phoneStageTitle", { hasText: "Vérification de votre paiement par carte" }).waitFor();
+  assert.match(await checkingPage.locator("#phoneStage").innerText(), /Nous vérifions encore votre paiement par carte\. Ne payez pas à nouveau\./);
+  await checkingPage.evaluate(() => document.fonts.ready);
+  await checkingPage.screenshot({ path: `${shots}/card-still-checking-fr.png` });
+  // Flutterwave answers: paid. The screen finds it by itself at the next check.
+  cardOutcome = "paid";
+  await store.transaction((s) => { s.payments.find((p) => p.id === unknown.id).nextVerificationAt = new Date(Date.now() - 1000).toISOString(); });
+  await checkingPage.waitForURL(/verify\.html\?setup=checkout/, { timeout: 30000 });
+  const afterCheck = await store.snapshot();
+  assert.equal(afterCheck.payments.find((p) => p.id === unknown.id).status, "paid");
+  assert.equal(afterCheck.vouchers.filter((v) => v.paymentId === unknown.id).length, 1, "one bundle");
+  await checking.close();
+  assert.deepEqual(errors, []);
+  console.log("PASS back from the card page while Flutterwave is unreachable: still checking, no second card payment, then paid once");
 } catch (error) {
   if (page) {
     await page.screenshot({ path: "/tmp/ndahi-card-checks/failure.png" }).catch(() => {});

@@ -22,13 +22,13 @@ a{color:#003b2b}a:hover{color:#062a20}
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
   <div style="display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #dfe5dc">
-    <a class="back" href="PhoneHome.dc.html" aria-label="Back to home"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
-    <span style="font-weight: 700; font-size: 15px; flex: 1">Device slots</span>
+    <a class="back" href="PhoneHome.dc.html" aria-label="{{t.back}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
+    <span style="font-weight: 700; font-size: 15px; flex: 1">{{t.title}}</span>
     <span style="font-size: 13px; color: #5c6963; padding-right: 8px">{{countLabel}}</span>
   </div>
 
   <main style="flex: 1; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
-    <p style="margin: 0; color: #3d4a44; font-size: 14px; line-height: 1.45"><strong>Personal Unlimited · 7 days · 2 devices.</strong> Each slot is tied to one device's Wi-Fi address when it signs in.</p>
+    <p style="margin: 0; color: #3d4a44; font-size: 14px; line-height: 1.45"><strong>{{t.terms}}</strong> {{t.lede}}</p>
 
     <sc-for list="{{slots}}" as="d" hint-placeholder-count="2">
       <div class="slot" style="{{d.cardStyle}}">
@@ -39,59 +39,86 @@ a{color:#003b2b}a:hover{color:#062a20}
         </div>
         <sc-if value="{{d.filled}}" hint-placeholder-val="{{ true }}">
           <div style="display: flex; align-items: center; gap: 8px">
-            <span class="mono" style="flex: 1; color: #5c6963">Wi-Fi address {{d.mac}}<span style="{{d.privStyle}}">Private address · <a href="#privateHelp" style="font-weight: 700">keep it the same</a></span></span>
-            <a class="sm" href="PhoneReplaceDevice.dc.html" style="color: #003b2b">Replace</a>
-            <button type="button" class="sm" style="color: #a73535" onClick="{{d.ask}}" aria-label="{{d.removeLabel}}">Remove</button>
+            <span class="mono" style="flex: 1; color: #5c6963">{{d.address}}<span style="{{d.privStyle}}">{{t.priv}} · <a href="#privateHelp" style="font-weight: 700">{{t.keep}}</a></span></span>
+            <a class="sm" href="PhoneReplaceDevice.dc.html" style="color: #003b2b">{{t.replace}}</a>
+            <button type="button" class="sm" style="color: #a73535" onClick="{{d.ask}}" aria-label="{{d.removeLabel}}">{{t.remove}}</button>
           </div>
         </sc-if>
         <sc-if value="{{d.asking}}" hint-placeholder-val="{{ false }}">
           <div role="alertdialog" aria-label="{{d.removeLabel}}" style="padding: 10px 12px; border-radius: 10px; background: #fbe4e4; color: #8a2a2a; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 8px">
-            <span>Remove {{d.name}}? It's disconnected now and its saved sign-in is cleared. The slot becomes free. Your bundle's time keeps running.</span>
-            <span style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="sm" onClick="{{d.cancel}}">Keep it</button><button type="button" class="sm" style="background: #a73535; color: #ffffff; border-color: #a73535" onClick="{{d.remove}}">Remove</button></span>
+            <span>{{d.askText}}</span>
+            <span style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="sm" onClick="{{d.cancel}}">{{t.keepIt}}</button><button type="button" class="sm" style="background: #a73535; color: #ffffff; border-color: #a73535" onClick="{{d.remove}}">{{t.remove}}</button></span>
           </div>
         </sc-if>
         <sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}">
-          <p style="margin: 0; font-size: 13px; color: #3d4a44; line-height: 1.45">To fill it, connect the new device to NDAHI Wi-Fi and sign in on it. Or show it a pairing code from here.</p>
+          <p style="margin: 0; font-size: 13px; color: #3d4a44; line-height: 1.45">{{t.fill}}</p>
         </sc-if>
       </div>
     </sc-for>
 
     <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
-      <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>All slots are in use.</strong> A new device can't connect, even while one of yours is off. Replace a device to move its slot. Your bundle's end date never changes.</p>
+      <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 13px; line-height: 1.45"><strong>{{t.fullTitle}}</strong> {{fullBody}}</p>
     </sc-if>
     <details id="privateHelp" style="border-top: 1px solid #dfe5dc">
-      <summary style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 14px; cursor: pointer">Private Wi-Fi address on my phone?</summary>
-      <p style="margin: 0 0 8px; font-size: 13px; color: #3d4a44; line-height: 1.5">That's fine as long as it stays the same for NDAHI Wi-Fi. Turn off any option that changes it each time you connect (often called "rotating" or "randomise every time"), or your phone will look like a new device.</p>
-      <ul style="margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #3d4a44; line-height: 1.55"><li><strong>iPhone:</strong> Settings → Wi-Fi → ⓘ next to NDAHI → Private Wi-Fi Address → <strong>Fixed</strong> (or Off).</li><li><strong>Android:</strong> Settings → Wi-Fi → NDAHI → Privacy → <strong>Use device MAC</strong> (or a randomised MAC that stays the same).</li></ul>
+      <summary style="min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 14px; cursor: pointer">{{t.faq}}</summary>
+      <p style="margin: 0 0 8px; font-size: 13px; color: #3d4a44; line-height: 1.5">{{t.faqBody}}</p>
+      <ul style="margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #3d4a44; line-height: 1.55"><li><strong>{{t.iphone}}</strong> {{t.iphonePath}} <strong>{{t.iphoneChoice}}</strong> {{t.iphoneOr}}</li><li><strong>{{t.android}}</strong> {{t.androidPath}} <strong>{{t.androidChoice}}</strong> {{t.androidOr}}</li></ul>
     </details>
   </main>
   <div style="padding: 12px 16px 18px; background: #fffef9; border-top: 1px solid #dfe5dc">
-    <sc-if value="{{full}}" hint-placeholder-val="{{ true }}"><a class="btn" href="PhoneReplaceDevice.dc.html">Replace a device</a></sc-if>
-    <sc-if value="{{hasFree}}" hint-placeholder-val="{{ false }}"><a class="btn" href="PhonePairRequest.dc.html">Show a pairing code</a></sc-if>
+    <sc-if value="{{full}}" hint-placeholder-val="{{ true }}"><a class="btn" href="PhoneReplaceDevice.dc.html">{{t.replaceDevice}}</a></sc-if>
+    <sc-if value="{{hasFree}}" hint-placeholder-val="{{ false }}"><a class="btn" href="PhonePairRequest.dc.html">{{t.showCode}}</a></sc-if>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"release":{"editor":"enum","options":["off","on"],"default":"off"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { removed: [], asking: null }; }
   renderVals() {
     const s = this.state;
+    // release: WIFI_RELEASE_DEPARTED_DEVICES on the API (#769). Off: a registered
+    // device keeps its slot while it's off (today's wording). On: the router
+    // disconnecting a device frees its slot, so both slots here are held by
+    // devices online now, and the full note says when a slot frees.
+    const on = (this.props.release ?? 'off') === 'on', fr = (this.props.lang ?? 'en') === 'fr';
+    const t = fr ? { back: 'Retour à l’accueil', title: 'Emplacements d’appareils', terms: 'Personal Unlimited · 7 jours · 2 appareils.', lede: 'Chaque emplacement est lié à l’adresse Wi-Fi d’un appareil quand il se connecte.',
+      slot: 'Emplacement', thisPhone: 'Ce téléphone', online: 'En ligne', offline2h: 'Hors ligne · vu il y a 2 h', use: (n) => n + ' sur ce forfait', address: 'Adresse Wi-Fi', priv: 'Adresse privée', keep: 'gardez la même',
+      replace: 'Remplacer', remove: 'Retirer', ask: (name) => `Retirer ${name} ? Il est déconnecté maintenant et sa connexion enregistrée est effacée. L’emplacement se libère. Le temps de votre forfait continue.`, keepIt: 'Le garder',
+      empty: 'Emplacement libre', free: 'Disponible pour un nouvel appareil', fill: 'Pour l’occuper, connectez le nouvel appareil au Wi-Fi NDAHI et connectez-vous dessus. Ou montrez-lui un code d’appairage d’ici.',
+      fullTitle: 'Tous les emplacements sont utilisés.',
+      fullOff: 'Un nouvel appareil ne peut pas se connecter, même si l’un des vôtres est éteint. Remplacez un appareil pour libérer son emplacement. La date de fin de votre forfait ne change jamais.',
+      fullOn: 'Un nouvel appareil peut se connecter quelques minutes après qu’un des vôtres a quitté le Wi-Fi NDAHI. Pour le connecter tout de suite, remplacez un appareil. La date de fin de votre forfait ne change jamais.',
+      faq: 'Adresse Wi-Fi privée sur mon téléphone ?', faqBody: 'Pas de problème tant qu’elle reste la même pour le Wi-Fi NDAHI. Désactivez toute option qui la change à chaque connexion (souvent appelée « rotative » ou « aléatoire à chaque fois »), sinon votre téléphone apparaîtra comme un nouvel appareil.',
+      iphone: 'iPhone :', iphonePath: 'Réglages → Wi-Fi → ⓘ à côté de NDAHI → Adresse Wi-Fi privée →', iphoneChoice: 'Fixe', iphoneOr: '(ou Désactivée).',
+      android: 'Android :', androidPath: 'Paramètres → Wi-Fi → NDAHI → Confidentialité →', androidChoice: 'Utiliser l’adresse MAC de l’appareil', androidOr: '(ou une adresse MAC aléatoire qui reste la même).',
+      replaceDevice: 'Remplacer un appareil', showCode: 'Afficher un code d’appairage', count: (used) => `${used} sur 2 utilisés`, gb: '2,1 Go', mb: '800 Mo' }
+      : { back: 'Back to home', title: 'Device slots', terms: 'Personal Unlimited · 7 days · 2 devices.', lede: 'Each slot is tied to one device\'s Wi-Fi address when it signs in.',
+      slot: 'Slot', thisPhone: 'This phone', online: 'Online now', offline2h: 'Offline · last seen 2 h ago', use: (n) => n + ' on this bundle', address: 'Wi-Fi address', priv: 'Private address', keep: 'keep it the same',
+      replace: 'Replace', remove: 'Remove', ask: (name) => `Remove ${name}? It's disconnected now and its saved sign-in is cleared. The slot becomes free. Your bundle's time keeps running.`, keepIt: 'Keep it',
+      empty: 'Empty slot', free: 'Free for a new device', fill: 'To fill it, connect the new device to NDAHI Wi-Fi and sign in on it. Or show it a pairing code from here.',
+      fullTitle: 'All slots are in use.',
+      fullOff: 'A new device can\'t connect, even while one of yours is off. Replace a device to move its slot. Your bundle\'s end date never changes.',
+      fullOn: 'A new device can connect a few minutes after one of yours leaves NDAHI Wi-Fi. To connect it now, replace a device. Your bundle\'s end date never changes.',
+      faq: 'Private Wi-Fi address on my phone?', faqBody: 'That\'s fine as long as it stays the same for NDAHI Wi-Fi. Turn off any option that changes it each time you connect (often called "rotating" or "randomise every time"), or your phone will look like a new device.',
+      iphone: 'iPhone:', iphonePath: 'Settings → Wi-Fi → ⓘ next to NDAHI → Private Wi-Fi Address →', iphoneChoice: 'Fixed', iphoneOr: '(or Off).',
+      android: 'Android:', androidPath: 'Settings → Wi-Fi → NDAHI → Privacy →', androidChoice: 'Use device MAC', androidOr: '(or a randomised MAC that stays the same).',
+      replaceDevice: 'Replace a device', showCode: 'Show a pairing code', count: (used) => `${used} of 2 used`, gb: '2.1 GB', mb: '800 MB' };
     const devs = [
-      { id: 'a', slot: 'Slot 1', name: 'This phone', meta: 'Online now', use: '2.1 GB on this bundle', mac: '••:••:••:4F:A2:10', online: true, priv: true, icon: 'M7 2h10v20H7ZM11 18h2' },
-      { id: 'b', slot: 'Slot 2', name: 'HP laptop', meta: 'Offline · last seen 2 h ago', use: '800 MB on this bundle', mac: '••:••:••:19:C7:5E', online: false, icon: 'M4 5h16v11H4ZM2 19h20' }
+      { id: 'a', slot: t.slot + ' 1', name: t.thisPhone, meta: t.online, use: t.use(t.gb), mac: '••:••:••:4F:A2:10', online: true, priv: true, icon: 'M7 2h10v20H7ZM11 18h2' },
+      { id: 'b', slot: t.slot + ' 2', name: 'HP laptop', meta: on ? t.online : t.offline2h, use: t.use(t.mb), mac: '••:••:••:19:C7:5E', online: on, icon: 'M4 5h16v11H4ZM2 19h20' }
     ];
     const slots = devs.map((d) => {
       const gone = s.removed.includes(d.id);
-      if (gone) return { slot: d.slot, name: 'Empty slot', meta: 'Free for a new device', use: '', filled: false, empty: true, asking: false, icon: 'M12 5v14M5 12h14',
-        cardStyle: 'border: 1px dashed #b8c7bd; background: transparent;', dot: 'display: none', mac: '', removeLabel: '' };
-      return { ...d, filled: true, empty: false, asking: s.asking === d.id, removeLabel: 'Remove ' + d.name,
+      if (gone) return { slot: d.slot, name: t.empty, meta: t.free, use: '', filled: false, empty: true, asking: false, icon: 'M12 5v14M5 12h14',
+        cardStyle: 'border: 1px dashed #b8c7bd; background: transparent;', dot: 'display: none', mac: '', address: '', removeLabel: '' };
+      return { ...d, filled: true, empty: false, asking: s.asking === d.id, removeLabel: t.remove + ' ' + d.name, askText: t.ask(d.name), address: t.address + ' ' + d.mac,
         privStyle: d.priv ? 'display: block; margin-top: 2px; font-family: "DM Sans", sans-serif; font-size: 12px; color: #6b3a00' : 'display: none',
         cardStyle: '', dot: 'width: 10px; height: 10px; border-radius: 50%; background: ' + (d.online ? '#6f9500' : '#b8c7bd'),
         ask: () => this.setState({ asking: d.id }), cancel: () => this.setState({ asking: null }),
         remove: () => this.setState({ removed: [...s.removed, d.id], asking: null }) };
     });
     const used = devs.length - s.removed.length;
-    return { slots, countLabel: `${used} of 2 used`, full: used === 2, hasFree: used < 2 };
+    return { t, slots, countLabel: t.count(used), full: used === 2, hasFree: used < 2, fullBody: on ? t.fullOn : t.fullOff };
   }
 }
 </script>

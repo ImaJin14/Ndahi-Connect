@@ -1,6 +1,7 @@
 // Device actions and their router commands read only their account's rows
 // (#681, part of #617): a connection request, the owner's approval, the
-// router's connection, a disconnection, a voucher code and saving it. No rerun
+// router's connection, a disconnection, a voucher code and saving it (with the
+// code typed again on the same device, #767). No rerun
 // on the whole state, in memory and on PostgreSQL, and each does what it did.
 // The router here answers from a script; what the site router does is tested on site.
 import test from "node:test";
@@ -10,6 +11,7 @@ import pg from "pg";
 import { createStore, blank } from "../server.mjs";
 import { createPostgresStore } from "../lib/postgres-store.mjs";
 import { pairingFixture, guestMac, publicRoot, ownerRoot } from "./helpers/wifi-pairing-fixture.mjs";
+import { hashSecret } from "../lib/security.mjs";
 
 const url = process.env.TEST_DATABASE_URL, schema = `ndahi_devices_681_${process.pid}`;
 let admin, pool;
@@ -35,6 +37,9 @@ async function devices(t, store) {
   await store.transaction((s) => {
     s.vouchers.push({ id: "slip", code: "NC-KKKK-2222", customerId: null, status: "available", planId: "weekly", deviceLimit: 1, quotaBytes: 5e9, usedBytes: 0 },
       { id: "v-other", customerId: "c2", code: "NC-BBBB-2222", status: "active", planId: "weekly", deviceLimit: 1, expiresAt: new Date(+f.now() + 864e5).toISOString(), quotaBytes: 5e9, usedBytes: 0, routerSyncStatus: "synchronized" });
+    // An account with no bundle, signed in on another browser of the slip's device (#767).
+    s.customers.push({ id: "c3", phone: "670050003" });
+    s.dashboardSessions.push({ id: "third", customerId: "c3", tokenHash: hashSecret("third", "pairing-tests"), csrfToken: "csrf", expiresAt: new Date(+f.now() + 864e5).toISOString() });
     // Other accounts' rows, which no action here may need.
     for (let i = 0; i < 40; i++) {
       s.customers.push({ id: `n${i}`, phone: `6740${String(i).padStart(5, "0")}`, name: "Noise" });
@@ -86,6 +91,12 @@ async function devices(t, store) {
   assert.equal(queued.body.request?.status, "connecting", JSON.stringify(queued.body));
   await f.process(queued.body.request.commandId ?? (await store.snapshot()).wifiPairingRequests.at(-1).commandId);
   assert.equal((await store.snapshot()).wifiPairingRequests.at(-1).status, "connected");
+  // Saved from another browser on that device: the code typed again, no key (#767).
+  const saved = await f.call("/api/account/device-management/voucher-save", { key: "d4".repeat(16), code: slip.code, mac: slip.mac, address: slip.address }, { session: "third" });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  s = await store.snapshot();
+  assert.equal(s.vouchers.find((v) => v.id === "slip").customerId, "c3");
+  assert.equal(s.wifiDeviceGrants.find((g) => g.mac === slip.mac).customerId, "c3");
 
   assert.equal(store.stats.fullFallbacks, fallbacks, "no rerun on the whole state");
   assert.ok(store.stats.targeted - targeted >= 12, "the actions ran on targeted loads");

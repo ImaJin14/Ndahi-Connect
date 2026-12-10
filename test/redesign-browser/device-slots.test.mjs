@@ -15,8 +15,10 @@ import { lowContrastText } from "../../scripts/ui-checks.mjs";
 
 const listen = (server) => new Promise((r) => server.listen(0, "127.0.0.1", () => r(server)));
 const text = async (locator) => (await locator.evaluate((el) => el.innerText)).replace(/\s+/g, " ").trim();
+const DM = "**/api/account/device-management", POLL = "**/api/account/wifi-devices";
 
-test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { timeout: 180000 }, async (t) => {
+// A Personal Unlimited bundle with two slots: the phone in slot 1 online, an HP laptop in slot 2 offline.
+async function setup(t) {
   const website = await listen(http.createServer()), portal = `http://127.0.0.1:${website.address().port}`;
   const f = await pairingFixture({ origin: portal, now: new Date(), liveClock: true, env: { NETWORK_QUEUE_ENABLED: "false" } });
   const hoursAgo = (n) => new Date(Date.now() - n * 3600e3).toISOString();
@@ -36,20 +38,52 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
   const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
   const browser = await chromium.launch({ headless: true, ...(process.env.PLAN_CHROME_PATH ? { executablePath: process.env.PLAN_CHROME_PATH } : {}) });
   t.after(async () => { await browser.close(); await f.close(); await new Promise((r) => { website.close(r); website.closeAllConnections(); }); });
-  const open = async (session) => {
+  // `late` holds API reads back (see below); `ready: false` doesn't wait for the slots view.
+  const open = async (session, { late = [], ready = true, lang } = {}) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.route("**/*", (route) => {
       const u = new URL(route.request().url());
       if (![portal, f.api].includes(u.origin)) return route.abort("blockedbyclient");
       return route.continue(u.origin === f.api ? { headers: { ...route.request().headers(), "cf-connecting-ip": "203.0.113.10" } } : {});
     });
+    for (const hold of late) await hold.route(context, portal);
+    if (lang) await context.addInitScript((code) => { try { localStorage.setItem("ndahi-lang", code); } catch {} }, lang);
     await context.addCookies([{ name: "customer_session", value: session, domain: "127.0.0.1", path: "/api/account", httpOnly: true, sameSite: "Lax" }]);
     const page = await context.newPage(), errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(portal + "/dashboard#devices");
-    await page.locator(".portal-slots").waitFor();
+    if (ready) await page.locator(".portal-slots").waitFor();
     return { page, errors };
   };
+  return { f, open };
+}
+
+// One API read held back until the test lets it go, or answers it with an
+// error, so the test chooses which answer comes in last (#742). The first
+// `pass` reads go straight through. The device poll's answer is marked with a
+// device name, so the test knows when the page has taken it in.
+function late(pattern, { pass = 0, mark = null } = {}) {
+  let open, failed = false;
+  const held = new Promise((r) => { open = r; });
+  const hold = { pass, seen: 0, release: () => open(), fail: () => { failed = true; open(); },
+    async route(context, portal) {
+      await context.route(pattern, async (route) => {
+        if (route.request().method() !== "GET" || hold.seen++ < hold.pass) return route.fallback();
+        await held;
+        if (failed) return route.fulfill({ status: 503, json: { error: "Temporarily unavailable." }, headers: { "access-control-allow-origin": portal, "access-control-allow-credentials": "true" } });
+        if (!mark) return route.fallback();
+        const response = await route.fetch({ headers: { ...route.request().headers(), "cf-connecting-ip": "203.0.113.10" } }), body = await response.json();
+        body.devices[0].name = mark;
+        return route.fulfill({ response, json: body });
+      });
+    } };
+  return hold;
+}
+const MARK = "Late poll answer";
+const pollIn = (page) => page.locator("#wifiDeviceList").getByText(MARK).first().waitFor({ state: "attached" });
+
+test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { timeout: 180000 }, async (t) => {
+  const { f, open } = await setup(t);
 
   // From a browser without a slot: both slots, Replace on each, Replace a device.
   const away = await open("secondary");
@@ -86,7 +120,8 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
   assert.deepEqual(away.errors, []);
 
   // On the phone holding slot 1: "This phone", no Replace, Show a pairing code.
-  const here = await open("main");
+  const redraw = late(DM, { pass: Infinity });
+  const here = await open("main", { late: [redraw] });
   page = here.page;
   assert.match(await text(page.locator(".portal-slot").nth(0)), /^SLOT 1 This phone Online now Wi-Fi address ••:••:••:DD:EE:01 ?Private address · keep it the same Remove$/);
   assert.equal(await page.locator(".portal-slot").getByRole("link", { name: "Replace" }).count(), 0);
@@ -109,10 +144,81 @@ test("the Devices page shows a Personal Unlimited bundle's slots as drawn", { ti
   assert.equal(await text(ask.locator(".portal-slot__error")), "Enter your PIN to remove it.");
   await ask.getByLabel("Your PIN").fill("2468");
   assert.deepEqual(await lowContrastText(page), []);
+  // After a removal the page is drawn again. Here its slots answer comes in
+  // late (#742; main's CI saw "2 of 2 in use" in this gap): the head stays the slots head.
+  redraw.pass = redraw.seen + 1;
   await ask.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.locator(".portal-slots").waitFor({ state: "detached" });
+  assert.equal(await text(page.locator("#devicesTitle")), "Device slots");
+  assert.equal(await text(page.locator("#devicesCount")), "2 of 2 used");
+  redraw.release();
   // The slot stays taken until the router confirms the laptop is off.
   await page.locator(".portal-slot").nth(1).filter({ hasText: "Being removed — the slot frees once the router confirms" }).waitFor();
   assert.equal(await text(page.locator("#devicesCount")), "2 of 2 used");
   assert.equal((await f.store.snapshot()).wifiDeviceGrants.find((g) => g.id === "g2").status, "revoked");
   assert.deepEqual(here.errors, []);
+});
+
+// The count on a slots bundle (#742): two answers write the Devices head, the
+// slots view's (device management) and the device poll's (Wi-Fi devices).
+// Whichever comes in last, or fails, the head says "Device slots" and
+// "2 of 2 used" (canvas: PhoneDevices), never "2 of 2 in use".
+test("the Devices count says used whichever answer comes in last", { timeout: 180000 }, async (t) => {
+  const { open } = await setup(t);
+  const head = async (page) => [await text(page.locator("#devicesTitle")), await text(page.locator("#devicesCount"))];
+  const drawn = ["Device slots", "2 of 2 used"];
+
+  // The slots answer comes in last.
+  let slots = late(DM), poll = late(POLL, { mark: MARK });
+  let { page, errors } = await open("secondary", { late: [slots, poll], ready: false });
+  assert.deepEqual(await head(page), drawn, "drawn before either answer");
+  poll.release();
+  await pollIn(page);
+  assert.deepEqual(await head(page), drawn, "after the poll, before the slots");
+  slots.release();
+  await page.locator(".portal-slots").waitFor();
+  assert.deepEqual(await head(page), drawn, "after both");
+  assert.equal(await page.locator("#wifiDeviceList").isVisible(), false);
+  assert.deepEqual(errors, []);
+
+  // The poll's answer comes in last.
+  poll = late(POLL, { mark: MARK });
+  ({ page, errors } = await open("secondary", { late: [poll] }));
+  assert.deepEqual(await head(page), drawn, "after the slots, before the poll");
+  poll.release();
+  await pollIn(page);
+  assert.deepEqual(await head(page), drawn, "after both");
+  assert.deepEqual(errors, []);
+
+  // The slots answer fails, then the poll answers: the head keeps the count it was drawn with.
+  slots = late(DM); poll = late(POLL, { mark: MARK });
+  ({ page, errors } = await open("secondary", { late: [slots, poll], ready: false }));
+  slots.fail();
+  await page.getByText("Device controls could not load. Refresh to try again.").waitFor();
+  assert.deepEqual(await head(page), drawn, "after the failed slots answer");
+  poll.release();
+  await pollIn(page);
+  assert.deepEqual(await head(page), drawn, "after the poll too");
+  assert.equal(await page.locator(".portal-slots").count(), 0);
+  assert.deepEqual(errors, []);
+
+  // The poll fails, then the slots answer.
+  slots = late(DM); poll = late(POLL);
+  ({ page, errors } = await open("secondary", { late: [slots, poll], ready: false }));
+  poll.fail();
+  await page.locator("#wifiDeviceList [data-refresh-error]").waitFor({ state: "attached" });
+  assert.deepEqual(await head(page), drawn, "after the failed poll");
+  slots.release();
+  await page.locator(".portal-slots").waitFor();
+  assert.deepEqual(await head(page), drawn, "after the slots answer");
+  assert.deepEqual(errors, []);
+
+  // In French, before the slots answer: the slots head too.
+  slots = late(DM);
+  ({ page, errors } = await open("secondary", { late: [slots], ready: false, lang: "fr" }));
+  assert.deepEqual(await head(page), ["Emplacements d’appareils", "2 sur 2 utilisés"]);
+  slots.release();
+  await page.locator(".portal-slots").waitFor();
+  assert.deepEqual(await head(page), ["Emplacements d’appareils", "2 sur 2 utilisés"]);
+  assert.deepEqual(errors, []);
 });

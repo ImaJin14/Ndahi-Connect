@@ -93,6 +93,31 @@ const fixtures = {
     { id: "pay-confirmed-null", status: "unknown", confirmedAt: null },
     { id: "pay-refund-null", status: "paid", refund: null, receiptEmail: { status: "sent" } },
     { id: "pay-refund-false", status: "paid", refund: false, receiptEmail: { status: "sent" } },
+    // Gateway payments a cash report from 2030-06-01 counts or flags (#683), and beside each one it does not.
+    { id: "gw-late", status: "paid", provider: "mesomb", confirmedAt: "2030-06-02T10:00:00Z", receiptEmail: { status: "sent" } },
+    { id: "gw-at", status: "paid", provider: "flutterwave", confirmedAt: "2030-06-01T00:00:00.000Z", receiptEmail: { status: "sent" } },
+    { id: "gw-early", status: "paid", provider: "mesomb", confirmedAt: "2030-05-31T23:59:59Z", receiptEmail: { status: "sent" } },
+    { id: "gw-finer-at", status: "paid", provider: "mesomb", confirmedAt: "2030-06-01T00:00:00.0000001Z", receiptEmail: { status: "sent" } },
+    { id: "gw-rolled-over", status: "paid", provider: "mesomb", confirmedAt: "2030-02-30T10:00:00Z", receiptEmail: { status: "sent" } },
+    { id: "gw-odd-time", status: "paid", provider: "mesomb", confirmedAt: "1 June 2030", receiptEmail: { status: "sent" } },
+    { id: "gw-unreadable", status: "paid", provider: "mesomb", confirmedAt: "2030-13-01T00:00:00Z", receiptEmail: { status: "sent" } },
+    { id: "gw-hour-24", status: "paid", provider: "mesomb", confirmedAt: "2030-05-01T24:00:00Z", receiptEmail: { status: "sent" } },
+    { id: "gw-number", status: "paid", provider: "mesomb", confirmedAt: 1906502400000, receiptEmail: { status: "sent" } },
+    { id: "gw-true", status: "paid", provider: "flutterwave", confirmedAt: true, receiptEmail: { status: "sent" } },
+    { id: "gw-blank", status: "paid", provider: "mesomb", confirmedAt: "", receiptEmail: { status: "sent" } },
+    { id: "gw-zero", status: "paid", provider: "mesomb", confirmedAt: 0, receiptEmail: { status: "sent" } },
+    { id: "gw-unconfirmed", status: "pending", provider: "mesomb" },
+    { id: "gw-mock", status: "paid", provider: "mock", confirmedAt: "2030-06-02T10:00:00Z", receiptEmail: { status: "sent" } },
+    { id: "gw-provider-odd", status: "paid", provider: { name: "mesomb" }, confirmedAt: "2030-06-02T10:00:00Z", receiptEmail: { status: "sent" } },
+  ],
+  // Store orders, whose payment a cash report reads the same way.
+  storeOrders: [
+    { id: "so-paid", payment: { provider: "mesomb", confirmedAt: "2030-06-03T00:00:00Z" } },
+    { id: "so-early", payment: { provider: "mesomb", confirmedAt: "2030-05-02T00:00:00Z" } },
+    { id: "so-odd-time", payment: { provider: "flutterwave", confirmedAt: "yesterday" } },
+    { id: "so-unpaid", payment: { provider: "mesomb" } },
+    { id: "so-no-payment" },
+    { id: "so-payment-text", payment: "mesomb" },
   ],
   customers: [
     { id: "cus-plain", phone: "650000001" },
@@ -173,10 +198,10 @@ const fixtures = {
 };
 const filterCollections = { billingDue: "payments", customerEmailDue: "customers", voucherEmailDue: "vouchers", usageAlertPending: "vouchers",
   reconciliationIssue: "vouchers", bundleDue: "vouchers", passkeyHolder: "customers", securityAlertOpen: "securityAlerts", paymentNeedsStaff: "payments", commandNeedsStaff: "routerCommands",
-  customerEmailConfirmed: "customers" };
+  customerEmailConfirmed: "customers", gatewayConfirmed: "payments", storeGatewayConfirmed: "storeOrders" };
 
 // The time a filter that takes one is asked about.
-const filterAt = { bundleDue: "2030-06-01T00:00:00.000Z", passkeyHolder: "cred-asked" };
+const filterAt = { bundleDue: "2030-06-01T00:00:00.000Z", passkeyHolder: "cred-asked", gatewayConfirmed: "2030-06-01T00:00:00.000Z", storeGatewayConfirmed: "2030-06-01T00:00:00.000Z" };
 const named = (name) => ({ $match: name, ...(filterAt[name] ? { at: filterAt[name] } : {}) });
 
 test("every named filter has fixtures and the in-memory store follows its test", async () => {
@@ -211,6 +236,7 @@ test("on PostgreSQL every named filter selects exactly what its test accepts", {
       s.vouchers = structuredClone(fixtures.vouchers);
       s.routerCommands = structuredClone(fixtures.routerCommands);
       s.securityAlerts = structuredClone(fixtures.securityAlerts);
+      s.storeOrders = structuredClone(fixtures.storeOrders);
     });
     for (const [name, key] of Object.entries(filterCollections)) {
       const s = await store.read([{ rows: { [key]: named(name) } }]);
