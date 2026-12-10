@@ -104,6 +104,10 @@ body[data-hotspot-landing] main { padding: 0; }
 .portal-hotspot__status[data-status="degraded"] .portal-hotspot__dot, .portal-hotspot__status[data-status="maintenance"] .portal-hotspot__dot { background: var(--nd-warning-fg); }
 .portal-hotspot__status[data-status="offline"] .portal-hotspot__dot { background: var(--nd-danger-fg); }
 .portal-hotspot__store { display: flex; align-items: center; justify-content: space-between; gap: var(--nd-space-12); min-height: 53px; /* 52px above its 1px line, as drawn */ margin-top: auto; padding: 0 var(--nd-space-4); border-top: 1px solid var(--nd-line); color: var(--nd-forest); font-size: var(--nd-fs-body); font-weight: 700; text-decoration: none; }
+/* The quick-start guide's row above the store link (owner, 10 Dec; canvas: PhoneHotspot): it takes the free space, and the store link follows it without a gap. */
+.portal-hotspot__guide { display: flex; align-items: center; justify-content: space-between; gap: var(--nd-space-12); min-height: 45px; /* 44px above its 1px line, as drawn */ margin-top: auto; padding: 0 var(--nd-space-4); border-top: 1px solid var(--nd-line); color: var(--nd-forest); font-size: var(--nd-fs-body); font-weight: 700; text-decoration: none; }
+.portal-hotspot__guide-text { display: flex; align-items: center; gap: var(--nd-space-10); }
+.portal-hotspot__guide + .portal-hotspot__store { margin-top: calc(-1 * var(--nd-space-10)); }
 .portal-rule__list { margin: 0 0 var(--nd-space-14); padding-left: 20px; color: var(--nd-ink-soft); font-size: 14px; line-height: 1.55; }
 .portal-rules > h1 { font-size: 24px; }
 /* NDAHI Home status as the canvas's forest card (PhoneHomeRouter). */
