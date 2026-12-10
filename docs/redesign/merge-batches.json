@@ -867,6 +867,32 @@
      "owner": true
     }
    ]
+  },
+  {
+   "batch": 36,
+   "name": "Batch A: money and connection correctness (card return · Home WISP reboot · waiting bundle clock · email at purchase · active-bundle message)",
+   "items": [
+    {
+     "issue": 745,
+     "title": "Card return says \"not charged\" while Flutterwave's answer is unknown (Batch A1)"
+    },
+    {
+     "issue": 746,
+     "title": "Home WISP goes to accounting review after a main-router reboot instead of recovering (Batch A2)"
+    },
+    {
+     "issue": 747,
+     "title": "A waiting bundle's clock starts when asked, not when the router confirms (Batch A3)"
+    },
+    {
+     "issue": 748,
+     "title": "An email given at purchase is not linked: no receipt, not shown in Account (Batch A4)"
+    },
+    {
+     "issue": 749,
+     "title": "Buy a bundle while one is running shows sign-in text to signed-in customers (Batch A5)"
+    }
+   ]
   }
  ]
 }
