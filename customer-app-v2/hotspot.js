@@ -15,6 +15,16 @@ import { currentLanguage, localize } from "/shared/ui/dom.js";
 import { finishFacts } from "./wifi-finish.js";
 import * as promo from "./promo.js";
 
+// The page opens on a neutral check (#759, canvas: PhoneHotspot, state
+// checking) and shows one screen only once the connectivity check decides
+// which: the choices, the connect card, or none during a redirect.
+const checking = document.getElementById("hotspotChecking");
+if (checking) localize(checking, currentLanguage());
+function reveal() {
+  document.body.removeAttribute("data-hotspot-checking");
+  if (checking) checking.hidden = true;
+}
+
 if (!resumeVoucherScanFromWifi(wifiHint())) {
 // A live store offer shows here too, as the Promotions preview says (#345;
 // owner, 27 Nov): the portal Home's countdown banner under the lede. The page
@@ -154,6 +164,7 @@ async function protectedConnect(proof = {}) {
 }
 
 async function connect() {
+  reveal();
   watchedDisconnect = undefined;
   if (submitted) return;
   try {
@@ -288,6 +299,7 @@ async function showFinish() {
   later.textContent = L("finishLater"); later.href = destination.pathname + destination.search + destination.hash;
   document.documentElement.lang = lang;
   document.body.setAttribute("data-wifi-finish", "");
+  reveal();
 }
 // Hotspot landing: how to get online, each choice carrying this device's Wi-Fi details.
 function showLanding(evidence) {
@@ -305,6 +317,7 @@ function showLanding(evidence) {
     const name = hotspotName && (hotspotName[lang] || hotspotName.en);
     if (name) document.getElementById("hotspotLede").textContent = format("hotspotLedeNamed", { name }, lang);
   });
+  reveal();
   document.body.setAttribute("data-hotspot-landing", "");
   landing.hidden = false;
   return true;
@@ -313,8 +326,8 @@ window.addEventListener("pageshow", () => {
   form.elements.username.value = ""; form.elements.password.value = ""; submitted = false;
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !devices.hidden) refreshDevices().catch(scheduleRefresh); });
-markReady();
 if (params.has("router-error")) {
+  markReady(); reveal();
   message.textContent = "Wi-Fi login was not accepted. Stay on NDAHI Wi-Fi and try again. If this continues, contact support.";
   refreshDevices(true).catch(() => {});
 } else void (async () => {
@@ -323,6 +336,8 @@ if (params.has("router-error")) {
   // goes to the dashboard without asserting internet success.
   try {
     const evidence = await fetchConnectivity(config.apiUrl);
+    // Ready once the answer decides what shows (#759), not before.
+    markReady();
     if (evidence.account.state !== "authenticated") {
       funnelStep("wifi_page");
       // A plain visit gets the landing's choices (canvas: PhoneHotspot); a
@@ -342,8 +357,10 @@ if (params.has("router-error")) {
     if (finishStep) await showFinish(); else await connect();
   } catch (error) {
     // The public landing is useful even when the account/network check fails.
+    markReady();
     if (!params.has("next") && showLanding(null)) return;
     if (!wifiHint()) { location.replace(destination.href); return; }
+    reveal();
     showError(message, error, { actions: [{ label: "Try connecting again", run: connect }, { label: "Open dashboard", run: () => location.replace(destination.href) }] });
   }
 })();

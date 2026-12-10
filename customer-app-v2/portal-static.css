@@ -67,13 +67,23 @@ body { background: var(--nd-ivory); color: var(--nd-ink); font-family: var(--nd-
 body[data-hotspot-landing] > header, body[data-hotspot-landing] main > .card { display: none; }
 body[data-hotspot-landing] { background: var(--nd-ivory); }
 body[data-hotspot-landing] main { padding: 0; }
+/* Until the connection check decides (#759, canvas: PhoneHotspot state checking):
+   the head and a neutral check only, nothing that the answer replaces. */
+body[data-hotspot-checking] > header, body[data-hotspot-checking] main > .card { display: none; }
+body[data-hotspot-checking] { background: var(--nd-ivory); }
+body[data-hotspot-checking] main { padding: 0; }
+.portal-hotspot__checking { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--nd-space-14); padding: var(--nd-space-18); text-align: center; }
+.portal-hotspot__checking p { margin: 0; color: var(--nd-ink-soft); font-size: var(--nd-fs-body); }
+.portal-hotspot__spinner { box-sizing: border-box; width: 34px; height: 34px; border: 3px solid var(--nd-lime); border-top-color: var(--nd-forest); border-radius: 50%; animation: portal-hotspot-spin .9s linear infinite; }
+@keyframes portal-hotspot-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .portal-hotspot__spinner { animation: none; } }
 .portal-hotspot[hidden] { display: none; }
 /* Wi-Fi landing (canvas: PhoneHotspot): forest head, four ways online, the
    network's state, and the store link at the foot. */
 .portal-hotspot { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-width: 390px; min-height: 100vh; margin: 0 auto; background: var(--nd-ivory); color: var(--nd-ink); font-family: var(--nd-font-body); }
 .portal-hotspot__head { padding: var(--nd-space-18) var(--nd-space-20) var(--nd-space-28); background: var(--nd-forest); color: var(--nd-on-forest); }
 .portal-hotspot__brand { display: flex; align-items: center; justify-content: space-between; gap: var(--nd-space-10); }
-.portal-hotspot__mark { display: grid; place-items: center; box-sizing: border-box; width: 34px; height: 34px; border: 2px solid var(--nd-lime); border-radius: 50%; color: var(--nd-lime); font-size: 11px; font-weight: 700; }
+.portal-hotspot__mark { display: grid; place-items: center; box-sizing: content-box; /* 34px inside its 2px ring, as drawn */ width: 34px; height: 34px; border: 2px solid var(--nd-lime); border-radius: 50%; color: var(--nd-lime); font-size: 11px; font-weight: 700; }
 .portal-hotspot__brand strong { margin-right: auto; font: 700 19px var(--nd-font-display); }
 .portal-hotspot__brand a { display: flex; align-items: center; min-height: var(--nd-touch); color: var(--nd-on-forest-soft); font-size: var(--nd-fs-small); font-weight: 600; }
 .portal-hotspot__eyebrow { margin: var(--nd-space-22) 0 var(--nd-space-6); color: var(--nd-lime); font-size: var(--nd-fs-caption); font-weight: 700; letter-spacing: var(--nd-tracking-eyebrow); text-transform: uppercase; }
