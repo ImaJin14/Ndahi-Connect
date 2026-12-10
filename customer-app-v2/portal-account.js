@@ -23,6 +23,16 @@ const item = (href, label, value, extra = "") => `<a class="portal-account__item
 // switched on). English remains the default; French is an explicit preference:
 // phones pick it on the drawn English | Français control (#357); from 768px the
 // Language row reads "English · Français" with the other language as a link (#358).
+// An email typed when buying is linked at once (owner, 10 Dec, #748; canvas
+// PhoneAccount email=unconfirmed, email=sent). Until it is confirmed, Security's
+// first row shows it. Confirm opens Edit profile, which asks for the PIN and
+// sends a link. While a link to this address is out, the row says where to look.
+function emailRow(customer) {
+  const address = customer.email || "";
+  if (!address || customer.emailLinked) return "";
+  const p = customer.pendingEmail, live = Boolean(p) && Date.parse(p.expiresAt) > Date.now(), sent = live && p.method === "link" && p.email === address;
+  return `<div class="portal-account__item portal-account__email"><span class="portal-account__email-text"><span class="portal-account__email-address">${h(address)}</span><span class="portal-account__email-state">${h(L(sent ? "portalEmailLinkSent" : "portalEmailNotConfirmed"))}</span></span>${live ? "" : `<a class="portal-account__email-confirm" href="/dashboard#editProfile" data-account-confirm-email>${h(L("portalEmailConfirm"))}</a>`}</div>`;
+}
 const toggle = (key, label) => `<label class="portal-account__item portal-account__toggle"><span>${h(label)}</span><span class="nd-switch"><input type="checkbox" role="switch" class="nd-switch__input" data-account-pref="${key}" disabled><span class="nd-switch__track" aria-hidden="true"></span></span></label>`;
 export function accountHub(customer, security, { homeRegistered = false } = {}) {
   const name = customer.name || L("portalYourAccount");
@@ -34,6 +44,7 @@ export function accountHub(customer, security, { homeRegistered = false } = {}) 
   <div class="portal-account__panels">
     <section class="portal-account__panel" aria-labelledby="accountSecurityGroup"><h3 class="portal-account__group" id="accountSecurityGroup">${h(L("portalSecurity"))}</h3>
       <div class="portal-account__list">
+        ${emailRow(customer)}
         ${item("/dashboard#pin", L("portalChangePin"), "")}
         ${item("/dashboard#passkeys", L("portalPasskeySignIn"), `<span class="${passkeys ? "is-on" : ""}">${h(L(passkeys ? "portalOn" : "portalOff"))}</span>`)}
         ${item("/dashboard#sessions", L("portalSignedInDevices"), h(L("portalActiveCount", { count: sessions })))}
@@ -117,6 +128,16 @@ export function mountAccountHub(call) {
       const focusable = target.querySelector("summary, h2, button");
       if (focusable) focusable.focus({ preventScroll: true });
     };
+  });
+  // Confirm (PhoneAccount email=unconfirmed): once Edit profile is open, the
+  // same request as its "confirm my email" box, so the PIN dialog asks next.
+  document.querySelectorAll("[data-account-confirm-email]").forEach((link) => {
+    link.onclick = () => window.addEventListener("hashchange", () => requestAnimationFrame(() => {
+      const form = document.getElementById("profileEdit"), verify = form?.elements.verifyEmail;
+      if (!verify) return;
+      verify.checked = true;
+      form.requestSubmit();
+    }), { once: true });
   });
   const logout = document.getElementById("logout");
   if (logout) document.querySelectorAll("[data-account-signout]").forEach((signOut) => { signOut.onclick = () => logout.click(); });

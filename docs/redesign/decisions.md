@@ -515,6 +515,66 @@ Owner, 10 Dec, asked how to share the brochure: "just join ndahi connect (zones 
 - **The guide on the Wi-Fi start page.** PhoneHotspot gains a row above the store link, "How it works: read the guide", to a new screen, PhoneGuide (`/guide.html`). Like the rest of the portal it opens before paying, on every zone's network. It shows the four pages as pictures in the customer's language (tap a page to open it full size), with **Download PDF** and the other language's PDF. A line says Buy a bundle always shows today's prices, since the guide carries the prices of the day it was printed.
 - **The pictures and PDFs are the printed guide.** `scripts/brochure-pdf.mjs` writes the PDFs to `docs/brochure/` and the same files, plus a picture of each page, to `customer-app-v2/guide/`; a test keeps the two copies the same. Printing the guide again updates the portal with the next deploy.
 - **Zone networks are official** (the Brochure board, EN and FR): step 1 says to choose "Ndahi Connect", or the zone's network whose name starts with "Ndahi Connect"; the warning says to join only networks whose names start with "Ndahi Connect"; the power note and the Home WISP line speak of the Ndahi Connect networks. The zone networks' exact names weren't given; if one doesn't start with "Ndahi Connect", the wording changes first.
+## A card payment is never called "not charged" while its result is unknown (10 Dec, #745)
+
+Batch A, A1. This adds to "Card payments through Flutterwave (owner, 6 Dec)", under **Failures**.
+
+- **Back from the card page:** the server asks Flutterwave first. "Card payment not finished" ("Your card wasn't charged") shows only when Flutterwave confirms one of these:
+  - the payment failed or was cancelled;
+  - it has no transaction for this payment, so no card was entered;
+  - the checkout never reached Flutterwave.
+- **Unknown result:** Flutterwave can't be reached, still reports the payment pending, or a check is already running. The payment then stays open as **still checking**, a new state of the card waiting screen (`PhoneBuyBundle` `step=wait method=card cardResult=checking`, and the same on `PhoneBuyForOther`).
+  - Its title is "Checking your card payment", and its notice says "We're still checking your card payment. Don't pay again." It shows the payment's reference, with **Check status** and **Payment help**.
+  - It doesn't offer "Open the card page again" or "Payment didn't go through?", because either could lead to a second charge.
+  - The server checks Flutterwave again by itself, every minute for the first hour, then every 10 minutes, until the end of the late-check window (24 hours).
+  - A late success activates the bundle once. A confirmed failure shows the usual failure screen.
+- **No second card payment meanwhile:** a new card checkout for the same customer is refused (`PAYMENT_STILL_CHECKING`).
+  - Signed in, the screen opens the payment being checked.
+  - Signed out, it shows the same sentence with Payment help. The reply names no payment, because anyone can type a phone number.
+  - Mobile Money stays allowed, as the brief asks only for card. The owner can ask for Mobile Money to be refused too.
+
+## A waiting bundle's time starts when the router confirms it (#747, 10 Dec)
+
+Batch A, item A3. This adds to "Time starts at first activation" in "Unlimited catalogue and device locking (23 Nov)". The rule is unchanged: a Personal Unlimited bundle bought or given waits for its first connection, and that connection starts it, once. What changes is the moment its time starts.
+
+- **From the router's confirmation, not the request.** The first connection (a device's access request, or the code at the HotSpot) asks the router to prepare the bundle. Its validity runs from when the router confirms it. Before, it ran from the request, so a router that was down or slow used up the customer's time while they couldn't browse.
+- **Until then it hasn't started.** Home and Internet keep its existing **Not started** state with its full validity, and the device gets the answer it already gets while a bundle is prepared on the router (`HOTSPOT_PENDING`, "Your bundle is still being prepared"). A request made in time still counts if its start window closes while the router prepares it.
+- **If the router gives up,** the bundle stays waiting, with its full validity. For 10 minutes the device is told the existing "This saved bundle needs support review before it can start. Do not pay again.", then the next connection asks the router again. Staff see `voucher.start_failed` in the audit log, and `voucher.started_on_first_connection` records both when the start was asked for and when it began.
+- **No screen changes:** the bundle shows the existing `waiting` state on PhoneHome and PhoneInternet, and the device gets existing server answers. No board changes.
+
+## An email typed when buying is linked (owner, 10 Dec)
+
+Owner, 10 Dec (Batch A, #748): "if the buyer typed an email, it is linked."
+
+This changes "New signup addresses need confirmation" for addresses typed when buying while signed out. Before, such an address was saved but treated as no email: no receipt went out, and Account didn't show it.
+
+- **Linked once the purchase is paid.** The address typed for a signed-out purchase becomes the account's email when that payment is confirmed, unless the account already has a confirmed email, which is kept. A checkout that is never paid sends nothing.
+- **That purchase's receipt goes to it,** confirmed or not. Other receipts, bundle-code emails, notifications and security alerts still need a confirmed address.
+- **The confirmation link is sent at once,** when the payment is confirmed. It is the same link Edit profile sends, working once, within 30 minutes. Opening it confirms the address, and the customer signs in again, as for any email change.
+- **Account shows it** (`PhoneAccount`, `email=unconfirmed`). Security's first row is the address with "Not confirmed" and **Confirm**. Confirm asks for the PIN, as Edit profile does, then sends a new link. While a link is out, the row reads "Link sent. Open it to confirm." (`email=sent`). Once confirmed, the row goes away.
+- **Never for sign-in or recovery until confirmed.** Forgot PIN, staff's "Send PIN reset email" and account recovery use only a confirmed address.
+
+## Buy a bundle with a bundle already running says what is running, signed in (10 Dec, #749)
+
+Signed in, with a bundle running, Buy a bundle showed the signed-out answer: "…Bundles cannot be stacked, renewed or switched until expiry or data exhaustion. Sign in to connect and continue using your existing bundle." The customer was already signed in.
+
+- **The plan step (canvas: `PhoneBuyBundle`, `current`, `running` and `waiting`):** under "Choose your bundle", a card says what is running and what buying now does. Running: "Your bundle is still running", its terms ("Personal Unlimited · 7 days · 2 devices"), "Ends Fri 11 Dec · 1 day 13 h left", then "Bundles don't stack, so you can buy your next one for yourself once this one ends. You can buy one for someone else now. Why?". Waiting to start: "Your bundle is waiting to start", its terms, "Starts when you first connect a device to NDAHI Wi-Fi", and the same line with "once this one has started and ended". **See my bundle** (Internet) and **Buy for someone else** sit under it.
+- The bundle choices stay, so prices can still be compared. The usual "You can buy once your current bundle has ended. Rules" line gives way to the card. The button reads **Available when your bundle ends** and stays disabled.
+- **If a bundle starts while the page is open,** Pay Now gets "Your bundle is already running, so this payment wasn't started. Bundles don't stack.", with **See my bundle** and **Back to bundles**. No payment is created; the server already refuses it (`ACTIVE_BUNDLE_EXISTS`).
+- **Signed out,** nothing changes: the server's answer, with **Sign in to connect**, is right for a phone number whose account has a bundle running. Desktop Buy a bundle keeps its one line under Pay Now (#589).
+- English and French.
+
+## The Wi-Fi start page waits on a neutral check before showing anything (10 Dec, #759)
+
+On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swap it for the choices (or a redirect) once the connection check came back. On a slow check the customer saw one screen flash into another.
+
+- **First paint is neutral:** the page opens on "Checking your connection…" (FR "Vérification de votre connexion…") with a small spinner, under the brand head (NC mark, NDAHI, Help). Neither the choices nor the connect card shows until the check has answered.
+- **Then exactly one screen:** the choices (PhoneHotspot, state `choices`, unchanged), the connect card, or a redirect. During a redirect the neutral state stays.
+- **When the check fails** or doesn't answer within its 6 seconds: the choices show, as before. A router error still shows its message on the connect card.
+- **Startup help:** if the page's script never runs, the existing "Connection could not finish loading…" help appears inside the neutral state after 12 seconds, as before.
+- **Motion:** the spinner stops turning under reduced motion; the words stay.
+- **The NC mark** is 34px inside its 2px ring, as drawn (the build had drawn it 34px including the ring). This applies to the choices too.
+- Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`; in French the head's Help reads "Aide", as the app already says.
 
 ## Wi-Fi connection and pairing messages in French (10 Dec, #760)
 
