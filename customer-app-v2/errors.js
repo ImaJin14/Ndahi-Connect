@@ -16,6 +16,8 @@ export function responseError(response, result = {}) {
     error.retryAfterSeconds = Number(result.retryAfterSeconds);
     if (result.payment && typeof result.payment.id === "string") error.payment = result.payment;
   }
+  // A card payment whose result is still being checked (#745); signed in, the reply names it.
+  if (result.code === "PAYMENT_STILL_CHECKING" && result.payment && typeof result.payment.id === "string") error.payment = result.payment;
   if (result.code === "SINGLE_DEVICE_SLOT_OCCUPIED" && result.replacement) error.replacement = result.replacement;
   return error;
 }
