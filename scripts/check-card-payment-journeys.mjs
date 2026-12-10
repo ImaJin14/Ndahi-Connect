@@ -155,7 +155,8 @@ try {
   assert.equal(await page.locator("#cardReopen").count(), 1, "Open the card page again");
   await page.screenshot({ path: `${shots}/card-wait.png` });
   cardOutcome = "paid";
-  await page.waitForURL(/verify\.html\?setup=checkout/, { timeout: 30000 });
+  // A paid guest creates the PIN in Sign in (canvas: PhoneLogin, setup; #762).
+  await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("setup") === "checkout", { timeout: 30000 });
   const paid = (await store.snapshot()).payments.find((p) => p.id === made[1].id);
   assert.equal(paid.status, "paid");
   assert.deepEqual(paid.card, { brand: "Visa", last4: "4242" });
@@ -163,10 +164,10 @@ try {
   console.log("PASS guest buys a bundle by card: closed card page, retry, paid");
 
   // Signed in (the account that card just paid for): its PIN, then Buy for someone else by card.
-  await page.locator("#verify:not([hidden])").waitFor();
-  await page.locator("#primary").fill("2468");
-  if (await page.locator("#confirmLabel").isVisible()) await page.locator("#confirm").fill("2468");
-  await Promise.all([page.waitForURL((url) => !url.pathname.startsWith("/verify")), page.locator("#submitLabel").click()]);
+  await page.locator('body[data-login-setup="checkout"]').waitFor({ state: "attached" });
+  await page.locator("#customerPin").fill("2468");
+  await page.locator("#confirmPin").fill("2468");
+  await Promise.all([page.waitForURL((url) => url.pathname !== "/login"), page.locator("#loginSubmit").click()]);
   await store.transaction((s) => { const c = s.customers.find((c) => String(c.phone).endsWith("670000888")); c.email = "guest@example.test"; c.emailVerifiedAt = new Date().toISOString(); });
   cardOutcome = "pending"; pageAnswer = "cancelled";
   await page.goto(`${portal}/gift.html`);

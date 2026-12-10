@@ -65,11 +65,12 @@ test("a visit from the Wi-Fi page to paid is counted once per step, anonymously"
   if (await acknowledge.isVisible()) await acknowledge.check();
   await page.locator("#requestPayment").click();
   await page.getByRole("button", { name: "Simulate payment approval" }).click();
-  await page.waitForURL(/\/verify\.html\?setup=checkout/);
-  await page.locator('#verify [name="pin"]').fill("4829");
-  await page.locator('#verify [name="confirmPin"]').fill("4829");
-  await page.locator("#verify").getByRole("button").first().click();
-  await page.waitForURL((url) => !url.pathname.endsWith("/verify.html"));
+  // Create your PIN is part of Sign in (canvas: PhoneLogin, setup; #762).
+  await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("setup") === "checkout");
+  await page.locator('#login [name="pin"]').fill("4829");
+  await page.locator('#login [name="confirmPin"]').fill("4829");
+  await page.getByRole("button", { name: "Create PIN and continue", exact: true }).click();
+  await page.waitForURL((url) => url.pathname !== "/login");
   assert.deepEqual(await settle(beacons, 4), { wifi_page: 1, signed_in: 1, payment_started: 1, paid: 1 }, "the reload did not count the Wi-Fi page twice");
   // The beacons carry the step and the variant, nothing else.
   assert.deepEqual(beacons, [{ step: "wifi_page", variant: "v2" }, { step: "payment_started", variant: "v2" }, { step: "paid", variant: "v2" }, { step: "signed_in", variant: "v2" }]);

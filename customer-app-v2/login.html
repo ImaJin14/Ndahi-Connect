@@ -4,23 +4,24 @@
   <a class="portal-login__back login-back" href="/hotspot" aria-label="Back" data-l-label="signinBack"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18 9 12l6-6"></path></svg></a>
   <aside id="privateMacAdvisory" class="private-mac-banner" role="region" aria-label="Private Wi-Fi address advisory" hidden></aside>
   <section class="login-panel" aria-labelledby="loginTitle">
-    <div class="login-heading"><div><p class="eyebrow">NDAHI Connect</p><h1 id="loginTitle" data-l="signinTitle">Welcome back</h1><p data-l="signinLede">Sign in to see your bundle, devices and orders.</p></div><span class="panel-network"><span aria-hidden="true"></span>Checking status…</span></div>
+    <div class="login-heading"><div><p class="eyebrow">NDAHI Connect</p><h1 id="loginTitle" data-l="signinTitle">Welcome back</h1><p id="loginLede" data-l="signinLede">Sign in to see your bundle, devices and orders.</p></div><span class="panel-network"><span aria-hidden="true"></span>Checking status…</span></div>
+    <div id="setupNotice" class="login-setup-notice" role="alert" hidden><strong data-l="signinSetupEndedTitle">Your PIN setup has ended.</strong><span data-l="signinSetupEndedText">It works once, for 10 minutes after payment. Your payment is kept: sign in with your PIN or voucher code, or contact support. Don’t pay again.</span> <a href="/help#support" data-l="signinContactSupport">Contact support</a></div>
     <form method="post" id="login" class="login-form">
       <label><span data-l="signinPhone">Phone number</span><span class="login-phone"><span class="login-phone__code" aria-hidden="true">+237</span><input name="phone" placeholder="6XX XX XX XX" autocomplete="tel" inputmode="tel" required></span></label>
       <label class="voucher-only" id="codeLabel"><span data-l="signinVoucherCode">Voucher code</span><input name="code" placeholder="NC-XXXX-XXXX" autocomplete="one-time-code"></label>
       <div id="credentialStep" class="credential-step">
-        <label class="pin-label"><span id="pinLabel">PIN</span><a id="forgotPin" href="/forgot-pin" data-l="signinForgot">Forgot PIN?</a><span class="pin-field"><input id="customerPin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" maxlength="6" placeholder="••••"><button type="button" id="togglePin" class="pin-toggle" aria-controls="customerPin" aria-pressed="false">Show</button></span></label>
-        <label id="confirmPinLabel" class="pin-label" hidden><span data-l="signinConfirmPin">Confirm your PIN</span><span class="pin-field"><input id="confirmPin" name="confirmPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,6}" maxlength="6" placeholder="••••"><button type="button" id="toggleConfirmPin" class="pin-toggle" aria-controls="confirmPin" aria-pressed="false">Show</button></span></label>
-        <button type="button" id="changeDetails" class="change-details" hidden data-l="signinChangeDetails">Change phone or voucher</button>
+        <label class="pin-label"><span id="pinLabel">PIN</span><a id="forgotPin" href="/forgot-pin" data-l="signinForgot">Forgot PIN?</a><span class="pin-field"><input id="customerPin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" maxlength="6" placeholder="••••"><button type="button" id="togglePin" class="pin-toggle" aria-controls="customerPin" aria-pressed="false" data-l="signinShow">Show</button></span></label>
+        <label id="confirmPinLabel" class="pin-label" hidden><span data-l="signinConfirmPin">Confirm your PIN</span><span class="pin-field"><input id="confirmPin" name="confirmPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,6}" maxlength="6" placeholder="••••"><button type="button" id="toggleConfirmPin" class="pin-toggle" aria-controls="confirmPin" aria-pressed="false" data-l="signinShow">Show</button></span></label>
       </div>
       <button class="login-submit" id="loginSubmit" disabled>Sign in</button>
     </form>
+    <button type="button" id="changeDetails" class="change-details" hidden data-l="signinChangeDetails">Change phone or voucher</button>
     <p id="startupHelp" role="status" hidden>Login could not finish loading. Stay on NDAHI Wi-Fi and open this portal in Safari, Chrome or Samsung Internet. <a href="/login">Reload login</a></p><noscript>Enable JavaScript to sign in securely.</noscript>
     <div id="message" class="error login-message" role="alert" aria-live="assertive"></div>
     <div class="login-alternatives"><span data-l="signinOr">or</span></div>
     <div class="alternative-actions"><button type="button" class="text-action" id="customerPasskeyLogin" data-l="signinPasskey">Sign in with a passkey</button><button type="button" class="text-action login-alt pin-only" id="useVoucherCode" data-l="signinUseVoucher">Use a voucher code</button><button type="button" class="text-action login-alt voucher-only" id="usePinSignIn" data-l="signinUsePin">Sign in with your PIN instead</button></div>
     <a class="portal-login__claim" id="claimLink" href="/claim.html" data-l="signinClaim">Someone gave you a bundle? Claim it</a>
   </section>
-  <div class="new-customer"><span data-l="signinNew">New to NDAHI?</span><a href="/onboarding.html" data-l="signinBuyFirst">Buy your first bundle</a></div>
+  <div class="new-customer"><span data-l="signinNew">New to NDAHI?</span> <a href="/onboarding.html" data-l="signinBuyFirst">Buy your first bundle</a></div>
 </main>
 <script src="/config.js"></script><script src="/startup.js"></script><script type="module" src="/login.js"></script></body></html>

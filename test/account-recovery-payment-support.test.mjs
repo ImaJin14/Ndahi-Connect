@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import argon2 from "argon2";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createServer, createStore } from "../server.mjs";
 import { hashSecret, totpSecret, totpCode } from "../lib/security.mjs";
 import { createPaymentReconciler } from "../lib/payment-reconciliation.mjs";
 import { createSecurityAlertService } from "../lib/security-alerts.mjs";
+import { customerCsrfPaths } from "../lib/api/state.mjs";
 
 const secret = "customer-test-secret", adminSecret = "admin-test-secret", pepper = "test-pepper";
 
@@ -67,45 +69,69 @@ async function createCustomerAccount(f, { phone = "670010001", pin = "2468", nam
   return { phone, pin, customerId: customer.id, customer };
 }
 
-test("AUTH-RECOVERY: generating account backup codes returns 5 codes, stores hashes only, throttles cooldown, and notifies", async (t) => {
+// Codes a customer saved before backup codes were retired (#762): made at run
+// time and stored as the API made them, Argon2id hashes only.
+async function seedBackupCodes(f, customerId, count = 5) {
+  const codes = Array.from({ length: count }, () => `NC-REC-${randomBytes(15).toString("base64url")}`);
+  const records = [];
+  for (const code of codes) records.push({ id: randomUUID(), hash: await argon2.hash(code, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 }) });
+  await f.store.transaction((s) => {
+    const customer = s.customers.find((c) => c.id === customerId);
+    customer.accountBackupCodes = records;
+    customer.backupCodesGeneratedAt = new Date(+f.getClock() - 86400000).toISOString();
+  });
+  return codes;
+}
+
+test("AUTH-RECOVERY: account backup codes are no longer generated, and saved ones are kept (#762)", async (t) => {
   const f = await fixture(t);
   const { customerId } = await createCustomerAccount(f);
   const dashboardBefore = await f.call("/api/account/dashboard");
   const csrf = dashboardBefore.json.csrfToken;
+  assert.equal(dashboardBefore.json.customer.accountBackupCodesRemaining, 0);
 
-  const generated = await f.call("/api/account/security/account-backup/generate", "POST", { currentPin: "2468" }, { headers: { "x-csrf-token": csrf } });
-  assert.equal(generated.response.status, 200);
-  assert.equal(generated.response.headers.get("cache-control"), "no-store");
-  assert.equal(generated.json.codes.length, 5);
-  assert.ok(generated.json.codes.every((code) => /^NC-REC-[a-zA-Z0-9_-]+$/.test(code)));
-
-  const state = await f.store.snapshot();
-  const customer = state.customers.find((c) => c.id === customerId);
-  assert.equal(customer.accountBackupCodes.length, 5);
-  for (let i = 0; i < 5; i++) {
-    assert.ok(customer.accountBackupCodes[i].hash.startsWith("$argon2id$"));
-    assert.notEqual(customer.accountBackupCodes[i].hash, generated.json.codes[i]);
-    assert.equal(await argon2.verify(customer.accountBackupCodes[i].hash, generated.json.codes[i]), true);
+  // No codes for an account without any, with a valid PIN, a wrong one or none.
+  for (const path of ["/api/account/security/account-backup/generate", "/api/account/security/account-backup/options"]) {
+    for (const input of [{ currentPin: "2468" }, { currentPin: "0000" }, {}]) {
+      const refused = await f.call(path, "POST", input, { headers: { "x-csrf-token": csrf } });
+      assert.equal(refused.response.status, 410, path);
+      assert.equal(refused.json.code, "BACKUP_CODES_RETIRED");
+      assert.equal(refused.json.codes, undefined);
+    }
   }
+  // Without a session the answer is the same refusal. Both routes stay on the
+  // CSRF list, so in production the session and token check still answers first.
+  const anonymous = await f.call("/api/account/security/account-backup/generate", "POST", { currentPin: "2468" }, { cookie: "" });
+  assert.equal(anonymous.response.status, 410);
+  assert.equal(anonymous.json.codes, undefined);
+  assert.equal(customerCsrfPaths["/api/account/security/account-backup/generate"], true);
+  assert.equal(customerCsrfPaths["/api/account/security/account-backup/options"], true);
+  let state = await f.store.snapshot();
+  let customer = state.customers.find((c) => c.id === customerId);
+  assert.equal(customer.accountBackupCodes, undefined);
+  assert.equal(customer.backupCodesGeneratedAt, undefined);
+  assert.equal(state.securityEvents.some((e) => e.type === "customer.backup_codes.generated"), false);
+  assert.equal(state.securityEvents.some((e) => e.type === "customer.credential_change.failed"), false, "a refused request records no failed proof");
 
-  // Dashboard masks the hashes and reports remaining count
+  // A set saved earlier stays as it was: still counted, never shown, never replaced.
+  await seedBackupCodes(f, customerId);
+  const saved = (await f.store.snapshot()).customers.find((c) => c.id === customerId).accountBackupCodes;
+  assert.equal((await f.call("/api/account/security/account-backup/generate", "POST", { currentPin: "2468" }, { headers: { "x-csrf-token": csrf } })).response.status, 410);
+  state = await f.store.snapshot();
+  customer = state.customers.find((c) => c.id === customerId);
+  assert.deepEqual(customer.accountBackupCodes, saved);
   const dashboard = await f.call("/api/account/dashboard");
   assert.equal(dashboard.json.customer.accountBackupCodesRemaining, 5);
   assert.equal(dashboard.json.customer.accountBackupCodes, undefined);
-  assert.ok(dashboard.json.securityNotices.some((n) => n.subject.includes("account backup codes changed")));
-
-  // Cooldown limit (1 minute)
-  const tooSoon = await f.call("/api/account/security/account-backup/generate", "POST", { currentPin: "2468" }, { headers: { "x-csrf-token": csrf } });
-  assert.equal(tooSoon.response.status, 429);
-  assert.match(tooSoon.json.error, /wait one minute/i);
+  assert.equal(dashboard.json.securityNotices.some((n) => n.subject.includes("account backup codes changed")), false);
 });
 
 test("AUTH-RECOVERY: changing PIN in-app verifies current PIN, revokes previous sessions and backup codes, and sets new session", async (t) => {
   const f = await fixture(t);
-  const { phone } = await createCustomerAccount(f);
+  const { phone, customerId } = await createCustomerAccount(f);
   const dashboardBefore = await f.call("/api/account/dashboard");
   const csrf = dashboardBefore.json.csrfToken;
-  await f.call("/api/account/security/account-backup/generate", "POST", { currentPin: "2468" }, { headers: { "x-csrf-token": csrf } });
+  await seedBackupCodes(f, customerId);
 
   // Mismatched confirm PIN
   const mismatch = await f.call("/api/account/security/pin", "POST", { currentPin: "2468", newPin: "9999", confirmPin: "8888" }, { headers: { "x-csrf-token": csrf } });
@@ -140,9 +166,8 @@ test("AUTH-RECOVERY: changing PIN in-app verifies current PIN, revokes previous 
 test("AUTH-RECOVERY: reset PIN with backup code resets PIN, invalidates previous codes and sessions, and enforces rate limits", async (t) => {
   const f = await fixture(t);
   const { phone, customerId } = await createCustomerAccount(f);
-  const dashboard = await f.call("/api/account/dashboard");
-  const generated = await f.call("/api/account/security/account-backup/generate", "POST", { currentPin: "2468" }, { headers: { "x-csrf-token": dashboard.json.csrfToken } });
-  const backupCode = generated.json.codes[0];
+  // A code saved before #762 still resets the PIN.
+  const [backupCode] = await seedBackupCodes(f, customerId);
 
   // Invalid backup code fails with 401
   const invalid = await f.call("/api/account/pin-reset/backup", "POST", { phone, backupCode: "NC-REC-invalidcode", newPin: "5555", confirmPin: "5555" });

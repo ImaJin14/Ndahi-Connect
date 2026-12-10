@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { uiV2, afterPaidAccount } from "./portal-tabs.mjs";
+import { uiV2, afterPaidAccount, waitForPinSetup, waitForPinSetupEnded, pinSetupFields } from "./portal-tabs.mjs";
 import { mkdir, readFile } from "node:fs/promises";
 import { createServer, createStore } from "../server.mjs";
 import { createStaticServer } from "../static-server.mjs";
@@ -328,7 +328,7 @@ try {
     assert.equal(await returnButton.evaluate((button) => button === document.activeElement), true);
     await returnButton.click();
     await resumed.getByRole("button", { name: "Simulate payment approval" }).click();
-    await resumed.waitForURL("**/verify.html?setup=checkout");
+    await waitForPinSetup(resumed);
     assert.equal(await savedCookie(context), undefined);
   }, { signedIn: false });
   await scenario("pending renewal is recovered after browser state is lost", async (page) => {
@@ -353,7 +353,7 @@ try {
     await page.getByRole("button", { name: "Resume saved payment" }).click();
     const request = await statusRequest;
     assert.equal(request.postDataJSON().requestKey, input.requestKey);
-    await page.waitForURL("**/verify.html?setup=checkout");
+    await waitForPinSetup(page);
     assert.equal(await savedCookie(context), undefined);
     assert.equal((await store.snapshot()).payments.filter((p) => p.customerName === "Paid Guest").length, 1);
   }, { signedIn: false });
@@ -551,14 +551,14 @@ try {
     await seedSavedCheckout(context, { requestKey: input.requestKey, planId: input.planId, paymentId: purchase.json.payment.id });
     await page.goto(`${portal}/onboarding.html`);
     await page.getByRole("button", { name: "Resume saved payment" }).click();
-    await page.waitForURL("**/verify.html?setup=checkout");
+    await waitForPinSetup(page);
     await page.getByRole("button", { name: "Create PIN and continue" }).waitFor();
     const setup = (await context.cookies(api + "/api/account/setup")).find((c) => c.name === "checkout_setup");
     assert.equal(setup.httpOnly, true); assert.equal(setup.path, "/api/account/setup");
     now = new Date(+now + 2000);
     await page.reload();
-    await page.getByLabel("Create PIN", { exact: true }).fill("2468");
-    await page.getByLabel("Confirm PIN", { exact: true }).fill("2468");
+    await page.locator(pinSetupFields.pin).fill("2468");
+    await page.locator(pinSetupFields.confirm).fill("2468");
     // The setup succeeds on the server but its response is lost. The owner
     // session check recovers it without trying to consume the grant twice.
     let completions = 0;
@@ -580,7 +580,7 @@ try {
     });
     await page.goto(`${portal}/onboarding.html`);
     await page.getByRole("button", { name: "Resume saved payment" }).click();
-    await page.waitForURL("**/verify.html?setup=checkout");
+    await waitForPinSetup(page);
     await page.getByRole("button", { name: "Create PIN and continue" }).waitFor();
     assert.equal(await savedCookie(context), undefined);
     assert.equal((await store.snapshot()).payments.length, baseline.payments.length + 1);
@@ -592,12 +592,11 @@ try {
     await seedSavedCheckout(context, { requestKey: input.requestKey, planId: input.planId, paymentId: purchase.json.payment.id });
     await page.goto(`${portal}/onboarding.html`);
     await page.getByRole("button", { name: "Resume saved payment" }).click();
-    await page.waitForURL("**/verify.html?setup=checkout");
+    await waitForPinSetup(page);
     await page.getByRole("button", { name: "Create PIN and continue" }).waitFor();
     now = new Date(+now + 600000);
     await page.reload();
-    await page.getByText(/Do not pay again/).first().waitFor();
-    assert.equal(await page.locator("#submitLabel").isDisabled(), true);
+    await waitForPinSetupEnded(page);
     assert.equal((await store.snapshot()).payments.length, baseline.payments.length + 1);
     assert.equal((await store.snapshot()).customers.find((c) => c.phone === input.phone).pinHash, undefined);
   }, { signedIn: false });

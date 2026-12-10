@@ -28,13 +28,13 @@ test("PostgreSQL unified security commits PIN/session/receipt atomically, reject
       const response = await fetch(api + path, { method: body ? "POST" : "GET", headers: { origin: "http://customer.test", "content-type": "application/json", "x-csrf-token": "csrf", cookie: `customer_session=${session}` }, ...(body ? { body: JSON.stringify(body) } : {}) });
       return { response, status: response.status, body: await response.json() };
     };
-    const original = store.transaction.bind(store);
-    store.transaction = (fn, options) => original(async s => { const result = await fn(s); if (s.customers[0].accountBackupCodes?.length) throw Error("Synthetic security commit rollback"); return result; }, options);
-    const rollback = await call("/api/account/security/account-backup/generate", { currentPin: "2468", operationId }); assert.notEqual(rollback.status, 200);
-    assert.equal((await store.snapshot()).customers[0].accountBackupCodes, undefined);
+    const original = store.transaction.bind(store), initial = (await store.snapshot()).customers[0].pinHash;
+    const input = { currentPin: "2468", newPin: "5830", confirmPin: "5830", operationId };
+    store.transaction = (fn, options) => original(async s => { const result = await fn(s); if (s.customers[0].pinHash !== initial) throw Error("Synthetic security commit rollback"); return result; }, options);
+    const rollback = await call("/api/account/security/pin", input); assert.notEqual(rollback.status, 200);
+    assert.equal((await store.snapshot()).customers[0].pinHash, initial);
     assert.equal((await call("/api/account/security/actions/" + operationId)).status, 404);
     store.transaction = original;
-    const input = { currentPin: "2468", newPin: "5830", confirmPin: "5830", operationId };
     const results = await Promise.all([call("/api/account/security/pin", input), call("/api/account/security/pin", input)]);
     assert.deepEqual(results.map(r => r.status).sort(), [200,401]);
     const success = results.find(r => r.status === 200), session = success.response.headers.get("set-cookie").match(/customer_session=([^;]+)/)[1];

@@ -25,14 +25,16 @@ An administrator without a passkey depends on the cutover:
 - Owners see staff emails and passkey counts. An owner can **remove a staff member's lost passkeys**: this signs them out, and they add a new passkey at their next sign-in. The action needs fresh verification and is audited.
 
 **Customer support (v2 customer detail)**
-- Owners can **remove a customer's lost passkeys**. It uses the same audited recovery form as the PIN support code: case reference, reason, identity check and fresh proof. The customer is signed out and alerted, keeps their PIN and backup codes, and adds a new passkey after signing in.
+- Owners can **remove a customer's lost passkeys**. It uses the same audited recovery form as the PIN support code: case reference, reason, identity check and fresh proof. The customer is signed out and alerted, keeps their PIN (and any backup codes saved before #762), and adds a new passkey after signing in.
 
 **Customers (v2 sign-in, canvas: PhoneLogin)**
 - Phone + PIN is the main path; *Sign in with a passkey* is the other. *Use a voucher code* switches to the existing voucher path: phone + voucher, then the PIN, or a new PIN for a first voucher. The main-device approval gate stays on that path.
 - Wi-Fi approval for new devices is enforced when a device connects, so PIN sign-in does not bypass the main device.
 - A forgotten PIN is reset by email link (15 minutes, single use), as before.
 
-**Not removed:** `verify.html` and `authenticator-management.js`. The plan listed them for removal, but `verify.html` is now the page where new customers create their PIN after paying, and the authenticator files are inert compatibility stubs. SMS and authenticator sign-in endpoints already answer `410 AUTHENTICATOR_RETIRED`.
+**Not removed:** `authenticator-management.js`, an inert compatibility stub. SMS and authenticator sign-in endpoints already answer `410 AUTHENTICATOR_RETIRED`.
+
+**Removed later (#762, 10 Dec):** v2's `verify.html` and `verify.js`. New customers now create their PIN on Sign in (`/login?setup=checkout`), and an old `/verify.html` link redirects there with the same query. The frozen v1 keeps its page. Account backup codes are no longer issued (`410 BACKUP_CODES_RETIRED`); codes saved earlier still reset a PIN at `/api/account/pin-reset/backup`.
 
 ## Before the cutover (owner)
 

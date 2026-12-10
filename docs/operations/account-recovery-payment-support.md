@@ -4,7 +4,9 @@ This document covers account recovery without email, in-app PIN changing, owner 
 
 ## 1. Account backup codes
 
-Customers can generate offline account backup codes from the Account view under **PIN and account recovery**.
+**No longer issued (#762, owner 10 Dec: "PIN or passkey only").** Account no longer offers them, and `POST /api/account/security/account-backup/generate` and `/options` answer `410 BACKUP_CODES_RETIRED` without changing anything. Codes a customer saved earlier still reset a PIN through `POST /api/account/pin-reset/backup` (the frozen v1 Forgot PIN page), as below. v2's Forgot PIN offers the email link and the support code. The rest of this section describes the codes already saved.
+
+Customers could generate offline account backup codes from the Account view under **PIN and account recovery**.
 
 - **Format and storage**: Five cryptographically secure tokens (`NC-REC-...`). Codes are hashed with Argon2id before storage; plaintext codes are never retained on the server and are shown to the customer only once.
 - **Generation**: `POST /api/account/security/account-backup/generate` requires fresh credential proof (PIN or WebAuthn passkey assertion, plus authenticator OTP if enrolled). Cooldown is rate-limited to once every 60 seconds.

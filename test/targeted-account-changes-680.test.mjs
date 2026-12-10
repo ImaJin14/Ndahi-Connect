@@ -85,9 +85,9 @@ async function changes(t, store) {
   assert.equal(s.dashboardSessions.filter((a) => a.customerId === "c1").length, 2, "other devices stay signed in");
   assert.ok(s.securityEvents.some((e) => e.type === "customer.pin_changed") && s.securityEvents.some((e) => e.type === "customer.credential_change.failed"));
   assert.ok(s.securityAlerts.some((a) => a.customerId === "c1" && a.kind === "pin_changed"));
-  // Backup codes.
+  // Backup codes are no longer issued (#762).
   const codes = await call("/api/account/security/account-backup/generate", { currentPin: "1357" });
-  assert.equal(codes.status, 200, JSON.stringify(codes.body)); assert.equal(codes.body.codes.length, 5);
+  assert.equal(codes.status, 410, JSON.stringify(codes.body)); assert.equal(codes.body.codes, undefined);
   // The profile: another customer's number is refused, in any spelling; a free one is taken with the PIN.
   assert.equal((await call("/api/account/profile", { name: "Awa Fon", phone: "+237670050002", email: "old@example.test", pin: "1357" })).status, 409);
   const moved = await call("/api/account/profile", { name: "Awa Fon", phone: "670050099", email: "old@example.test", pin: "1357" });

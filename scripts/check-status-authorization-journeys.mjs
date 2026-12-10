@@ -1,4 +1,4 @@
-import { afterPaidAccount } from "./portal-tabs.mjs";
+import { afterPaidAccount, uiV2, waitForPinSetup, pinSetupFields } from "./portal-tabs.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createServer, createStore } from "../server.mjs";
@@ -164,10 +164,10 @@ try {
   await page.getByRole("button", { name: "Resume saved payment" }).click();
   const request = await statusRequest;
   assert.equal(request.postDataJSON().requestKey, browserGuestKey);
-  await page.waitForURL("**/verify.html?setup=checkout");
-  assert.equal(await page.locator("#title").textContent(), "Create your PIN.");
-  await page.getByLabel("Create PIN", { exact: true }).fill("2468");
-  await page.getByLabel("Confirm PIN", { exact: true }).fill("2468");
+  await waitForPinSetup(page);
+  assert.equal(await page.locator(uiV2 ? "#loginTitle" : "#title").textContent(), uiV2 ? "Create your PIN" : "Create your PIN.");
+  await page.locator(pinSetupFields.pin).fill("2468");
+  await page.locator(pinSetupFields.confirm).fill("2468");
   await page.getByRole("button", { name: "Create PIN and continue" }).click();
   await afterPaidAccount(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
