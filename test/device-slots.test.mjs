@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blank } from "../lib/api/state.mjs";
 import { routerRevision } from "../lib/device-identities.mjs";
-import { slotRefusal, occupiedSlots, startWaitingBundle, waitingBundle, revokeDeviceGrant, isPersonalUnlimited } from "../lib/device-slots.mjs";
+import { slotRefusal, occupiedSlots, startWaitingBundle, confirmWaitingStart, waitingBundle, revokeDeviceGrant, isPersonalUnlimited } from "../lib/device-slots.mjs";
 import { activeSubscription } from "../lib/subscription-policy.mjs";
 
 const now = new Date("2026-11-25T10:00:00Z");
@@ -67,10 +67,19 @@ test("time starts at the first connection, once, and the waiting bundle is the c
   const later = new Date(+now + 3 * 864e5);
   assert.equal(startWaitingBundle(s, s.vouchers[0], later, "device_request"), true);
   const v = s.vouchers[0];
-  assert.deepEqual([v.status, v.activatedAt, v.expiresAt, v.routerSyncStatus], ["active", later.toISOString(), new Date(+later + 168 * 36e5).toISOString(), "pending"]);
+  // Asked for, not started (#747): the router prepares it first.
+  assert.deepEqual([v.status, v.activatedAt, v.expiresAt, v.routerSyncStatus, v.startPending], ["available", null, null, "pending", { requestedAt: later.toISOString(), how: "device_request" }]);
   assert.ok(s.routerCommands.some((c) => c.action === "sync_voucher" && c.targetId === "waiting"));
+  assert.equal(startWaitingBundle(s, v, new Date(+later + 6e4), "code"), true, "asking again while it is prepared changes nothing");
+  assert.deepEqual(v.startPending, { requestedAt: later.toISOString(), how: "device_request" });
+  // The router confirms two minutes later: the week runs from then, once.
+  const confirmed = new Date(+later + 12e4);
+  assert.equal(confirmWaitingStart(s, v, confirmed), true);
+  assert.deepEqual([v.status, v.activatedAt, v.expiresAt, v.startedBy, v.startPending], ["active", confirmed.toISOString(), new Date(+confirmed + 168 * 36e5).toISOString(), "device_request", undefined]);
+  assert.equal(confirmWaitingStart(s, v, new Date(+confirmed + 36e5)), false, "a second confirmation restarts nothing");
   assert.equal(startWaitingBundle(s, v, new Date(+later + 36e5), "code"), false, "never restarted");
-  assert.equal(v.activatedAt, later.toISOString());
+  assert.equal(v.activatedAt, confirmed.toISOString());
+  assert.equal(s.auditLogs.filter((a) => a.action === "voucher.started_on_first_connection").length, 1);
 });
 
 test("a legacy bundle is unaffected: no slot rule, no waiting, its devices stay", () => {

@@ -507,3 +507,12 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
+
+## A waiting bundle's time starts when the router confirms it (#747, 10 Dec)
+
+Batch A, item A3. This adds to "Time starts at first activation" in "Unlimited catalogue and device locking (23 Nov)". The rule is unchanged: a Personal Unlimited bundle bought or given waits for its first connection, and that connection starts it, once. What changes is the moment its time starts.
+
+- **From the router's confirmation, not the request.** The first connection (a device's access request, or the code at the HotSpot) asks the router to prepare the bundle. Its validity runs from when the router confirms it. Before, it ran from the request, so a router that was down or slow used up the customer's time while they couldn't browse.
+- **Until then it hasn't started.** Home and Internet keep its existing **Not started** state with its full validity, and the device gets the answer it already gets while a bundle is prepared on the router (`HOTSPOT_PENDING`, "Your bundle is still being prepared"). A request made in time still counts if its start window closes while the router prepares it.
+- **If the router gives up,** the bundle stays waiting, with its full validity. For 10 minutes the device is told the existing "This saved bundle needs support review before it can start. Do not pay again.", then the next connection asks the router again. Staff see `voucher.start_failed` in the audit log, and `voucher.started_on_first_connection` records both when the start was asked for and when it began.
+- **No screen changes:** the bundle shows the existing `waiting` state on PhoneHome and PhoneInternet, and the device gets existing server answers. No board changes.

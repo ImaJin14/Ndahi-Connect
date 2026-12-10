@@ -28,6 +28,17 @@ async function buyGift(f, phone = "670050002") {
   return { paymentId: made.body.payment.id, voucher: v };
 }
 const ownerConnect = { key: "b".repeat(32), mac: guestMac, address: "10.20.0.30" };
+// A router that prepares bundles (sync_voucher) and confirms them.
+const preparing = { router: { async syncVoucher() { return { confirmed: true }; } } };
+// The router confirms the bundle a minute and a half after it was asked for:
+// its clock starts then (#747). Returns the confirmation time.
+async function confirmStart(f, voucherId) {
+  const asked = (await f.store.snapshot()).vouchers.find((v) => v.id === voucherId);
+  assert.deepEqual([asked.status, asked.activatedAt ?? null, asked.startPending?.requestedAt], ["available", null, f.now().toISOString()], "asked for, not started");
+  f.advance(90);
+  await f.process(`router:sync_voucher:${voucherId}`);
+  return f.now().toISOString();
+}
 
 async function preparedGift(t) {
   const f = await fixture(t, { router: { async syncVoucher() { return { confirmed: true }; } } });
@@ -97,7 +108,7 @@ test("a newly claimed paid gift connects from the recipient's new account", asyn
 });
 
 test("a paid Personal Unlimited gift appears on the recipient's Home and starts at their deliberate first connection", async (t) => {
-  const f = await fixture(t), { voucher } = await buyGift(f);
+  const f = await fixture(t, preparing), { voucher } = await buyGift(f);
   assert.deepEqual([voucher.customerId, voucher.status, voucher.startsOnFirstConnection, voucher.validityHours, voucher.activatedAt],
     ["c2", "available", true, 168, null]);
   const dashboard = await f.call("/api/account/dashboard", undefined, { session: "other" });
@@ -107,16 +118,17 @@ test("a paid Personal Unlimited gift appears on the recipient's Home and starts 
   assert.equal(dashboard.body.payments.some((p) => p.id === voucher.paymentId), false, "the giver's payment is not disclosed");
   assert.equal((await f.call("/api/account/dashboard", undefined, { session: "main" })).body.vouchers.some((v) => v.id === voucher.id), false);
   const started = await f.call("/api/account/device-management/connect", ownerConnect, { session: "other", controller: "" });
-  assert.equal(started.status, 202, JSON.stringify(started.body));
+  assert.deepEqual([started.status, started.body.code], [202, "HOTSPOT_PENDING"], JSON.stringify(started.body));
+  const confirmedAt = await confirmStart(f, voucher.id);
   const after = (await f.store.snapshot()).vouchers.find((v) => v.id === voucher.id);
   assert.deepEqual([after.status, after.activatedAt, after.expiresAt, after.startedBy],
-    ["active", f.now().toISOString(), new Date(+f.now() + 168 * 36e5).toISOString(), "device_request"]);
+    ["active", confirmedAt, new Date(Date.parse(confirmedAt) + 168 * 36e5).toISOString(), "device_request"]);
   assert.equal((await f.store.snapshot()).vouchers.find((v) => v.id === "v1").status, "active", "the giver's bundle is untouched");
   assert.equal((await f.call("/api/account/bundle-status", undefined, { session: "other" })).body.bundle.id, voucher.id);
 });
 
 test("an older unmarked paid gift uses its immutable purchase snapshot for Home and first connection", async (t) => {
-  const f = await fixture(t), { voucher } = await buyGift(f);
+  const f = await fixture(t, preparing), { voucher } = await buyGift(f);
   await f.store.transaction((s) => {
     const old = s.vouchers.find((v) => v.id === voucher.id);
     delete old.startsOnFirstConnection; delete old.validityHours;
@@ -127,8 +139,9 @@ test("an older unmarked paid gift uses its immutable purchase snapshot for Home 
   assert.deepEqual([status.body.bundle.waiting, status.body.bundle.validityHours], [true, 168]);
   const started = await f.call("/api/account/device-management/connect", ownerConnect, { session: "other", controller: "" });
   assert.equal(started.status, 202, JSON.stringify(started.body));
+  const confirmedAt = await confirmStart(f, voucher.id);
   const after = (await f.store.snapshot()).vouchers.find((v) => v.id === voucher.id);
-  assert.deepEqual([after.validityHours, after.startsOnFirstConnection, after.expiresAt], [168, true, new Date(+f.now() + 168 * 36e5).toISOString()]);
+  assert.deepEqual([after.validityHours, after.startsOnFirstConnection, after.expiresAt], [168, true, new Date(Date.parse(confirmedAt) + 168 * 36e5).toISOString()]);
 });
 
 test("a gift for a new number is claimed by that number and remains waiting in its new account", async (t) => {
@@ -208,7 +221,9 @@ test("kit bundles retain their sold terms; missing or mismatched gift snapshots 
 });
 
 test("a reserved older paid gift entered by code starts with its purchased terms", async (t) => {
-  const f = await fixture(t), { voucher } = await buyGift(f, "670009991");
+  // The router takes 45 seconds to confirm: the week runs from its confirmation (#747).
+  let fx;
+  const f = fx = await fixture(t, { router: { async syncVoucher() { fx.advance(45); return { confirmed: true }; } } }), { voucher } = await buyGift(f, "670009991");
   await f.store.transaction((s) => {
     const old = s.vouchers.find((v) => v.id === voucher.id);
     delete old.startsOnFirstConnection; delete old.validityHours;
@@ -217,15 +232,17 @@ test("a reserved older paid gift entered by code starts with its purchased terms
   });
   const wrong = await f.call("/api/vouchers/redeem", { phone: "670009990", code: voucher.code, deviceId: "phone" }, { session: "", controller: "" });
   assert.equal(wrong.status, 401);
+  const askedAt = +f.now();
   const started = await f.call("/api/vouchers/redeem", { phone: "670009991", code: voucher.code, deviceId: "phone" }, { session: "", controller: "" });
   assert.equal(started.status, 200, JSON.stringify(started.body));
   const after = (await f.store.snapshot()).vouchers.find((v) => v.id === voucher.id);
-  assert.deepEqual([after.reservation.status, after.status, after.validityHours, after.expiresAt],
-    ["claimed", "active", 168, new Date(+f.now() + 168 * 36e5).toISOString()]);
+  assert.equal(+f.now(), askedAt + 45000);
+  assert.deepEqual([after.reservation.status, after.status, after.validityHours, after.activatedAt, after.expiresAt],
+    ["claimed", "active", 168, f.now().toISOString(), new Date(+f.now() + 168 * 36e5).toISOString()]);
 });
 
 test("an older collected Personal kit appears on Home and starts with its kit snapshot", async (t) => {
-  const f = await fixture(t);
+  const f = await fixture(t, preparing);
   let voucherId;
   await f.store.transaction((s) => {
     const plan = structuredClone(s.bundles.find((b) => b.id === "unlimited-24h-1"));
@@ -240,8 +257,9 @@ test("an older collected Personal kit appears on Home and starts with its kit sn
   assert.deepEqual([status.status, status.body.bundle.id, status.body.bundle.waiting, status.body.bundle.validityHours], [200, voucherId, true, 24]);
   const started = await f.call("/api/account/device-management/connect", ownerConnect, { session: "other", controller: "" });
   assert.equal(started.status, 202, JSON.stringify(started.body));
+  const confirmedAt = await confirmStart(f, voucherId);
   const v = (await f.store.snapshot()).vouchers.find((item) => item.id === voucherId);
-  assert.deepEqual([v.status, v.validityHours, v.expiresAt], ["active", 24, new Date(+f.now() + 24 * 36e5).toISOString()]);
+  assert.deepEqual([v.status, v.validityHours, v.expiresAt], ["active", 24, new Date(Date.parse(confirmedAt) + 24 * 36e5).toISOString()]);
 });
 
 test("a Home WISP code starts the selected saved bundle, and uncertain active access blocks a second", async (t) => {
