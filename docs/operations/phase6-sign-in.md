@@ -25,7 +25,7 @@ An administrator without a passkey depends on the cutover:
 - Owners see staff emails and passkey counts. An owner can **remove a staff member's lost passkeys**: this signs them out, and they add a new passkey at their next sign-in. The action needs fresh verification and is audited.
 
 **Customer support (v2 customer detail)**
-- Owners can **remove a customer's lost passkeys**. It uses the same audited recovery form as the PIN support code: case reference, reason, identity check and fresh proof. The customer is signed out and alerted, keeps their PIN and backup codes, and adds a new passkey after signing in.
+- Owners can **remove a customer's lost passkeys**. It uses the same audited recovery form as the PIN support code: case reference, reason, identity check and fresh proof. The customer is signed out and alerted, keeps their PIN (and any backup codes saved before #762), and adds a new passkey after signing in.
 - Owners can **reset a customer's PIN with a support code** (Reset PIN, #765), for a customer who can't use the emailed reset link. It is the same audited form: case reference, reason, identity check, then the owner's own PIN or passkey. The page shows a single-use code once, valid for 15 minutes; the customer enters it on Forgot PIN? → Use a support recovery code and chooses a new PIN. Issuing it signs the customer out of the portal and stops their backup codes. Only owners see the button (the server refuses other roles), and not for a suspended customer. One code per customer a minute; 5 failed verifications lock it for 15 minutes. Each refusal has a code (`OWNER_ONLY`, `CUSTOMER_NOT_ACTIVE`, `RECOVERY_DETAILS_REQUIRED`, `RECOVERY_ATTEMPTS_LIMIT`, `RECOVERY_CODE_RECENT`, `VERIFICATION_FAILED`) so the page says it in English or French.
 
 **Customers (v2 sign-in, canvas: PhoneLogin)**
@@ -33,7 +33,9 @@ An administrator without a passkey depends on the cutover:
 - Wi-Fi approval for new devices is enforced when a device connects, so PIN sign-in does not bypass the main device.
 - A forgotten PIN is reset by email link (15 minutes, single use), as before.
 
-**Not removed:** `verify.html` and `authenticator-management.js`. The plan listed them for removal, but `verify.html` is now the page where new customers create their PIN after paying, and the authenticator files are inert compatibility stubs. SMS and authenticator sign-in endpoints already answer `410 AUTHENTICATOR_RETIRED`.
+**Not removed:** `authenticator-management.js`, an inert compatibility stub. SMS and authenticator sign-in endpoints already answer `410 AUTHENTICATOR_RETIRED`.
+
+**Removed later (#762, 10 Dec):** v2's `verify.html` and `verify.js`. New customers now create their PIN on Sign in (`/login?setup=checkout`), and an old `/verify.html` link redirects there with the same query. The frozen v1 keeps its page. Account backup codes are no longer issued (`410 BACKUP_CODES_RETIRED`); codes saved earlier still reset a PIN at `/api/account/pin-reset/backup`.
 
 ## Before the cutover (owner)
 

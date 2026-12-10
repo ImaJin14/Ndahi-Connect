@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { openManageDevices, useVoucherSignIn, uiV2, fillPairingRequest, pairingSubmitName, waitForOwnerApproval, savedVoucherReady, continueFromSavedVoucher } from "./portal-tabs.mjs";
+import { openManageDevices, useVoucherSignIn, uiV2, fillPairingRequest, pairingSubmitName, waitForOwnerApproval, savedVoucherReady, continueFromSavedVoucher, isPinSetup, pinSetupFields } from "./portal-tabs.mjs";
 import http from "node:http";
 import { mkdir } from "node:fs/promises";
 import { createStaticServer } from "../static-server.mjs";
@@ -77,7 +77,7 @@ try {
   await owner.locator('[name="phone"]').fill(phone);
   await owner.locator("#requestPayment").click();
   await owner.locator("#confirm").click();
-  await owner.waitForURL((url) => url.pathname === "/verify.html" && url.searchParams.get("setup") === "checkout");
+  await owner.waitForURL(isPinSetup);
   assert.equal(new URL(owner.url()).searchParams.get("mac"), ownerMac, "payment-to-PIN handoff must retain device identity without storage");
   assert.equal(new URL(owner.url()).searchParams.get("address"), "10.20.0.81");
   assert.doesNotMatch(owner.url(), /670050188|requestKey|approvalCode/);
@@ -88,10 +88,10 @@ try {
   await f.handler.routerProcessor.process("router:sync_voucher:" + voucher.id);
   await refreshDevices();
   await owner.reload();
-  await owner.locator("#primary").fill("2468");
-  await owner.locator("#confirm").fill("2468");
+  await owner.locator(pinSetupFields.pin).fill("2468");
+  await owner.locator(pinSetupFields.confirm).fill("2468");
   const connecting = owner.waitForResponse((r) => r.url().endsWith("/api/account/device-management/connect") && r.status() === 202);
-  await owner.locator("#submitLabel").click();
+  await owner.locator(pinSetupFields.submit).click();
   if (process.env.NDAHI_UI_VARIANT !== "v2") {
     await owner.waitForURL(/\/voucher-ready\.html/);
     await savedVoucherReady(owner);

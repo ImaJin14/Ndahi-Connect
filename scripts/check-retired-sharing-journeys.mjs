@@ -26,13 +26,30 @@ try{
    assert.equal(await page.getByRole('link',{name:'Print slip',exact:true}).getAttribute('href'),'/voucher-print.html#ids=v1&width=58');
    await page.goto(portal+'/dashboard#vouchers');
   }
+  // v2 phones (#761, canvas PhoneInternet tab=vouchers): the voucher in use is a card
+  // (Show QR, Print slip, Copy code, Download PDF); a used one opens to Copy code and Download PDF.
+  else if(uiV2){
+   const tab=root.locator('[data-voucher-tab]'),card=tab.locator('.portal-vouchers__card');await card.waitFor();
+   assert.equal(await card.locator('[data-voucher-code]').textContent(),'AAAA-1111');
+   await card.getByRole('button',{name:'Copy code',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'NC-AAAA-1111');
+   const download=page.waitForEvent('download');await card.getByRole('button',{name:'Download PDF',exact:true}).click();assert.match((await download).suggestedFilename(),/^ndahi-voucher-.+\.pdf$/);
+   await card.getByRole('button',{name:'Show QR',exact:true}).click();await card.locator('.portal-vouchers__qr-img:not([hidden])').waitFor();assert.equal(await card.locator('.portal-vouchers__qr-img').getAttribute('src').then(s=>s.startsWith('data:image/png;base64,')),true);
+   assert.equal(await card.getByRole('link',{name:'Print slip',exact:true}).getAttribute('href'),'/voucher-print.html#ids=%5B%22v1%22%5D&width=58');
+   const rows=tab.locator('.portal-vouchers__used-row');assert.deepEqual(await rows.locator('.portal-vouchers__pill').allTextContents(),['Expired','Used up']);
+   for(const [id,code] of [['past','NC-BBBB-2222'],['used','NC-CCCC-3333']]){
+    const row=tab.locator(`.portal-vouchers__used-row[data-voucher-id="${id}"]`);await row.locator('summary').click();
+    await row.getByRole('button',{name:'Copy code',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),code);
+    const pdf=page.waitForEvent('download');await row.getByRole('button',{name:'Download PDF',exact:true}).click();assert.equal((await pdf).suggestedFilename(),`ndahi-voucher-${id}.pdf`);
+   }
+   assert.equal(await tab.locator('[data-share-whatsapp],.whatsapp-share-btn,a[href*="wa.me"],a[href*="whatsapp"]').count(),0);
+  }
   else for(const status of ['active','expired','exhausted','all']){
    await root.getByLabel('Voucher status',{exact:true}).selectOption(status);await root.locator('.voucher-card').first().waitFor();assert.equal(await root.locator('[data-share-whatsapp],.whatsapp-share-btn,a[href*="wa.me"],a[href*="whatsapp"]').count(),0);
    const card=root.locator('.voucher-card').first(),code=await card.locator('[data-voucher-code]').inputValue();await card.getByRole('button',{name:'Copy code',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),code);
    const download=page.waitForEvent('download');await card.getByRole('button',{name:'Download PDF',exact:true}).click();assert.match((await download).suggestedFilename(),/^ndahi-voucher-.+\.pdf$/);
    await card.getByRole('button',{name:'Show QR',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Voucher QR Code',exact:true});await dialog.waitFor();assert.equal(await dialog.locator('img').getAttribute('src').then(s=>s.startsWith('data:image/png;base64,')),true);assert.match(await dialog.textContent(),new RegExp(code));await dialog.getByRole('button',{name:'Close',exact:true}).click();
   }
-  await page.reload();await root.locator(uiV2&&width>=768?'.portal-saved__row':'.voucher-card').first().waitFor();assert.equal(await root.locator('a[href*="wa.me"]').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.reload();await root.locator(uiV2?(width>=768?'.portal-saved__row':'.portal-vouchers__card'):'.voucher-card').first().waitFor();assert.equal(await root.locator('a[href*="wa.me"]').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   const support=await page.evaluate(async()=>{const{whatsappSupportUrl}=await import('/errors.js');return whatsappSupportUrl({phone:'670050001',voucher:'NC-SECRET-1234',mac:'AA:BB:CC:DD:EE:FF',error:'private-key'});});assert.match(support,/^https:\/\/wa\.me\/237670123456\?text=/);assert.doesNotMatch(decodeURIComponent(support),/670050001|NC-SECRET|AA:BB|private-key/);
   await page.goto(portal+'/dashboard#payments');
   // The new design opens the receipt from the payment's row and has no Email receipt (#652).

@@ -87,3 +87,8 @@
     font-size: 24px;
   }
 }
+/* Account and its pages carry the email's own row with Confirm (PhoneAccount
+   email=unconfirmed, #748), so the reminder isn't repeated there. */
+body[data-current-tab="account"] .account-setup-reminder {
+  display: none;
+}

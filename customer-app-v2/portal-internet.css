@@ -1,7 +1,7 @@
 /* Internet tab (canvas: PhoneInternet, DesktopInternet). Phones switch between
    Bundles and Vouchers; from 768px the bundle and its history sit beside the
-   voucher card and saved vouchers. v1's catalogue, code form and voucher
-   history keep their behaviour; this is their look. */
+   voucher card and saved vouchers. v1's catalogue and code form keep their
+   behaviour; this is their look. Vouchers is drawn in v2 (#761). */
 .portal-internet__switch { display: none; }
 .portal-internet__bundle { display: flex; flex-direction: column; gap: var(--nd-space-14); }
 .portal-bundle { display: flex; flex-direction: column; gap: var(--nd-space-10); padding: var(--nd-space-18); border-radius: 18px; }
@@ -25,27 +25,64 @@
 .portal-internet__table th { padding: var(--nd-space-8) var(--nd-space-6); border-bottom: 1px solid var(--nd-line); color: var(--nd-muted); font-size: 12px; font-weight: 700; text-align: left; }
 .portal-internet__table td { padding: var(--nd-space-10) var(--nd-space-6); border-bottom: 1px solid var(--nd-line); color: var(--nd-ink); }
 
-/* ---------- Vouchers ---------- */
+/* ---------- Vouchers (owner, 10 Dec, #761; canvas PhoneInternet tab=vouchers) ---------- */
 #voucherHistory { display: flex; flex-direction: column; gap: var(--nd-space-14); padding: 0; border: 0; background: none; box-shadow: none; }
-#voucherHistory .portal-vouchers__saved { display: flex; flex-direction: column; gap: var(--nd-space-12); }
-#voucherHistory .portal-vouchers__saved > .eyebrow, #voucherHistory .portal-vouchers__h + p { display: none; }
 #voucherHistory .portal-vouchers__h { margin: 0; color: var(--nd-ink); font: 700 15px var(--nd-font-body); }
-#voucherHistory .voucher-history-tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--nd-space-8); }
-#voucherHistory .voucher-history-tools label { color: var(--nd-muted); font-size: 12px; font-weight: 700; }
-#voucherHistory .voucher-history-tools select { min-height: 40px; }
-#voucherHistory .voucher-history-tools button { min-height: 40px; padding: 0 var(--nd-space-12); border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius-control); background: var(--nd-paper); color: var(--nd-forest); font-size: 13px; }
-#voucherHistory .voucher-grid { display: flex; flex-direction: column; gap: var(--nd-space-10); }
-#voucherHistory .voucher-card { padding: var(--nd-space-16); border: 1px solid var(--nd-line); border-radius: 14px; background: var(--nd-paper); box-shadow: none; }
-#voucherHistory .voucher-card .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--nd-space-8); }
-#voucherHistory .voucher-card h3 { margin: 0; font: 700 15px var(--nd-font-body); }
-#voucherHistory .voucher-card label { display: block; margin-top: var(--nd-space-8); color: var(--nd-muted); font-size: 12px; font-weight: 700; }
-#voucherHistory .voucher-card .voucher-code { display: block; width: 100%; min-height: 0; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--nd-forest); font: 700 26px var(--nd-font-mono); letter-spacing: .08em; }
-#voucherHistory .voucher-card p { margin: var(--nd-space-6) 0 0; color: var(--nd-muted); font-size: 13px; }
-#voucherHistory .voucher-card .plan-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nd-space-8); margin-top: var(--nd-space-12); }
-#voucherHistory .voucher-card .plan-actions button { min-height: 44px; border: 1px solid var(--nd-line-strong); border-radius: var(--nd-radius-control); background: var(--nd-paper); color: var(--nd-forest); font: 700 14px var(--nd-font-body); }
-#voucherHistory .voucher-status { padding: 4px 10px; border-radius: var(--nd-radius-pill); background: var(--nd-success-bg); color: var(--nd-success-fg); font-size: 12px; font-weight: 700; }
-#voucherHistory nav.voucher-history-tools { justify-content: space-between; }
-#voucherHistory .portal-vouchers__saved > p:last-child a { color: var(--nd-forest); font-size: 14px; font-weight: 700; }
+.portal-vouchers { display: flex; flex-direction: column; gap: 14px; color: #10241c; line-height: normal; }
+.portal-vouchers p { line-height: normal; }
+#voucherHistory .portal-vouchers__h2 { margin: 0; color: #10241c; font: 700 15px var(--nd-font-body); letter-spacing: normal; line-height: normal; }
+.portal-vouchers__card { padding: 16px; border: 1px solid #dfe5dc; border-radius: 14px; background: #fffef9; }
+.portal-vouchers__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.portal-vouchers__pill { flex: none; padding: 4px 10px; border-radius: 999px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.portal-vouchers__pill--live { background: #eaf6d5; color: #345000; }
+.portal-vouchers__code { margin: 10px 0 4px; color: #10241c; font: 700 24px ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: .08em; overflow-wrap: anywhere; }
+.portal-vouchers__facts { margin: 0; color: #5c6963; font-size: 13px; }
+.portal-vouchers__qr[hidden], .portal-vouchers__qr-img[hidden], .portal-vouchers__replace[hidden] { display: none; }
+.portal-vouchers__qr-img { display: block; box-sizing: content-box; width: 150px; height: 150px; margin: 14px auto 0; border: 1px solid #dfe5dc; border-radius: 10px; background: #ffffff; }
+.portal-vouchers__scan { margin: 8px 0 0; color: #5c6963; font-size: 13px; text-align: center; }
+.portal-vouchers__replace { text-align: center; }
+.portal-vouchers__replace summary { display: inline-flex; align-items: center; min-height: 44px; color: #003b2b; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; list-style: none; }
+.portal-vouchers__replace summary::-webkit-details-marker { display: none; }
+#voucherHistory .portal-vouchers__rotate { display: flex; flex-direction: column; gap: 10px; margin: 0 0 4px; text-align: left; }
+.portal-vouchers__rotate p { margin: 0; color: #3d4a44; font-size: 13px; line-height: 1.45; }
+.portal-vouchers__rotate label { display: flex; flex-direction: column; gap: 6px; color: #10241c; font-size: 13px; font-weight: 700; }
+.portal-vouchers__rotate input[name="pin"] { min-height: 44px; padding: 0 12px; border: 1px solid #b8c7bd; border-radius: 10px; background: #ffffff; font: 400 16px var(--nd-font-body); }
+#voucherHistory .portal-vouchers__rotate .portal-vouchers__check { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
+.portal-vouchers__check input { width: 20px; min-height: 0; height: 20px; margin: 0; }
+.portal-vouchers__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+/* The board's secondary button; v1's button rules (lime, lift on hover, 1-line height) don't apply. */
+#voucherHistory .portal-vouchers__btn { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid #b8c7bd; border-radius: 10px; background: #fffef9; color: #003b2b; font: 700 14px var(--nd-font-body); line-height: normal; text-align: center; text-decoration: none; cursor: pointer; transform: none; box-shadow: none; transition: none; }
+#voucherHistory .portal-vouchers__btn:hover { background: var(--nd-sage); color: #003b2b; transform: none; box-shadow: none; }
+#voucherHistory .portal-vouchers__btn:disabled { opacity: 1; cursor: progress; }
+.portal-vouchers__msg { margin: 8px 0 0; color: #3d4a44; font-size: 13px; }
+.portal-vouchers__msg:empty { display: none; }
+.portal-vouchers__saved-link { display: flex; justify-content: space-between; align-items: center; min-height: 48px; color: #003b2b; font-size: 14px; font-weight: 700; }
+.portal-vouchers__saved-list { margin-bottom: 14px; }
+.portal-vouchers__row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #dfe5dc; color: #10241c; text-decoration: none; }
+.portal-vouchers__main { flex: 1; min-width: 0; }
+.portal-vouchers__row-code { display: block; font: 700 16px ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: .08em; overflow-wrap: anywhere; }
+.portal-vouchers__meta { color: #5c6963; font-size: 13px; }
+.portal-vouchers__open { color: #003b2b; font-size: 14px; font-weight: 700; white-space: nowrap; }
+#voucherHistory .portal-vouchers__used-title { margin-top: 4px; }
+#voucherHistory .portal-vouchers__filter { display: flex; gap: 6px; margin-top: 8px; padding: 4px; border-radius: 12px; background: #eef3e9; }
+#voucherHistory .portal-vouchers__filter .nd-segmented__option { flex: 1; justify-content: center; min-height: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #3d4a44; font: 700 13px var(--nd-font-body); transform: none; box-shadow: none; transition: none; }
+#voucherHistory .portal-vouchers__filter .nd-segmented__option[aria-pressed="true"] { background: #ffffff; color: #003b2b; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.portal-vouchers__used-row { border-bottom: 1px solid #dfe5dc; }
+.portal-vouchers__used-row > summary { border-bottom: 0; cursor: pointer; list-style: none; }
+.portal-vouchers__used-row > summary::-webkit-details-marker { display: none; }
+.portal-vouchers__chev { flex: none; color: #5c6963; }
+.portal-vouchers__used-row[open] .portal-vouchers__chev { transform: rotate(180deg); }
+.portal-vouchers__body { padding: 0 0 14px; }
+.portal-vouchers__body .portal-vouchers__actions { margin-top: 10px; }
+.portal-vouchers__note { margin: 8px 0 0; color: #5c6963; font-size: 12px; }
+.portal-vouchers__none { margin: 12px 0 0; color: #5c6963; font-size: 14px; }
+.portal-vouchers__pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+/* The end of the list keeps its place, unseen and out of the tab order, so the page line stays centred. */
+#voucherHistory .portal-vouchers__pager [data-off] { visibility: hidden; }
+.portal-vouchers__page { color: #5c6963; font-size: 13px; }
+.portal-vouchers__empty { padding: 16px; border-radius: 14px; background: #eef3e9; }
+.portal-vouchers__empty p { margin: 6px 0 0; color: #3d4a44; font-size: 14px; line-height: 1.45; }
+.portal-vouchers a:focus-visible, .portal-vouchers button:focus-visible, .portal-vouchers summary:focus-visible { outline: var(--nd-focus-width, 3px) solid var(--nd-focus-color, #4d6b00); outline-offset: 2px; }
 .portal-vouchers__got { display: flex; flex-direction: column; gap: var(--nd-space-10); padding: var(--nd-space-18); border: 1px solid var(--nd-line); border-radius: var(--nd-radius-card); background: var(--nd-paper); }
 .portal-vouchers__got h2 { margin: 0; color: var(--nd-ink); font: 600 20px var(--nd-font-display); }
 .portal-vouchers__got label { color: var(--nd-ink); font-size: 13px; font-weight: 600; }
@@ -101,11 +138,6 @@ body:not([data-portal-sub="redeem"]) #activateDevice { display: none; }
   .portal-internet__see, .portal-internet__gift { display: none; }
 }
 .portal-internet__switch .nd-segmented__option { display: flex; align-items: center; min-height: 40px; }
-#voucherHistory nav.voucher-history-tools[hidden] { display: none; }
-#voucherHistory .voucher-card .section-head { flex-direction: row; text-align: left; }
-@media (max-width: 767.98px) {
-  #voucherHistory .portal-vouchers__h { display: none; }
-}
 #redeem .portal-redeem__code { padding: var(--nd-space-18); border: 2px dashed var(--nd-line-strong); border-radius: var(--nd-radius-card); background: var(--nd-paper); }
 /* A running Unlimited bundle (#355, canvas PhoneInternet; #356 from 768px):
    the time left, a bar of the time gone and its end; never data left. */
@@ -128,7 +160,7 @@ body:not([data-portal-sub="redeem"]) #activateDevice { display: none; }
   .portal-internet__note { color: #3d4a44; }
   .portal-internet__row .nd-pill { padding: 4px 10px; background: #eef0ee; color: #3d4a44; font-size: 12px; font-weight: 700; letter-spacing: normal; line-height: normal; }
   /* PhoneInternet (#355): 18px sides like the title, the card 14px under the switch. */
-  body[data-current-tab="internet"] .portal-internet__switch, body[data-current-tab="internet"] .portal-internet__bundle { margin-left: 2px; margin-right: 2px; }
+  body[data-current-tab="internet"] .portal-internet__switch, body[data-current-tab="internet"] .portal-internet__bundle, body[data-current-tab="internet"] #voucherHistory { margin-left: 2px; margin-right: 2px; }
   body[data-current-tab="internet"] .portal-internet__switch { margin-top: 2px; margin-bottom: -6px; }
   body[data-current-tab="internet"] .portal-head__title { line-height: normal; }
 }
@@ -167,8 +199,7 @@ body:not([data-portal-sub="redeem"]) #activateDevice { display: none; }
   .portal-internet__table td .nd-pill { display: inline; padding: 3px 9px; line-height: normal; }
   .portal-vouchers__got h2, .portal-internet__card-h, #voucherHistory .portal-vouchers__h { font-size: 22px; line-height: normal; }
   .portal-internet__card-h { margin-bottom: 8px; }
-  /* Saved vouchers as drawn (owner 27 Nov): the codes, then Open or Used; the
-     filter, paging and code cards stay on phones. */
+  /* Saved vouchers as drawn (owner 27 Nov): the codes, then Open or Used. */
   #voucherHistory .portal-vouchers__saved { display: block; }
   #voucherHistory .portal-vouchers__h { margin: 0 0 8px; }
   #voucherHistory .portal-vouchers__saved > :not(.portal-vouchers__h):not(.portal-saved) { display: none !important; }

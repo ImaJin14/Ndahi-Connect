@@ -291,10 +291,15 @@ Each is a whole-state transaction when it runs; none is on a timer. Tracked in
   email changes, device actions (disconnect, forget, replace, pairing),
   rewards redemption, shop orders, and every admin action. Settlement was
   left on the whole state on purpose: it is the path where a mistake costs money.
-- **Pages:** Rewards (it creates a referral code that must be unique across
-  all customers), the Home router page, voucher and receipt downloads, and the
-  admin overview pages (dashboard, records, export, cash), which read
-  everything by design.
+- **Pages:** Rewards the first time it opens for a customer (it creates a
+  referral code that must be unique across all customers; #678 moved the
+  rest of Rewards, the Home router page and the downloads), and the admin
+  overview pages not moved yet under
+  [#683](https://github.com/ImaJin14/Ndahi-Connect/issues/683): the
+  dashboard, the Customers, Vouchers, All payments, Live devices and
+  Sessions lists, and the two exports. Payments, Security events, Events,
+  the Audit log and Cash & settlements read their own rows since #683
+  (batch 38); see [What the admin overview pages read](admin-overview-reads.md).
 - **Router commands** for pairing, saved devices and single-device switching,
   any command that fails, and the recovery that closes an incident.
 - **Housekeeping** still loads every active, unused and paused bundle every
@@ -321,6 +326,19 @@ all of which a new load must pass:
 3. **Order.** Rows loaded in several steps come back in the collection's own
    order, on PostgreSQL and in memory, so code that takes the first match
    finds the row it would find in the whole state.
+4. **The answer.** The check in 2 compares what the callback returns, and a
+   route answers through `res`, which it returns nothing from: a page's
+   answer is not compared there. A route test does it instead, asking the
+   same store with `STORE_TARGETED_READS` on and off and requiring the same
+   status and body (`test/targeted-reads.test.mjs`,
+   `test/admin-overview-db-683.test.mjs`).
+
+A list can also be paged by the store (#683): `{ $page: { page, pageSize,
+equals, contains } }` loads one page of a collection's rows that match, and
+`listedPage(state, key)` says which page, of how many, and how many rows
+matched. PostgreSQL counts and cuts the page in one statement. Its search
+keeps a superset in SQL (lower() follows the database's locale, not
+JavaScript's) and checks those rows in JavaScript, as the list always has.
 
 A test that inspects the targeted rows themselves (rather than the outcome)
 creates its store with `verifyTargeted: false`.

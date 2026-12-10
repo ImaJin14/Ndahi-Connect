@@ -145,6 +145,13 @@ export function createStaticServer(
       res.writeHead(302, { ...headers, location: kind === "customer" ? start : "/login", "cache-control": "no-store" });
       return res.end();
     }
+    // Create your PIN moved into Sign in (canvas: PhoneLogin, setup; #762). An
+    // old /verify.html link opens Sign in with the same query (setup=checkout,
+    // from=scan, the Wi-Fi details). The frozen v1 keeps its own page.
+    if (kind === "customer" && variant === "v2" && url.pathname === "/verify.html") {
+      res.writeHead(302, { ...headers, location: "/login" + url.search, "cache-control": "no-store" });
+      return res.end();
+    }
     let path = kind === "store" && url.pathname === "/" ? "/index.html" : url.pathname;
     if (path === "/help" && kind === "customer") path = "/help.html";
     if (path === "/dashboard") path = "/index.html";

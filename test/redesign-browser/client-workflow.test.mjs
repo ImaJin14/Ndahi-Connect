@@ -156,7 +156,7 @@ test("connection screens use a centered 390 pixel column on a computer", { timeo
   });
   const page = await context.newPage();
   for (const [path, selector] of [
-    ["/hotspot", ".portal-hotspot"], ["/voucher-entry.html", ".voucher-entry"], ["/login", ".login-main"], ["/forgot-pin", ".login-main"],
+    ["/hotspot", "#hotspotLanding:not([hidden])"], ["/voucher-entry.html", ".voucher-entry"], ["/login", ".login-main"], ["/forgot-pin", ".login-main"],
     ["/claim.html", ".claim"], ["/pair", ".preq"], ["/pair-review.html", ".preview"],
     ["/voucher-connect.html#legacy=NC-SLIP-0002", "body[data-scan-state]"], ["/onboarding.html", "body.buy-phone"],
   ]) {

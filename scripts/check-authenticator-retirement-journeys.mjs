@@ -166,8 +166,15 @@ try {
     await page.locator("#authenticatorLogin").waitFor({ state: "detached" });
     await page.evaluate(() => sessionStorage.setItem("ndahi-login-challenge", JSON.stringify({ challengeId: "old-login", phone: "670050001", enrollmentRequired: true, secret: "OLD-CACHED-FACTOR-SECRET" })));
     await page.goto(portal + "/verify.html");
-    await page.getByText(/retired.*PIN|PIN.*passkey/i).first().waitFor();
-    assert.equal(await page.locator('#verify input[name="otp"], #verify input[name="recoveryCode"]').isVisible().catch(() => false), false);
+    if (uiV2) {
+      // v2 (#762): the old page opens Sign in, which drops the cached challenge unread.
+      await page.waitForURL((url) => url.pathname === "/login"); await page.locator("#customerPasskeyLogin").waitFor();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem("ndahi-login-challenge")), null);
+      assert.equal(await page.locator('input[name="otp"], input[name="recoveryCode"]').count(), 0);
+    } else {
+      await page.getByText(/retired.*PIN|PIN.*passkey/i).first().waitFor();
+      assert.equal(await page.locator('#verify input[name="otp"], #verify input[name="recoveryCode"]').isVisible().catch(() => false), false);
+    }
     assert.equal((await page.locator("body").textContent()).includes("OLD-CACHED-FACTOR-SECRET"), false);
     const response = await f.call("/api/account/login/verify-authenticator", { challengeId: "old-login", otp: "123456" });
     assert.equal(response.status, 410); assert.equal(response.body.code, "AUTHENTICATOR_RETIRED");
