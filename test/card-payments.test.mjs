@@ -199,7 +199,9 @@ test("card needs an email and a valid choice; Mobile Money is untouched", async 
 });
 
 test("closing the card page closes the checkout, so the customer can retry straight away", async (t) => {
-  const { call } = await api(t);
+  // Flutterwave has no transaction for a card page closed before paying (#745;
+  // an unknown answer keeps it "still checking", test/card-return-checking.test.mjs).
+  const { call } = await api(t, { verify: () => { throw Object.assign(Error("Flutterwave has no transaction for this card payment"), { code: "PAYMENT_NOT_FOUND" }); } });
   const input = buy({ phone: "670000780" });
   const started = await call("/api/purchase", input);
   assert.equal(started.status, 201);

@@ -9,6 +9,7 @@ import { createServer, createStore } from "../server.mjs";
 import { hashSecret } from "../lib/security.mjs";
 import { seedCatalogue } from "../lib/catalogue.mjs";
 import { redeemVoucher } from "../lib/domain/vouchers.mjs";
+import { confirmWaitingStart } from "../lib/device-slots.mjs";
 
 const secret = "unlimited-checkout-tests", MIN = 60000, HOUR = 36e5;
 
@@ -85,10 +86,14 @@ test("validity starts at the first connection, not at payment; retries and dupli
   let s = await f.store.snapshot(), vouchers = s.vouchers.filter((v) => v.paymentId === first.body.payment.id);
   assert.equal(vouchers.length, 1, "a duplicate confirmation activates nothing more");
   assert.deepEqual([vouchers[0].status, vouchers[0].activatedAt, vouchers[0].expiresAt, vouchers[0].validityHours], ["available", null, null, 24], "paid, waiting for its first connection");
-  // The first connection, half an hour later (its code at the HotSpot): the 24 hours start then, once.
+  // The first connection, half an hour later (its code at the HotSpot): the 24
+  // hours start once the router confirms it, a minute later (#747), once.
   f.at(+f.now() + 30 * MIN);
-  const startedAt = f.now().toISOString(), code = vouchers[0].code;
+  const askedAt = f.now().toISOString(), startedAt = new Date(+f.now() + MIN).toISOString(), code = vouchers[0].code;
   const enter = (at) => f.store.transaction((st) => redeemVoucher(st, { phone: "699112233", code, deviceId: "phone-a" }, { clock: () => new Date(at), requester: { ip: "10.20.0.5" }, generic: "Invalid code." }).status);
+  assert.equal(await enter(askedAt), 409, "being prepared: not started yet");
+  assert.equal((await f.store.snapshot()).vouchers.find((x) => x.id === vouchers[0].id).activatedAt, null);
+  await f.store.transaction((st) => { confirmWaitingStart(st, st.vouchers.find((x) => x.id === vouchers[0].id), new Date(startedAt)); });
   assert.equal(await enter(startedAt), 200);
   assert.equal(await enter(+f.now() + 60 * MIN), 200);
   s = await f.store.snapshot();
