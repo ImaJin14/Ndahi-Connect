@@ -21,49 +21,131 @@ a{color:#003b2b}a:hover{color:#062a20}
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'DM Sans', system-ui, sans-serif; color: #10241c; background: #fbfaf5; overflow: hidden">
   <div style="display: flex; align-items: center; gap: 8px; padding: 10px">
-    <a class="back" href="PhoneHotspot.dc.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
+    <a class="back" href="PhoneHotspot.dc.html" aria-label="{{t.back}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"></path></svg></a>
   </div>
   <main style="flex: 1; padding: 6px 22px 22px; display: flex; flex-direction: column; gap: 18px">
     <div>
       <p style="margin: 0 0 8px; color: #4d6b00; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase">NDAHI Connect</p>
-      <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 32px">Welcome back</h1>
-      <p style="margin: 8px 0 0; color: #5c6963; font-size: 15px">Sign in to see your bundle, devices and orders.</p>
+      <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 32px">{{t.title}}</h1>
+      <p style="margin: 8px 0 0; color: #5c6963; font-size: 15px">{{t.lede}}</p>
     </div>
+    <sc-if value="{{expired}}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="padding: 14px; border-radius: 12px; background: #fff4e0; color: #6b3a00; font-size: 14px; line-height: 1.45"><strong style="display: block">{{t.expiredTitle}}</strong>{{t.expiredText}} <a href="PhoneHelp.dc.html" style="display: inline-block; margin-top: 6px; font-weight: 700; color: #6b3a00">{{t.support}} ›</a></div>
+    </sc-if>
     <form style="display: flex; flex-direction: column; gap: 14px">
       <div>
-        <label class="lbl" for="lp">Phone number</label>
+        <label class="lbl" for="lp">{{t.phone}}</label>
         <div style="display: flex; gap: 8px">
           <span style="display: flex; align-items: center; padding: 0 12px; border-radius: 10px; border: 1px solid #b8c7bd; background: #eef3e9; font-weight: 600">+237</span>
-          <input class="in" id="lp" type="tel" inputmode="tel" placeholder="6XX XX XX XX">
+          <sc-if value="{{signIn}}" hint-placeholder-val="{{ true }}">
+            <input class="in" id="lp" type="tel" inputmode="tel" placeholder="6XX XX XX XX">
+          </sc-if>
+          <sc-if value="{{setup}}" hint-placeholder-val="{{ false }}">
+            <input class="in" id="lp" type="tel" value="6•• •• 99 10" readonly style="background: #eef3e9">
+          </sc-if>
         </div>
       </div>
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lbl" for="lpin">PIN</label><a href="PhoneForgotPin.dc.html" style="font-size: 13px; font-weight: 700">Forgot PIN?</a></div>
-        <div style="position: relative">
-          <input class="in" id="lpin" type="{{pinType}}" inputmode="numeric" value="2468" style="padding-right: 76px">
-          <button type="button" aria-pressed="{{shown}}" aria-controls="lpin" onClick="{{toggle}}" style="position: absolute; right: 4px; top: 2px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #003b2b; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">{{toggleLabel}}</button>
+      <sc-if value="{{voucher}}" hint-placeholder-val="{{ false }}">
+        <div>
+          <label class="lbl" for="lv">{{t.voucher}}</label>
+          <input class="in" id="lv" value="NC-K7PM-42XQ" readonly style="background: #eef3e9">
         </div>
-      </div>
-      <a class="btn" href="PhoneWifiConnected.dc.html">Sign in</a>
+      </sc-if>
+      <sc-if value="{{signIn}}" hint-placeholder-val="{{ true }}">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lbl" for="lpin">{{t.pin}}</label><a href="PhoneForgotPin.dc.html" style="font-size: 13px; font-weight: 700">{{t.forgot}}</a></div>
+          <div style="position: relative">
+            <input class="in" id="lpin" type="{{pinType}}" inputmode="numeric" value="2468" style="padding-right: 76px">
+            <button type="button" aria-pressed="{{shown}}" aria-controls="lpin" onClick="{{toggle}}" style="position: absolute; right: 4px; top: 2px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #003b2b; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">{{toggleLabel}}</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{setup}}" hint-placeholder-val="{{ false }}">
+        <div>
+          <label class="lbl" for="lnew">{{t.createPin}}</label>
+          <div style="position: relative">
+            <input class="in" id="lnew" type="{{pinType}}" inputmode="numeric" value="1357" style="padding-right: 76px">
+            <button type="button" aria-pressed="{{shown}}" aria-controls="lnew" onClick="{{toggle}}" style="position: absolute; right: 4px; top: 2px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #003b2b; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">{{toggleLabel}}</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="lagain">{{t.confirmPin}}</label>
+          <div style="position: relative">
+            <input class="in" id="lagain" type="{{againType}}" inputmode="numeric" value="1357" style="padding-right: 76px">
+            <button type="button" aria-pressed="{{againShown}}" aria-controls="lagain" onClick="{{toggleAgain}}" style="position: absolute; right: 4px; top: 2px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #003b2b; font: 700 14px 'DM Sans', sans-serif; cursor: pointer">{{againLabel}}</button>
+          </div>
+        </div>
+      </sc-if>
+      <a class="btn" href="{{submitHref}}">{{t.submit}}</a>
     </form>
-    <div style="display: flex; align-items: center; gap: 12px; color: #5c6963; font-size: 13px"><span style="flex: 1; height: 1px; background: #dfe5dc"></span>or<span style="flex: 1; height: 1px; background: #dfe5dc"></span></div>
-    <a class="btn2" href="PhoneWifiConnected.dc.html" style="gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7Z"></path></svg>Sign in with a passkey</a>
-    <a class="btn2" href="PhoneVoucher.dc.html">Use a voucher code</a>
-    <a href="PhoneClaimGift.dc.html" style="align-self: center; font-size: 14px; font-weight: 700; min-height: 44px; display: flex; align-items: center">Someone gave you a bundle? Claim it</a>
-    <p style="margin: auto 0 0; text-align: center; font-size: 15px; color: #5c6963">New to NDAHI? <a href="PhoneBuyBundle.dc.html" style="font-weight: 700">Buy your first bundle</a></p>
+    <sc-if value="{{voucher}}" hint-placeholder-val="{{ false }}">
+      <a href="PhoneLogin.dc.html" style="align-self: center; font-size: 14px; font-weight: 700; min-height: 44px; display: flex; align-items: center">{{t.change}}</a>
+    </sc-if>
+    <sc-if value="{{signIn}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; gap: 12px; color: #5c6963; font-size: 13px"><span style="flex: 1; height: 1px; background: #dfe5dc"></span>{{t.or}}<span style="flex: 1; height: 1px; background: #dfe5dc"></span></div>
+      <a class="btn2" href="PhoneWifiConnected.dc.html" style="gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7Z"></path></svg>{{t.passkey}}</a>
+      <a class="btn2" href="PhoneVoucher.dc.html">{{t.useVoucher}}</a>
+      <a href="PhoneClaimGift.dc.html" style="align-self: center; font-size: 14px; font-weight: 700; min-height: 44px; display: flex; align-items: center">{{t.claim}}</a>
+    </sc-if>
+    <sc-if value="{{foot}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: auto 0 0; text-align: center; font-size: 15px; color: #5c6963">{{t.newTo}} <a href="PhoneBuyBundle.dc.html" style="font-weight: 700">{{t.buyFirst}}</a></p>
+    </sc-if>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"setup":{"editor":"enum","options":["none","checkout","voucher","expired"],"default":"none"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { shown: false }; }
+  constructor(props) { super(props); this.state = { shown: false, againShown: false }; }
   renderVals() {
-    const shown = this.state.shown;
+    // setup (#762): Create your PIN in Sign in, after a guest checkout (checkout)
+    // or after a voucher for an account with no PIN yet (voucher), and the
+    // sign-in page when the checkout's PIN setup has ended (expired). The number
+    // is the account's own, read-only; the voucher stays as typed.
+    const setupState = this.props.setup ?? 'none', fr = (this.props.lang ?? 'en') === 'fr';
+    const shown = this.state.shown, againShown = this.state.againShown;
+    const creating = setupState === 'checkout' || setupState === 'voucher';
+    const T = fr ? {
+      back: 'Retour', title: 'Bon retour', lede: 'Connectez-vous pour voir votre forfait, vos appareils et vos commandes.',
+      phone: 'Numéro de téléphone', voucher: 'Code du ticket', pin: 'PIN', forgot: 'PIN oublié ?', submit: 'Se connecter', or: 'ou',
+      passkey: "Se connecter avec une clé d'accès", useVoucher: 'Utiliser un code de ticket', claim: "Quelqu'un vous a offert un forfait ? Récupérez-le",
+      newTo: 'Nouveau chez NDAHI ?', buyFirst: 'Achetez votre premier forfait', show: 'Afficher', hide: 'Masquer',
+      setupTitle: 'Créez votre PIN', setupSubmit: 'Créer le PIN et continuer',
+      checkoutLede: 'Votre paiement est confirmé. Créez un PIN pour ouvrir votre compte ; il vous servira à vous connecter.',
+      voucherLede: 'Votre ticket est accepté. Créez un PIN pour ouvrir votre compte ; il vous servira à vous connecter.',
+      createPin: 'Créez un PIN (4 à 6 chiffres)', confirmPin: 'Confirmez votre PIN', change: 'Changer de numéro ou de ticket',
+      expiredTitle: 'La création du PIN a expiré.',
+      expiredText: 'Elle fonctionne une fois, pendant 10 minutes après le paiement. Votre paiement est conservé : connectez-vous avec votre PIN ou votre code de ticket, ou contactez le support. Ne payez pas une deuxième fois.',
+      support: 'Contacter le support'
+    } : {
+      back: 'Back', title: 'Welcome back', lede: 'Sign in to see your bundle, devices and orders.',
+      phone: 'Phone number', voucher: 'Voucher code', pin: 'PIN', forgot: 'Forgot PIN?', submit: 'Sign in', or: 'or',
+      passkey: 'Sign in with a passkey', useVoucher: 'Use a voucher code', claim: 'Someone gave you a bundle? Claim it',
+      newTo: 'New to NDAHI?', buyFirst: 'Buy your first bundle', show: 'Show', hide: 'Hide',
+      setupTitle: 'Create your PIN', setupSubmit: 'Create PIN and continue',
+      checkoutLede: 'Your payment is confirmed. Create a PIN to open your account; you’ll use it to sign in.',
+      voucherLede: 'Your voucher is accepted. Create a PIN to open your account; you’ll use it to sign in.',
+      createPin: 'Create a PIN (4 to 6 digits)', confirmPin: 'Confirm your PIN', change: 'Change phone or voucher',
+      expiredTitle: 'Your PIN setup has ended.',
+      expiredText: 'It works once, for 10 minutes after payment. Your payment is kept: sign in with your PIN or voucher code, or contact support. Don’t pay again.',
+      support: 'Contact support'
+    };
+    const t = creating ? Object.assign({}, T, { title: T.setupTitle, lede: setupState === 'checkout' ? T.checkoutLede : T.voucherLede, submit: T.setupSubmit }) : T;
     return {
+      t: t,
+      signIn: !creating, setup: creating, voucher: setupState === 'voucher', expired: setupState === 'expired',
+      // No "New to NDAHI? Buy your first bundle" while a PIN is being made or after
+      // a paid setup ended: this customer has already paid.
+      foot: setupState === 'none',
+      // Paid: the bundle's connection step (PhoneWifiConnected); a voucher: Home.
+      submitHref: setupState === 'voucher' ? 'PhoneHome.dc.html' : 'PhoneWifiConnected.dc.html',
       shown: shown ? 'true' : 'false',
       pinType: shown ? 'text' : 'password',
-      toggleLabel: shown ? 'Hide' : 'Show',
-      toggle: () => this.setState({ shown: !shown })
+      toggleLabel: shown ? T.hide : T.show,
+      toggle: () => this.setState({ shown: !shown }),
+      againShown: againShown ? 'true' : 'false',
+      againType: againShown ? 'text' : 'password',
+      againLabel: againShown ? T.hide : T.show,
+      toggleAgain: () => this.setState({ againShown: !againShown })
     };
   }
 }

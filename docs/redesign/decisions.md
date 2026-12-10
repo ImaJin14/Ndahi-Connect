@@ -507,3 +507,22 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
+
+## PIN or passkey only: Create your PIN moves into Sign in (owner, 10 Dec)
+
+Owner, 10 Dec (Batch B, item B5, #762): "PIN or passkey only: remove backup-code generation, keep accepting existing codes, remove verify.html and verify.js, and redirect to the v2 sign-in."
+
+This carries out "PIN or passkey only" under "Sign-in and verification": no recovery codes, and `verify.html` removed.
+
+- **Create your PIN is a state of Sign in.** Canvas: `PhoneLogin`, prop `setup`, in English and French (prop `lang`).
+  - `checkout`: a guest's checkout is paid. "Create your PIN" and "Your payment is confirmed. Create a PIN to open your account; you'll use it to sign in." Then the account's number (read-only, masked), Create a PIN (4 to 6 digits), Confirm your PIN and **Create PIN and continue**. It lands where it does today: the paid bundle's connection step, or the scan it came from.
+  - `voucher`: a voucher for an account with no PIN yet ("Use a voucher code", then Continue). The number and code stay read-only above the two PIN fields, with "Change phone or voucher" under the button. This replaces the undrawn "Get Started" step.
+  - `expired`: a checkout's PIN setup works once, for 10 minutes. After that, Sign in says "Your PIN setup has ended." with what to do and a Contact support link. It has no "Buy your first bundle", because this customer has already paid.
+  - While a PIN is being created, the page has no "or", passkey, voucher switch, Claim link or "New to NDAHI?". None of them apply to an account without a PIN.
+  - Read-only fields are filled with sage. The undrawn step for a voucher on an account that has a PIN (number and code, then the PIN) gets the same fields and the same place for "Change phone or voucher".
+- **`/verify.html` is gone from v2.** An old link (`/verify.html?setup=checkout`, with `&from=scan` or the Wi-Fi details) is redirected to `/login` with the same query, so a guest who has just paid still creates their PIN. The frozen v1 keeps its own page while the kill switch can bring v1 back.
+- **No new account backup codes.**
+  - Account → PIN & passkeys → Recovery no longer offers "Account backup codes", and the API refuses to generate them.
+  - Codes customers already saved still reset a PIN where they did: the `/api/account/pin-reset/backup` API, used by the frozen v1 Forgot PIN page. v2's Forgot PIN has offered only the email link and the support code since 26 Nov (#399).
+  - No board drew backup codes, so no board element was removed. Help's "I forgot my PIN" answer no longer mentions them.
+- **Not changed:** the support recovery code an owner issues after an identity check (Admin → customer → Recover PIN). It is how a customer with no email and no passkey gets back in.
