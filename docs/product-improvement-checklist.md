@@ -3011,7 +3011,7 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
 
 ## Batch 36, Batch A: money and connection correctness (10 December 2026)
 
-Statuses as of 10 December. All five PRs are **implemented, tested and merged** (10 December, with the plan PR #750); production deploys them as main's checks pass. **Not physically verified.** None needs a switch or a Render setting. The plan is batch 36 in `docs/redesign/merge-batches.json` (tracker #429).
+Statuses as of 10 December. All five PRs are **implemented, tested and merged** (10 December, with the plan PR #750); **deployed** (production serves `12a7a8e4` since 10:44 UTC; signed-out pages checked). **Not physically verified.** None needs a switch or a Render setting. The plan is batch 36 in `docs/redesign/merge-batches.json` (tracker #429).
 
 - [ ] **PAY-745 — A card return never says "not charged" while the result is unknown** ([#745](https://github.com/ImaJin14/Ndahi-Connect/issues/745); PR #754).
   - A card checkout is called not charged only when Flutterwave confirms a failure or cancellation, has no transaction for our reference, or the checkout never reached Flutterwave.
@@ -3047,7 +3047,7 @@ Statuses as of 10 December. All five PRs are **implemented, tested and merged** 
 
 ## Batch 37, Batch B: Wi-Fi and account screens (10 December 2026)
 
-Statuses as of 10 December. All five PRs are **implemented, tested and merged** (10 December); production deploys them as main's checks pass. **Not physically verified.** None needs a switch or a Render setting. The plan is batch 37.
+Statuses as of 10 December. All five PRs are **implemented, tested and merged** (10 December); **deployed** (production serves `12a7a8e4` since 10:44 UTC; signed-out pages checked). **Not physically verified.** None needs a switch or a Render setting. The plan is batch 37.
 
 - [ ] **WIFI-759 — The Wi-Fi start page waits on a neutral check instead of flashing one screen into another** ([#759](https://github.com/ImaJin14/Ndahi-Connect/issues/759); PR #763).
   - `/hotspot` opens on "Checking your connection…" (EN/FR) under the brand head. Once `/api/account/connectivity` answers, it shows exactly one screen: the choices, the connect card, or nothing during a redirect.
@@ -3075,7 +3075,7 @@ Found on the way, not in the batch: #770 (the saved voucher page's Print slip op
 
 ## Batch 38, Batch C: admin speed, staff PIN reset, departed devices, voucher save (10 December 2026)
 
-Statuses as of 10 December. All four PRs are **implemented, tested and merged** (10 December); production deploys them as main's checks pass. **Not physically verified.** C3 (#766, Home WISP 25/6 speed limit) was dropped: the owner sets speeds on the access points. The plan is batch 38.
+Statuses as of 10 December. All four PRs are **implemented, tested and merged** (10 December); **deployed** (production serves `12a7a8e4` since 10:44 UTC; signed-out pages checked). **Not physically verified.** C3 (#766, Home WISP 25/6 speed limit) was dropped: the owner sets speeds on the access points. The plan is batch 38.
 
 - [ ] **ADMIN-683 — Admin pages read their own rows from the database, step 2 part 1** ([#683](https://github.com/ImaJin14/Ndahi-Connect/issues/683); PR #780, `Refs #683`).
   - Payments, Security events, Events, the Audit log and Cash & settlements no longer read the whole state. Payments is searched, counted and paged in PostgreSQL (`$page`). Search keeps a superset in SQL (A–Z lowered under the "C" collation) and JavaScript makes the final check, as before.
@@ -3111,4 +3111,5 @@ Statuses as of 10 December. Both are **test-only, merged**; no customer or admin
 
 - [x] **The card journey after #762** ([#781](https://github.com/ImaJin14/Ndahi-Connect/issues/781); PR #782). #754 added a step waiting for `verify.html?setup=checkout`, which #772 retired in v2; a paid card checkout that was still checking now opens Sign in. "Browser journeys on UI v2" had failed on every main commit from #772 on, so production stayed on #771 (`be3742b5`). The whole v2 journeys job passed locally before the merge.
 - [x] **The voucher scanner test no longer races its dialog** ([#774](https://github.com/ImaJin14/Ndahi-Connect/issues/774); PR #783). `test/redesign-browser/get-connected.test.mjs` failed about 1 run in 3 on a loaded machine because the dialog closes about a second after the code is read. The page now reports the dialog as it opens; six parallel runs passed, and a dialog that does not open still fails the test.
-- [ ] **Production:** Batches A–C, #782 and #783 are live once `/api/health` names this commit or a later one; then the changed pages are checked on production, signed out.
+- [x] **Production:** Batches A–C, #782, #783 and #784 are live: `/api/health` names `12a7a8e4` from 10:44 UTC, and portal, admin and store serve new `/version.json` revisions. Render started no deploy for the green `e37567db` (08:41–10:40 UTC); the next commit deployed at 10:41–10:44.
+  - Checked on production, signed out, on a 390px phone: `/hotspot` shows "Checking your connection…" and then only the four choices (B1); "I have a code" opens the voucher code page; Sign in, Buy a bundle, Help, admin sign-in and the store load; the new admin routes answer 401 without a session, not 500; Wi-Fi pairing reports `voucherConnect: true`. Signed-in and on-site checks are still the owner's (see each item above).
