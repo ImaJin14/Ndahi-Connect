@@ -18,8 +18,14 @@
 // prices are only sample data. The script stops if a bundle on sale has no
 // place in the guide's table (the board must change first), or if Home WISP
 // isn't on sale.
+//
+// The portal shows the same guide on its Wi-Fi start page (owner, 10 Dec;
+// canvas: PhoneGuide): the PDFs, and a picture of each page, also go to
+// customer-app-v2/guide/, so printing again updates the portal with the next
+// deploy. A trial copy (--out elsewhere) leaves the portal alone unless
+// --portal names a folder.
 import http from "node:http";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, copyFile } from "node:fs/promises";
 import { join, resolve, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +34,8 @@ const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const whatsapp = option("whatsapp") || process.env.BROCHURE_WHATSAPP || "", phone = option("phone") || process.env.BROCHURE_PHONE || "";
 const out = resolve(ROOT, option("out") || "docs/brochure");
+// The portal's copy: by default only when printing to docs/brochure itself.
+const portal = option("portal") ? resolve(ROOT, option("portal")) : out === resolve(ROOT, "docs/brochure") ? resolve(ROOT, "customer-app-v2/guide") : null;
 const api = (option("api") || process.env.BROCHURE_API || "https://api.ndahiconnect.net").replace(/\/+$/, "");
 if (!whatsapp && !phone) {
   console.error("Give the support contact: --whatsapp \"+237 …\" and/or --phone \"+237 …\".");
@@ -79,9 +87,11 @@ const { chromium } = await import("playwright");
 // which sets DM Sans about 3% wider and re-wraps lines.
 const browser = await chromium.launch({ headless: true, args: ["--font-render-hinting=none"] });
 await mkdir(out, { recursive: true });
+if (portal) await mkdir(portal, { recursive: true });
 try {
   for (const [lang, board, file] of [["en", "BrochureEN", "NDAHI-Connect-Pay-Get-Online-EN.pdf"], ["fr", "BrochureFR", "NDAHI-Connect-Pay-Get-Online-FR.pdf"]]) {
-    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    // 1.5× pixels for the portal's page pictures; the PDF itself is vector.
+    const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.5 });
     // Only the board and its fonts; nothing else is fetched. The font
     // stylesheet is asked for as a plain client, so Google sends each weight as
     // a static TrueType file, embedded as such in the PDF (a browser gets the
@@ -144,9 +154,21 @@ try {
       return Object.keys(prices).filter((key) => !placed.has(key));
     }, { prices, lang });
     if (unplaced.length) throw new Error(`The guide's price table has no place for: ${unplaced.join(", ")}. Change the Brochure board first.`);
+    // The portal's pictures: each A4 page of the printed copy, as on screen.
+    if (portal) {
+      // The canvas keeps the board's source in <x-dc>; picture the rendered pages only.
+      const count = await page.evaluate(() => [...document.querySelectorAll("section.page")].filter((el) => !el.closest("x-dc"))
+        .map((el, i) => el.setAttribute("data-guide-page", String(i + 1))).length);
+      const pages = page.locator("[data-guide-page]");
+      if (count !== 4) throw new Error(`The ${lang} board has ${count} pages; the portal's guide shows 4.`);
+      for (let n = 0; n < count; n += 1) {
+        await pages.nth(n).screenshot({ path: join(portal, `page-${lang}-${n + 1}.jpg`), type: "jpeg", quality: 82 });
+      }
+    }
     await page.emulateMedia({ media: "print" });
     await page.pdf({ path: join(out, file), format: "A4", printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 }, preferCSSPageSize: true });
-    console.log(`${file}: written`);
+    if (portal) await copyFile(join(out, file), join(portal, file));
+    console.log(`${file}: written${portal ? `, with the portal's copy and pictures in ${portal}` : ""}`);
     await page.close();
   }
 } finally {
