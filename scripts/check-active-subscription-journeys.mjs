@@ -64,12 +64,18 @@ try {
     for (const query of ["action=renew&plan=weekly&quick=1", "action=switch&plan=monthly", "upgrade=1&plan=monthly", ""]) {
       await scenario(`active deep link ${query || "public catalogue"} cannot open checkout at ${width}px`, async (page) => {
         await page.goto(portal + "/onboarding.html?" + query);
-        await page.getByRole("link", { name: "Connect using existing bundle" }).waitFor();
+        // v2, signed in: what is running and when it ends, never "Sign in to connect" (#749).
+        await page.getByRole("link", { name: uiV2 ? "See my bundle" : "Connect using existing bundle" }).waitFor();
+        if (uiV2) {
+          assert.match(await page.locator("#planNotice").innerText(), /Your bundle is still running\s+Weekly\s+Ends .+ left/);
+          assert.equal(await page.getByText(/Sign in to connect/).count(), 0);
+        }
         assert.equal(await page.locator("[data-plan]:enabled").count(), 0);
         assert.equal(await page.locator("#checkout").isVisible(), false);
         assert.equal((await store.snapshot()).payments.length, 1);
-        await page.getByRole("link", { name: "Connect using existing bundle" }).click();
-        await page.waitForURL("**/dashboard"); await page.locator("#dataBalance").getByText("Weekly", { exact: true }).waitFor();
+        await page.getByRole("link", { name: uiV2 ? "See my bundle" : "Connect using existing bundle" }).click();
+        if (uiV2) { await page.waitForURL("**/dashboard#internet"); await page.locator("#managePlan").getByText(/Weekly/).filter({ visible: true }).first().waitFor(); }
+        else { await page.waitForURL("**/dashboard"); await page.locator("#dataBalance").getByText("Weekly", { exact: true }).waitFor(); }
       }, { width });
     }
   }
@@ -113,7 +119,9 @@ try {
       s.vouchers.unshift({ ...s.vouchers[0], id: randomUUID(), paymentId: undefined, status: "active", usedBytes: 0 });
     });
     await page.locator('[name="acknowledge"]').check(); await page.locator("#requestPayment").click();
-    await page.getByRole("button", { name: "Use existing bundle" }).waitFor();
+    // v2, signed in (#749): no payment was started, with See my bundle and Back to bundles.
+    await page.getByRole("button", { name: uiV2 ? "See my bundle" : "Use existing bundle" }).waitFor();
+    if (uiV2) await page.getByText("Your bundle is already running, so this payment wasn't started. Bundles don't stack.").waitFor();
     assert.equal(await page.locator("#requestPayment").isDisabled(), true);
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     assert.equal(await page.locator("#requestPayment").isDisabled(), true);

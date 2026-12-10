@@ -3,7 +3,8 @@ import { formValues, loadPasskeys } from "./compat.js";
 import { runButton } from "/shared/pending.js";
 import { showError } from "./errors.js";
 import { mountPairingControls } from "./wifi-pairing.js";
-import { deviceSlotsContent, mountDeviceSlots, slotsCount } from "./device-slots.js";
+import { deviceSlotsContent, mountDeviceSlots } from "./device-slots.js";
+import { markSlotsPage, showSlotsHead } from "./portal-devices.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
 
@@ -147,15 +148,13 @@ export async function mountDeviceControls({ container, call, onChanged }) {
 // fold into one row under the FAQ, open by itself while setup is needed.
 function showSlots(container, info, call, onChanged) {
   const section = container.closest("section");
-  if (!section) return;
+  // An answer for a page that has since been redrawn leaves the new page alone (#742).
+  if (!section || !section.isConnected) return;
   const old = section.querySelector("[data-device-slots]"), fold = container.closest("[data-slots-more]");
   if (fold) { (old || fold).before(container); fold.remove(); }
   old?.remove();
-  if (!info.slots) { delete document.body.dataset.deviceSlots; return; }
-  document.body.dataset.deviceSlots = "true";
-  const title = document.getElementById("devicesTitle"), count = document.getElementById("devicesCount");
-  if (title) title.textContent = format("slotsTitle", {}, currentLanguage());
-  if (count) count.textContent = slotsCount(info.slots);
+  if (!info.slots) { markSlotsPage(false); return; }
+  showSlotsHead(info.slots.rows.length, info.slots.total);
   const holder = document.createElement("div");
   holder.innerHTML = deviceSlotsContent(info.slots);
   const view = holder.firstElementChild, head = section.querySelector(".portal-devices__head");
