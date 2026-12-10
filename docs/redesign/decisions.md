@@ -515,3 +515,15 @@ Owner, 10 Dec, asked how to share the brochure: "just join ndahi connect (zones 
 - **The guide on the Wi-Fi start page.** PhoneHotspot gains a row above the store link, "How it works: read the guide", to a new screen, PhoneGuide (`/guide.html`). Like the rest of the portal it opens before paying, on every zone's network. It shows the four pages as pictures in the customer's language (tap a page to open it full size), with **Download PDF** and the other language's PDF. A line says Buy a bundle always shows today's prices, since the guide carries the prices of the day it was printed.
 - **The pictures and PDFs are the printed guide.** `scripts/brochure-pdf.mjs` writes the PDFs to `docs/brochure/` and the same files, plus a picture of each page, to `customer-app-v2/guide/`; a test keeps the two copies the same. Printing the guide again updates the portal with the next deploy.
 - **Zone networks are official** (the Brochure board, EN and FR): step 1 says to choose "Ndahi Connect", or the zone's network whose name starts with "Ndahi Connect"; the warning says to join only networks whose names start with "Ndahi Connect"; the power note and the Home WISP line speak of the Ndahi Connect networks. The zone networks' exact names weren't given; if one doesn't start with "Ndahi Connect", the wording changes first.
+
+## Wi-Fi connection and pairing messages in French (10 Dec, #760)
+
+The Wi-Fi page (`/hotspot`) and Use a bundle from another phone (`/pair`) set their status lines, errors and button labels from code, in English only. They now come from `shared-app/i18n/wifi-connect.js`, in English and French.
+
+- **English is unchanged, word for word.** PhoneHotspot, PhoneWifiConnected and PhonePairRequest look as drawn, and no board changes.
+- **French** uses the words of the other customer screens: "Wi-Fi NDAHI", "forfait", "appareil principal", "clé d’accès" (passkey), "titulaire du compte" (account owner), "Connexion…" while a step runs, "Redemandez l’accès". A finished request says its state in French ("Demande annulée. Redemandez l’accès.").
+- **The page words go with them:** on `/hotspot`, the connection card's words (Your connection, Connect to Wi-Fi., its lede, Connect to Wi-Fi, Back to your account; FR "Votre connexion", "Connectez-vous au Wi-Fi.", "Se connecter au Wi-Fi", "Retour à votre compte"), so the full-slots line can name the button in French. On `/pair`, Done and its note, the QR's description and the reference's label.
+- **Still English after this:** messages the server writes and the page shows as they come (for example "Connection request expired. Request access again."), the error card's title ("Unable to continue", from the shared error card), and the device list and controls under the connect card.
+- **Which language:** `/pair` follows the saved choice or the phone's language, as before. `/hotspot` follows the page's language, which is English unless something sets it to French, as with its landing's French today.
+
+**Still open for the owner:** whether `/hotspot` should follow the phone's language like `/pair` and the voucher page, or only the language saved in Account like Home.
