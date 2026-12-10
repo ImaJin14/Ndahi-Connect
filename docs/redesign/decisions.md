@@ -507,3 +507,13 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
+
+## Buy a bundle with a bundle already running says what is running, signed in (10 Dec, #749)
+
+Signed in, with a bundle running, Buy a bundle showed the signed-out answer: "…Bundles cannot be stacked, renewed or switched until expiry or data exhaustion. Sign in to connect and continue using your existing bundle." The customer was already signed in.
+
+- **The plan step (canvas: `PhoneBuyBundle`, `current`, `running` and `waiting`):** under "Choose your bundle", a card says what is running and what buying now does. Running: "Your bundle is still running", its terms ("Personal Unlimited · 7 days · 2 devices"), "Ends Fri 11 Dec · 1 day 13 h left", then "Bundles don't stack, so you can buy your next one for yourself once this one ends. You can buy one for someone else now. Why?". Waiting to start: "Your bundle is waiting to start", its terms, "Starts when you first connect a device to NDAHI Wi-Fi", and the same line with "once this one has started and ended". **See my bundle** (Internet) and **Buy for someone else** sit under it.
+- The bundle choices stay, so prices can still be compared. The usual "You can buy once your current bundle has ended. Rules" line gives way to the card. The button reads **Available when your bundle ends** and stays disabled.
+- **If a bundle starts while the page is open,** Pay Now gets "Your bundle is already running, so this payment wasn't started. Bundles don't stack.", with **See my bundle** and **Back to bundles**. No payment is created; the server already refuses it (`ACTIVE_BUNDLE_EXISTS`).
+- **Signed out,** nothing changes: the server's answer, with **Sign in to connect**, is right for a phone number whose account has a bundle running. Desktop Buy a bundle keeps its one line under Pay Now (#589).
+- English and French.
