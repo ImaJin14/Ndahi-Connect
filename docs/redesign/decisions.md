@@ -516,7 +516,7 @@ Batch A, A1. This adds to "Card payments through Flutterwave (owner, 6 Dec)", un
   - the payment failed or was cancelled;
   - it has no transaction for this payment, so no card was entered;
   - the checkout never reached Flutterwave.
-- **Unknown result:** Flutterwave can't be reached, still reports the payment pending, or a check is already running. The payment then stays open as **still checking**, a new state of the card waiting screen (`PhoneBuyBundle` `step=wait method=card cardResult=checking`).
+- **Unknown result:** Flutterwave can't be reached, still reports the payment pending, or a check is already running. The payment then stays open as **still checking**, a new state of the card waiting screen (`PhoneBuyBundle` `step=wait method=card cardResult=checking`, and the same on `PhoneBuyForOther`).
   - Its title is "Checking your card payment", and its notice says "We're still checking your card payment. Don't pay again." It shows the payment's reference, with **Check status** and **Payment help**.
   - It doesn't offer "Open the card page again" or "Payment didn't go through?", because either could lead to a second charge.
   - The server checks Flutterwave again by itself, every minute for the first hour, then every 10 minutes, until the end of the late-check window (24 hours).
