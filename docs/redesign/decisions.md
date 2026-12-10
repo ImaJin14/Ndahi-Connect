@@ -507,3 +507,15 @@ This replaces "Full slots refuse a new device even if a registered one is offlin
 - **Still at most as many online as slots:** the router's `shared-users` limit is unchanged. Replacing a device that is still online works as before.
 - **Trade-off:** a 1-device bundle can be used by different phones one at a time by anyone with the account PIN (or the voucher code, where voucher-code connect is on). Only phones online at the same time are refused.
 - **Copy:** PhoneDevices ("even while one of yours is off"), AdminDevices and AdminBundleEdit say offline devices keep their slot. Their boards change first, and the build follows, before the switch goes on.
+
+## An email typed when buying is linked (owner, 10 Dec)
+
+Owner, 10 Dec (Batch A, #748): "if the buyer typed an email, it is linked."
+
+This changes "New signup addresses need confirmation" for addresses typed when buying while signed out. Before, such an address was saved but treated as no email: no receipt went out, and Account didn't show it.
+
+- **Linked once the purchase is paid.** The address typed for a signed-out purchase becomes the account's email when that payment is confirmed, unless the account already has a confirmed email, which is kept. A checkout that is never paid sends nothing.
+- **That purchase's receipt goes to it,** confirmed or not. Other receipts, bundle-code emails, notifications and security alerts still need a confirmed address.
+- **The confirmation link is sent at once,** when the payment is confirmed. It is the same link Edit profile sends, working once, within 30 minutes. Opening it confirms the address, and the customer signs in again, as for any email change.
+- **Account shows it** (`PhoneAccount`, `email=unconfirmed`). Security's first row is the address with "Not confirmed" and **Confirm**. Confirm asks for the PIN, as Edit profile does, then sends a new link. While a link is out, the row reads "Link sent. Open it to confirm." (`email=sent`). Once confirmed, the row goes away.
+- **Never for sign-in or recovery until confirmed.** Forgot PIN, staff's "Send PIN reset email" and account recovery use only a confirmed address.
