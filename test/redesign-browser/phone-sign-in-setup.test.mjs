@@ -85,7 +85,8 @@ test("Create your PIN in Sign in: paid guest, ended setup, voucher without a PIN
     // follow the fonts, which differ between machines (pixel checks: the PR).
     const order = [];
     for (const selector of ["#loginTitle", "#loginLede", '#login [name="phone"]', "#customerPin", "#confirmPin", "#loginSubmit"]) order.push(await box(page.locator(selector)));
-    assert.deepEqual(order.map(({ x, right }) => [x, right]), [[22, 368], [22, 368], [93, 368], [22, 368], [22, 368], [22, 368]]);
+    assert.deepEqual(order.map(({ right }) => right), [368, 368, 368, 368, 368, 368]);
+    assert.deepEqual(order.map(({ x }, i) => i === 2 ? x > 22 : x), [22, 22, true, 22, 22, 22], "the number follows the +237 chip");
     order.reduce((above, next) => { assert.ok(next.y >= above.bottom, "drawn top to bottom"); return next; });
     assert.deepEqual(await lowContrastText(page), []);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
