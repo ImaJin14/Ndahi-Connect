@@ -587,3 +587,16 @@ The Wi-Fi page (`/hotspot`) and Use a bundle from another phone (`/pair`) set th
 - **Which language:** `/pair` follows the saved choice or the phone's language, as before. `/hotspot` follows the page's language, which is English unless something sets it to French, as with its landing's French today.
 
 **Still open for the owner:** whether `/hotspot` should follow the phone's language like `/pair` and the voucher page, or only the language saved in Account like Home.
+
+## The Vouchers tab in v2 (owner, 10 Dec)
+
+Owner, 10 Dec (Batch B, item B4, #761): "Vouchers tab still on the old screen: locale dates, v2 wording, EN and FR."
+
+- **Board:** `PhoneInternet` gains `tab` (Vouchers renders on its own; `tab=usage` is the existing Usage render), `history` (`some`, `none`, `saved`, `many`), `open` (`qr`, `row`) and `lang`. `lang` covers the header, the tabs, Vouchers and the tab bar. Bundles and Usage stay drawn in English, and the app's French for them doesn't change.
+- **Order:** Enter a voucher code, the voucher in use, the saved ones not used yet, then the used ones.
+- **The voucher in use** (Active voucher · In use): the code as on the slip (without NC-) and "Unlimited · 7 days · 1 device", then Show QR, Print slip, Copy code and Download PDF. Show QR draws the QR in the card with "Scan on another device to connect it." and Replace this QR (with the PIN, as before). This replaces v1's QR window.
+- **Saved, not used yet:** one saved voucher reads "1 saved voucher not used yet ›" and opens its voucher page. Two or more are listed under "2 saved vouchers not used yet", and each opens its page.
+- **Used vouchers:** newest first, 6 a page. Each shows "Redeemed 29 Oct" and its status (Expired, Used up, Replaced, Cancelled, Refunded…). A row opens to show its terms and end date, Copy code, Download PDF and "Copying or downloading this code doesn't restart its bundle." With more than one page, All · Expired · Used up filters the list, and Newer and Older page through it ("Page 1 of 3").
+- **No vouchers yet:** "The codes you buy, get as a gift or enter show here."
+- **Dates** are in the customer's language, in Douala time: "29 Oct" or "29 oct.", with the year added when it isn't this year. Every string is in English and French.
+- **Removed from v1:** the "Show vouchers" select and View voucher history (the list is always there), the Activated and Expires date-times, Renew or choose a package (Bundles has See bundles and prices), and the "Keep your codes private…" paragraph.
