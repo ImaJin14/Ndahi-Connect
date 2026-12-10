@@ -1,4 +1,4 @@
-import { responseError, showError, saveReturnPath } from "./errors.js";
+import { ApiError, responseError, showError, saveReturnPath } from "./errors.js";
 import { afterSignInPath, withWifiHint } from "./hotspot-path.js";
 import { paidConnectionPath } from "./paid-connection.js";
 import { applyNetworkStatus, fetchNetworkStatus } from "./network-status.js";
@@ -13,9 +13,13 @@ import { randomId } from "./compat.js";
 import { mountThemeToggle } from "./portal-nav.js";
 import { format } from "/shared/i18n.js";
 import { currentLanguage } from "/shared/ui/dom.js";
+import { savedVoucherScan } from "./voucher-qr-context.js";
+import { funnelStep } from "./funnel.js";
 // The page's words (canvas: PhoneLogin, #405) come from the shared strings.
+// English unless French was chosen in Account, as on the dashboard; the HTML
+// ships lang="en", so set it first (#762: the page was always English).
+try { if (localStorage.getItem("ndahi-lang") === "fr") document.documentElement.lang = "fr"; } catch (_) { /* English */ }
 const L = (key, values) => format(key, values || {}, currentLanguage());
-document.documentElement.lang = currentLanguage();
 document.querySelectorAll("[data-l]").forEach((node) => { node.textContent = L(node.dataset.l); });
 document.querySelectorAll("[data-l-label]").forEach((node) => node.setAttribute("aria-label", L(node.dataset.lLabel)));
 
@@ -70,6 +74,7 @@ function setMode(mode) {
   loginMode = mode;
   document.body.dataset.loginMode = mode;
   accessToken = ""; accessMode = "";
+  showSetup("");
   const form = $("#login");
   form.phone.readOnly = false; form.code.readOnly = false;
   form.code.required = mode === "voucher";
@@ -81,8 +86,32 @@ function setMode(mode) {
   $("#confirmPinLabel").hidden = true; $("#confirmPin").required = false;
   $("#changeDetails").hidden = true;
   $("#customerPin").value = ""; $("#confirmPin").value = "";
-  $("#loginSubmit").textContent = mode === "pin" ? L("signinSubmit") : L("signinContinue");
+  $("#loginSubmit").textContent = submitLabel();
   $("#message").textContent = "";
+}
+// Create your PIN (canvas: PhoneLogin, setup; #762): after a paid guest
+// checkout ("checkout") or a voucher for an account with no PIN yet
+// ("voucher"). The heading says so, the number (and code) are read-only, and
+// the alternatives, Claim link and "New to NDAHI?" step aside.
+let setupState = "";
+function showSetup(state) {
+  setupState = state;
+  if (state) document.body.dataset.loginSetup = state; else delete document.body.dataset.loginSetup;
+  $("#loginTitle").textContent = L(state ? "signinSetupTitle" : "signinTitle");
+  $("#loginLede").textContent = L(state === "checkout" ? "signinSetupCheckoutLede" : state === "voucher" ? "signinSetupVoucherLede" : "signinLede");
+}
+function submitLabel() {
+  if (setupState) return L("signinSetupSubmit");
+  return loginMode === "pin" || accessToken ? L("signinSubmit") : L("signinContinue");
+}
+function showPinFields(creating) {
+  $("#credentialStep").hidden = false;
+  $("#customerPin").required = true;
+  $("#pinLabel").textContent = creating ? L("signinCreatePin") : L("signinPin");
+  $("#customerPin").autocomplete = creating ? "new-password" : "current-password";
+  $("#forgotPin").hidden = creating;
+  $("#confirmPinLabel").hidden = !creating;
+  $("#confirmPin").required = creating;
 }
 $("#useVoucherCode").onclick = () => { setMode("voucher"); $("#login").code.focus(); };
 $("#usePinSignIn").onclick = () => { setMode("pin"); $("#login").phone.focus(); };
@@ -102,23 +131,75 @@ async function call(path, data) {
   return result;
 }
 function showAccountCredentials() {
-  $("#credentialStep").hidden = false;
+  showSetup(accessMode === "setup" ? "voucher" : "");
+  showPinFields(accessMode === "setup");
   $("#changeDetails").hidden = false;
-  $("#customerPin").required = true;
-  $("#pinLabel").textContent = accessMode === "setup" ? L("signinCreatePin") : L("signinPin");
-  $("#customerPin").autocomplete = accessMode === "setup" ? "new-password" : "current-password";
-  $("#forgotPin").hidden = accessMode === "setup";
-  $("#confirmPinLabel").hidden = accessMode !== "setup";
-  $("#confirmPin").required = accessMode === "setup";
   $("#customerPin").focus();
+}
+// After a paid guest checkout (/login?setup=checkout, &from=scan for a scan's
+// purchase): the API's one-use, 10-minute grant (an HttpOnly cookie) says
+// which payment and number. Without it, the setup has ended (or was used).
+const pageQuery = new URLSearchParams(location.search);
+const maskedPhone = (value) => {
+  const digits = String(value || "").replace(/\D/g, "").replace(/^237(?=\d{9}$)/, "");
+  return digits.length === 9 ? `${digits[0]}•• •• ${digits.slice(5, 7)} ${digits.slice(7)}` : "";
+};
+function showSetupEnded() {
+  checkoutGrant = Promise.resolve(null);
+  setMode("pin");
+  $("#login").phone.value = "";
+  document.body.dataset.setupEnded = "";
+  const notice = $("#setupNotice");
+  notice.querySelectorAll("[data-l]").forEach((node) => { node.textContent = L(node.dataset.l); });
+  notice.hidden = false;
+}
+// Nothing reads a challenge saved by the old pages any more (#762): drop it.
+sessionStore.remove("ndahi-login-challenge");
+let checkoutGrant = null;
+if (pageQuery.get("setup") === "checkout") {
+  setMode("pin");
+  showSetup("checkout");
+  showPinFields(true);
+  $("#login").phone.readOnly = true;
+  $("#loginSubmit").textContent = submitLabel();
+  checkoutGrant = requestJson(api + "/api/account/setup/checkout", { credentials: "include", cache: "no-store" }).then(({ response, body }) => {
+    if (!response.ok) throw responseError(response, body);
+    if (setupState === "checkout") $("#login").phone.value = maskedPhone(body.phone);
+    return { paymentId: body.paymentId, phone: body.phone };
+  }).catch((error) => {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 404 || error.code === "SETUP_ACCESS_EXPIRED")) { showSetupEnded(); return null; }
+    showError($("#message"), error, { actions: [{ label: L("signinTryAgain"), run: () => location.reload() }] });
+    return null;
+  });
+}
+async function createCheckoutPin(input) {
+  if (input.pin !== input.confirmPin) throw new ApiError(400, L("signinPinMismatch"));
+  const grant = await checkoutGrant;
+  if (!grant) return;
+  try {
+    await completeSignIn(api, "/api/account/setup/pin", { checkoutSetup: true, pin: input.pin, confirmPin: input.confirmPin }, grant.phone);
+  } catch (error) {
+    // Expired or already used (another tab): say so, never ask to pay again.
+    if (error instanceof ApiError && error.status === 401) { showSetupEnded(); return; }
+    throw error;
+  }
+  sessionStore.set("ndahi-email-setup-prompt", "1");
+  // Signed up after paying; afterSignInPath counts every other sign-in.
+  funnelStep("signed_in");
+  const scanReturn = pageQuery.get("from") === "scan" && savedVoucherScan();
+  location.replace(scanReturn ? withWifiHint("/voucher-connect.html") : await paidConnectionPath(grant.paymentId));
 }
 $("#login").onsubmit = async (event) => {
   event.preventDefault();
   const button = $("#loginSubmit");
   try {
-    await runLogin(button, loginMode === "pin" || accessToken ? "Signing in…" : "Checking…", async () => {
+    await runLogin(button, setupState ? L("signinSetupCreating") : loginMode === "pin" || accessToken ? "Signing in…" : "Checking…", async () => {
       $("#message").textContent = "";
       const input = formValues(event.target);
+      if (setupState === "checkout") {
+        await createCheckoutPin(input);
+        return;
+      }
       if (loginMode === "pin") {
         await completeSignIn(api, "/api/account/login/pin", { phone: input.phone, pin: input.pin }, input.phone);
         location.replace(await signedInDestination(true));
@@ -167,6 +248,7 @@ $("#login").onsubmit = async (event) => {
         } else showAccountCredentials();
         return;
       }
+      if (accessMode === "setup" && input.pin !== input.confirmPin) throw new ApiError(400, L("signinPinMismatch"));
       await completeSignIn(api, "/api/account/access/complete", {
         token: accessToken, pin: input.pin,
         ...(accessMode === "setup" ? { confirmPin: input.confirmPin } : {}),
@@ -176,8 +258,7 @@ $("#login").onsubmit = async (event) => {
   } catch (error) {
     showError($("#message"), error);
   } finally {
-    if (!button.disabled) button.textContent = loginMode === "pin" ? L("signinSubmit") : accessToken
-      ? accessMode === "setup" ? "Get Started" : L("signinSubmit") : L("signinContinue");
+    if (!button.disabled) button.textContent = submitLabel();
   }
 };
 $("#changeDetails").onclick = () => {

@@ -8,7 +8,7 @@ import { lowContrastText } from "../../scripts/ui-checks.mjs";
 
 // Customer detail for Unlimited (canvas: AdminCustomerDetail, #341; owner 26 Nov):
 // the masked number, Time left, Device slots, Ends and Home WISP router; the
-// board's five support actions (each confirmed) plus Change number for owners;
+// board's support actions (each confirmed; Reset PIN is #765's own test) plus Change number for owners;
 // the Devices tab's slots with Revoke device (a reason, then "being removed").
 const listen = (server, port = 0) => new Promise((resolve, reject) => { server.once("error", reject); server.listen(port, "127.0.0.1", () => resolve(server)); });
 const close = (server) => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
@@ -51,7 +51,7 @@ test("Customer detail for an Unlimited customer is drawn as the board, with its 
   assert.match(await text(page.locator("#adminLede")), /^\+237 6•• •• 12 45 · amina@example\.com · customer since \d{1,2} \w{3}$/);
   assert.match(await text(page.locator(".admin-customer__overview > .admin-rows")), /^Active bundle Week Unlimited Time left 2 days \d+ h (Used this bundle .+ )?Device slots 2 of 2 used Ends \d{1,2} \w{3} · \d\d:\d\d Home WISP router None registered( Voucher code \S+ Print voucher Open voucher For a customer who lost the code or wants to connect another device\.)?$/);
   const support = page.getByRole("region", { name: "Support actions" });
-  assert.deepEqual(await support.getByRole("button").allInnerTexts(), ["Send PIN reset email", "Remove lost passkeys", "Give a voucher (sold or gift)", "Revoke current subscription", "Suspend customer", "Change number"]);
+  assert.deepEqual(await support.getByRole("button").allInnerTexts(), ["Send PIN reset email", "Reset PIN", "Remove lost passkeys", "Give a voucher (sold or gift)", "Revoke current subscription", "Suspend customer", "Change number"]);
   assert.equal(await text(support.locator(".nd-meta")), "Each action asks you to confirm and is written to the audit log.");
   assert.deepEqual(await lowContrastText(page), []);
 

@@ -109,7 +109,17 @@ function show(step) {
       <p class="gift__alert" id="giftError" role="alert" hidden></p>
     </main><div class="gift__foot">${state.plan ? costLine(net) : ""}<button class="gift__btn" type="submit"${state.plan ? "" : " disabled"}>${h(L(state.plan ? "giftPayNow" : "giftChoose"))}</button></div></form>`;
   }
-  if (step === "wait" && state.payment?.network === CARD) {
+  if (step === "wait" && state.payment?.network === CARD && state.payment.stillChecking) {
+    // Back from the card page while Flutterwave's answer is unknown (#745; PhoneBuyForOther
+    // cardResult=checking): never "not charged"; it keeps checking, and nothing here pays again.
+    const paid = amounts(state.payment), reference = state.payment.reference || state.payment.providerReference || state.payment.id;
+    body.innerHTML = `<main class="gift__main gift__main--center"><div class="gift__badge gift__badge--wait">${icon("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2", "currentColor", 38)}</div>
+      <h1 class="gift__h1" id="giftHeading">${h(L("cardCheckingTitle"))}</h1><p class="gift__text">${boldAmount("cardCheckingLineGift", paid ? paid.total : xaf(state.payment.amount))}</p>
+      <p class="gift__checking" role="status"><strong>${h(L("cardStillChecking"))}</strong></p>
+      <p class="gift__ref">${h(L("phoneBuyReference"))} <strong>${h(reference)}</strong></p>
+      <p class="gift__alert" id="giftError" role="alert" hidden></p></main>
+    <div class="gift__foot"><button class="gift__btn" type="button" id="giftCheck">${h(L("giftCheck"))}</button><a class="gift__btn gift__btn--secondary" href="/help#payment">${h(L("cardPaymentHelp"))}</a></div>`;
+  } else if (step === "wait" && state.payment?.network === CARD) {
     // By card: Flutterwave's page is (or was) open; this screen checks by itself.
     const paid = amounts(state.payment), line = paid ? boldAmount("cardWaitLineFee", paid.total, { fee: paid.fee }) : boldAmount("cardWaitLine", xaf(state.payment.amount));
     body.innerHTML = `<main class="gift__main gift__main--center"><div class="gift__badge gift__badge--wait">${icon(CARD_ICON, "currentColor", 38)}</div>
@@ -274,7 +284,11 @@ function bind(step) {
         if (["failed", "expired", "cancelled"].includes(made.payment.status)) { fail({ message: failedMessage(made.payment) }); button.disabled = false; return; }
         show("wait");
         poll();
-      } catch (error) { fail(error); button.disabled = false; }
+      } catch (error) {
+        // A card gift whose result is still being checked (#745): its screen, which keeps checking.
+        if (error.code === "PAYMENT_STILL_CHECKING" && error.payment) { state.payment = error.payment; show("wait"); poll(); return; }
+        fail(error.code === "PAYMENT_STILL_CHECKING" ? { message: L("cardStillChecking") } : error); button.disabled = false;
+      }
     };
   }
   if (step === "wait") $("#giftCheck").onclick = () => void check(true);
@@ -293,6 +307,7 @@ function bind(step) {
 async function check(now) {
   try {
     const result = await call(`/api/account/payments/${encodeURIComponent(state.payment.id)}/status`);
+    if (stillCheckingChanged(result.payment)) show("wait");
     if (result.payment.status === "paid" && result.access) { forgetCardCheckout(); funnelStep("paid"); state.result = result; show("done"); return true; }
     if (["failed", "expired", "cancelled"].includes(result.payment.status)) { cardEnded(result.payment); fail({ message: failedMessage(result.payment) }); return true; }
   } catch (error) { if (now) fail(error); }
@@ -306,13 +321,24 @@ function cardEnded(payment) {
   state.payment = null;
   show("plan");
 }
+// Whether a card payment started or stopped being "still checking" (#745): the
+// wait screen is drawn again when it did.
+function stillCheckingChanged(payment) {
+  if (!state.payment || payment?.id !== state.payment.id || Boolean(payment.stillChecking) === Boolean(state.payment.stillChecking)) return false;
+  state.payment = { ...state.payment, ...payment };
+  return true;
+}
 // "Payment didn't go through?" by card: checked with Flutterwave, then closed so Pay Now can try again.
+// An unknown answer keeps it "still checking" and the page keeps checking (#745). True once decided.
 async function cardNotThrough() {
   try {
     const result = await call("/api/account/payments/card-return", { paymentId: state.payment.id, status: "cancelled" });
-    if (result.payment.status === "paid") { await check(true); return; }
-    if (["failed", "expired", "cancelled"].includes(result.payment.status)) { cardEnded(result.payment); fail({ message: failedMessage(result.payment) }); }
+    if (result.payment.status === "paid") return check(true);
+    if (["failed", "expired", "cancelled"].includes(result.payment.status)) { cardEnded(result.payment); fail({ message: failedMessage(result.payment) }); return true; }
+    if (stillCheckingChanged(result.payment)) show("wait");
+    if (result.payment.stillChecking) poll();
   } catch (error) { fail(error); }
+  return false;
 }
 // Back from Flutterwave's card page: the gift this tab sent, checked again.
 async function resumeCard() {
@@ -327,6 +353,7 @@ async function resumeCard() {
   return true;
 }
 function poll() {
+  clearTimeout(state.timer);
   state.timer = setTimeout(async () => { if (!(await check(false))) poll(); }, 3000);
 }
 

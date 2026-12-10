@@ -1,6 +1,6 @@
 # What the admin overview pages read (#683, step 1)
 
-Issue #683 asks first for a list of what each admin overview page shows and filters on today, and whether paging in the database would change what a page shows. This is that list, written from the code on 2 December 2026. The build (step 2) has not started; the last section says what each page needs.
+Issue #683 asks first for a list of what each admin overview page shows and filters on today, and whether paging in the database would change what a page shows. This is that list, written from the code on 2 December 2026. The build (step 2) started on 10 December with the first two groups of the suggested order; [Step 2 so far](#step-2-so-far) says what moved and what is left.
 
 ## Summary
 
@@ -66,3 +66,27 @@ Each needs what every targeted load needs (docs/operations/api-optimization-plan
 3. Vouchers and Live devices.
 4. Customers, with the decision above on how "stale" is found.
 5. All payments and the exports.
+
+## Step 2 so far
+
+Batch 38 (10 December 2026) moved the first group of the suggested order and the first half of the second. Each answers exactly as on the whole state, which `STORE_TARGETED_READS=false` still restores.
+
+| Page | What it reads now |
+| --- | --- |
+| Payments | One page, searched, counted and cut in PostgreSQL (`$page`, `lib/store-selection.mjs`). The status chip is exact in SQL. The search is not, because PostgreSQL's `lower()` follows the database's locale and JavaScript's `toLowerCase()` does not (a dotted capital I, the Kelvin sign): SQL keeps every payment whose searched fields could match (plain ASCII text that contains the search once A–Z are lowered, which `lower()` under the "C" collation does and nothing more, whatever the database's locale; and any other text or value), JavaScript checks those payments' searched fields as the list always has, and only the page's payments are read whole. |
+| Security events, Events | The one log (capped at 500), filtered and paged as before. Its search reads the details as JavaScript writes them, which SQL cannot match exactly. |
+| Audit log | The log (capped at 1,000, cut first as housekeeping cuts it), the staff (Who), and only what the page's entries name (On): customers, payments, bundles, products, store orders and voucher batches, by id. |
+| Cash & settlements | The bundle payments and store orders confirmed through MeSomb or Flutterwave from three days before the period starts, found by a named filter (`gatewayConfirmed`), plus any whose confirmation time is not an ordinary UTC time, which the report flags whatever its date. Three days, because a day past a month's end (30 February) reads as a later date. The sums stay in JavaScript: the report's checks (amounts, references seen twice, networks from the payer's number) are its own. |
+
+How each is held to the whole state: `test/admin-overview-db-683.test.mjs`, in memory and on PostgreSQL, compares every answer with `STORE_TARGETED_READS` on and off (status and body) for owners, operators, auditors and resellers, over searches in other cases and alphabets (and one with a NUL, which PostgreSQL cannot take), every chip, page edges past the end, empty results and refused queries, and for cash, rows the report counts twice or flags; and checks that none reran on the whole state. It also compares the lists' functions directly over several hundred more queries. Letting the SQL search judge text that is not plain ASCII, leaving out the log's cut, or asking cash from the period's own start each fail it.
+
+Timing at 1,000 customers × 40 bundles: see the pull request (batch 38) and `scripts/benchmark-api-reads.mjs --routes=all --only=overview`.
+
+### Still to do
+
+- The dashboard's sums (the rest of group 2).
+- Vouchers and Live devices (group 3).
+- Customers (group 4), after the owner decides how "stale" is found (it stays as it is).
+- All payments and the two exports (group 5).
+- Sessions (earlier design), which the suggested order does not name.
+

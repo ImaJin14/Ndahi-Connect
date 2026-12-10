@@ -97,8 +97,13 @@ readiness result never toggles Home or installs firewall/topology rules.
 
 Native quota/expiry cutoff records are added only after confirmed gateway
 revocation and final accounting. Unconfirmed revocation remains retry/pending.
-Counter/epoch loss remains fail-closed for support review; retries do not recreate
-allowance. Terminal households stop generating repeat refresh/cutoff jobs.
+A main-router restart (lost accounting epoch, same generation) rebases the usage
+ledger and authorizes the household again (#746): recorded usage is kept, the
+router's allowance is set from it, and `accounting.epoch_rebased` names the
+interval that may not have been counted (at most one usage read). Counters going
+backwards within one epoch, or another generation's reading, remain fail-closed
+for support review; retries do not recreate allowance. Terminal households stop
+generating repeat refresh/cutoff jobs.
 
 ## 3. Operational diagnostics and support (#177)
 

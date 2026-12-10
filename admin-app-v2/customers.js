@@ -15,6 +15,7 @@ import { requestAdminActionProof } from "/action-proof.js";
 import { pointsStripMarkup, pointsTabMarkup, wireCorrection } from "./customer-points.js";
 import { renderVoucherCard } from "./voucher-card.js";
 import { openVoucherPrintPreview } from "../shared-app/voucher-print-preview.js";
+import { openAuthenticatorRecovery } from "/authenticator-recovery.js";
 
 const L = (key, values) => format(key, values || {}, currentLanguage());
 const locale = () => (currentLanguage() === "fr" ? "fr" : "en-GB");
@@ -333,8 +334,11 @@ export async function showCustomerDetail(host, { call, id: address, role, canMan
   // Support actions as drawn (owner, 26 Nov, #341): Send PIN reset email,
   // Remove lost passkeys (owners; with none it says so), Give a voucher,
   // Revoke current subscription and Suspend. Each confirms and is audited.
+  // Reset PIN (owner, 10 Dec, #765): the support code, for owners (the only
+  // role the server lets issue one) while the account is active.
   const actions = [
     canManage ? `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-send-pin-reset>${h(L("adminSendPinReset"))}</button>` : "",
+    role === "owner" && c.status !== "suspended" ? `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-reset-pin>${h(L("rpResetPin"))}</button>` : "",
     role === "owner" ? (c.passkeys > 0 ? `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-remove-customer-passkeys="${h(c.id)}">${h(L("adminRemoveCustomerPasskeys"))}</button>`
       : `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-no-passkeys>${h(L("adminRemoveCustomerPasskeys"))}</button>`) : "",
     canManage && c.status !== "suspended" ? `<button type="button" class="nd-btn nd-btn--secondary nd-btn--block" data-replace-bundle="${h(c.id)}" data-replace-phone="${h(c.phone || "")}">${h(L("adminGiveVoucher"))}</button>` : "",
@@ -557,6 +561,7 @@ function wireSupport(host, { call, c, bundle, name, context }) {
     finally { button.disabled = false; button.focus(); }
   });
   host.querySelector("[data-no-passkeys]")?.addEventListener("click", () => say(L("adminNoPasskeys", { name })));
+  host.querySelector("[data-reset-pin]")?.addEventListener("click", (event) => openAuthenticatorRecovery({ customerId: c.id, name, call, opener: event.currentTarget }));
   host.querySelector("[data-revoke-subscription]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     if (!bundle || bundle.status !== "active") return say(L("adminNoSubscription"));

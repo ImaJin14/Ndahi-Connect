@@ -166,8 +166,15 @@ try {
     await page.locator("#authenticatorLogin").waitFor({ state: "detached" });
     await page.evaluate(() => sessionStorage.setItem("ndahi-login-challenge", JSON.stringify({ challengeId: "old-login", phone: "670050001", enrollmentRequired: true, secret: "OLD-CACHED-FACTOR-SECRET" })));
     await page.goto(portal + "/verify.html");
-    await page.getByText(/retired.*PIN|PIN.*passkey/i).first().waitFor();
-    assert.equal(await page.locator('#verify input[name="otp"], #verify input[name="recoveryCode"]').isVisible().catch(() => false), false);
+    if (uiV2) {
+      // v2 (#762): the old page opens Sign in, which drops the cached challenge unread.
+      await page.waitForURL((url) => url.pathname === "/login"); await page.locator("#customerPasskeyLogin").waitFor();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem("ndahi-login-challenge")), null);
+      assert.equal(await page.locator('input[name="otp"], input[name="recoveryCode"]').count(), 0);
+    } else {
+      await page.getByText(/retired.*PIN|PIN.*passkey/i).first().waitFor();
+      assert.equal(await page.locator('#verify input[name="otp"], #verify input[name="recoveryCode"]').isVisible().catch(() => false), false);
+    }
     assert.equal((await page.locator("body").textContent()).includes("OLD-CACHED-FACTOR-SECRET"), false);
     const response = await f.call("/api/account/login/verify-authenticator", { challengeId: "old-login", otp: "123456" });
     assert.equal(response.status, 410); assert.equal(response.body.code, "AUTHENTICATOR_RETIRED");
@@ -181,15 +188,10 @@ try {
   }, { adminUser: true, noSession: true });
   await scenario("audited owner support recovery uses a fresh password and resets PIN without retired factor fields", async ({ page }) => {
     await page.goto(admin + "/dashboard#" + adminCustomerPath("c1"));
-    // The new admin's Customer detail offers Send PIN reset email instead of the
-    // support code (canvas: AdminCustomerDetail, #341; owner 26 Nov); the support
-    // code stays in the old admin, where this scenario runs it.
-    if (uiV2) {
-      await page.getByRole("button", { name: "Send PIN reset email", exact: true }).waitFor();
-      assert.equal(await page.locator('[data-reset-authenticator="c1"]').count(), 0);
-      return;
-    }
-    await page.locator('[data-reset-authenticator="c1"]').click();
+    // The new admin's Customer detail has Reset PIN for owners (canvas:
+    // AdminCustomerDetail reset=form, #765); the old admin keeps Recover PIN.
+    if (uiV2) await page.getByRole("region", { name: "Support actions" }).getByRole("button", { name: "Reset PIN", exact: true }).click();
+    else await page.locator('[data-reset-authenticator="c1"]').click();
     const recovery = page.locator("[data-authenticator-recovery]");
     await recovery.getByLabel("Support case reference", { exact: true }).fill("CASE-82-BROWSER");
     await recovery.getByLabel("Reason and verification notes", { exact: true }).fill("Synthetic identity verified in person for isolated recovery test");

@@ -28,26 +28,28 @@ body{margin:0}
       </sc-for>
     </sc-for>
   </nav>
-  <a href="AdminLogin.dc.html" style="display: flex; align-items: center; min-height: 40px; margin-top: 18px; padding: 0 12px; border-radius: 8px; color: #dce8e2; text-decoration: none; font-size: 14px; font-weight: 600; border: 1px solid rgba(255,255,255,.18)">Sign out</a>
+  <a href="AdminLogin.dc.html" style="display: flex; align-items: center; min-height: 40px; margin-top: 18px; padding: 0 12px; border-radius: 8px; color: #dce8e2; text-decoration: none; font-size: 14px; font-weight: 600; border: 1px solid rgba(255,255,255,.18)">{{signOut}}</a>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","devices","connections","homerouters","setup","bundles","vouchers","payments","store","products","cash","customers","resellers","audit","profile","insights","outages","promotions","services","rewards"],"default":"home"},"$preview":{"width":240,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","devices","connections","homerouters","setup","bundles","vouchers","payments","store","products","cash","customers","resellers","audit","profile","insights","outages","promotions","services","rewards"],"default":"home"},"lang":{"editor":"enum","options":["en","fr"],"default":"en"},"$preview":{"width":240,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const current = this.props.current ?? 'home';
+    // lang (#765): the menu in French, as the admin app shows it.
+    const fr = (this.props.lang ?? 'en') === 'fr', w = (en, f) => fr ? f : en;
     const base = 'display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; ';
     const item = (id, label, href, badge) => {
       const on = id === current;
       return { label, href, badge: badge || '', cur: on ? 'page' : 'false', style: base + (on ? 'background: rgba(185,238,46,.16); color: #b9ee2e;' : 'color: #dce8e2;') };
     };
     const groups = [
-      { title: '', items: [item('home', 'Home', 'Admin.dc.html'), item('insights', 'Insights', 'AdminInsights.dc.html')] },
-      { title: 'Network', items: [item('devices', 'Live devices', 'AdminDevices.dc.html'), item('connections', 'Connections', 'AdminConnections.dc.html'), item('outages', 'Outages', 'AdminOutage.dc.html'), item('homerouters', 'Home WISP routers', 'AdminHomeRouters.dc.html'), item('setup', 'Network setup', 'AdminNetworkSetup.dc.html')] },
-      { title: 'Sales', items: [item('bundles', 'Bundles', 'AdminBundles.dc.html'), item('vouchers', 'Vouchers', 'AdminVouchers.dc.html'), item('payments', 'Payments', 'AdminPayments.dc.html', '2'), item('store', 'Store orders', 'AdminStore.dc.html', '3'), item('products', 'Products', 'AdminProducts.dc.html'), item('promotions', 'Promotions', 'AdminPromotions.dc.html'), item('services', 'Kits & installs', 'AdminStoreServices.dc.html', '3'), item('cash', 'Cash & settlements', 'AdminCash.dc.html')] },
-      { title: 'People', items: [item('customers', 'Customers', 'AdminCustomers.dc.html'), item('rewards', 'Rewards', 'AdminRewards.dc.html'), item('resellers', 'Resellers', 'AdminResellers.dc.html')] },
-      { title: 'System', items: [item('audit', 'Audit log', 'AdminAudit.dc.html'), item('profile', 'Profile & security', 'AdminProfile.dc.html')] }
+      { title: '', items: [item('home', w('Home', 'Accueil'), 'Admin.dc.html'), item('insights', w('Insights', 'Statistiques'), 'AdminInsights.dc.html')] },
+      { title: w('Network', 'Réseau'), items: [item('devices', w('Live devices', 'Appareils connectés'), 'AdminDevices.dc.html'), item('connections', w('Connections', 'Connexions'), 'AdminConnections.dc.html'), item('outages', w('Outages', 'Pannes'), 'AdminOutage.dc.html'), item('homerouters', w('Home WISP routers', 'Routeurs Home WISP'), 'AdminHomeRouters.dc.html'), item('setup', w('Network setup', 'Configuration réseau'), 'AdminNetworkSetup.dc.html')] },
+      { title: w('Sales', 'Ventes'), items: [item('bundles', w('Bundles', 'Forfaits'), 'AdminBundles.dc.html'), item('vouchers', w('Vouchers', 'Tickets'), 'AdminVouchers.dc.html'), item('payments', w('Payments', 'Paiements'), 'AdminPayments.dc.html', '2'), item('store', w('Store orders', 'Commandes boutique'), 'AdminStore.dc.html', '3'), item('products', w('Products', 'Produits'), 'AdminProducts.dc.html'), item('promotions', 'Promotions', 'AdminPromotions.dc.html'), item('services', w('Kits & installs', 'Kits et installations'), 'AdminStoreServices.dc.html', '3'), item('cash', w('Cash & settlements', 'Espèces et règlements'), 'AdminCash.dc.html')] },
+      { title: w('People', 'Personnes'), items: [item('customers', w('Customers', 'Clients'), 'AdminCustomers.dc.html'), item('rewards', w('Rewards', 'Récompenses'), 'AdminRewards.dc.html'), item('resellers', w('Resellers', 'Revendeurs'), 'AdminResellers.dc.html')] },
+      { title: w('System', 'Système'), items: [item('audit', w('Audit log', "Journal d'audit"), 'AdminAudit.dc.html'), item('profile', w('Profile & security', 'Profil et sécurité'), 'AdminProfile.dc.html')] }
     ];
-    return { groups };
+    return { groups, signOut: w('Sign out', 'Se déconnecter') };
   }
 }
 </script>

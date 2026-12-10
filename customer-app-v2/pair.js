@@ -13,6 +13,8 @@ import { format, getPreferredLanguage } from "/shared/i18n.js";
 const lang = getPreferredLanguage();
 document.documentElement.lang = lang;
 const L = (key, values) => format(key, values || {}, lang);
+// A request that ended without the server's own words says its state (#760).
+const ENDED = new Map([["cancelled", "pairMsgEnded_cancelled"], ["declined", "pairMsgEnded_declined"], ["expired", "pairMsgEnded_expired"], ["failed", "pairMsgEnded_failed"]]);
 
 const config = window.NDAHI_CONFIG, $ = id => document.getElementById(id), form = $("pairingRequest"), message = $("pairingMessage"),
   progress = $("pairingProgress"), status = $("pairingStatus"), redeem = $("pairingRedeem"), cancel = $("pairingCancel"), retry = $("pairingRetry"),
@@ -65,7 +67,7 @@ function render(value) {
     if (value.qrDataUrl && /^data:image\/png;base64,/.test(value.qrDataUrl)) { $("pairingQr").src = value.qrDataUrl; $("pairingQr").hidden = false; qrUrl = value.reviewUrl; }
     if (value.referenceUnavailable) { retry.hidden = false; $("pairingQr").hidden = true; }
   } else { $("pairingQr").removeAttribute("src"); $("pairingQr").hidden = true; qrUrl = null; }
-  const text = ["pending", "awaiting_confirmation"].includes(value.status) ? value.mainRequired ? "The account owner must set a main device before approving access. This device is waiting." : value.referenceUnavailable ? "This request reference is unavailable. Request access again." : matching ? "Waiting for your main device to approve." : (value.name || "Unnamed device") + " is waiting for the main device to approve access." : value.status === "awaiting_code" ? "Approved by your main device. Ask its owner for the six-digit code and enter it below." : value.status === "connecting" ? "Connecting… Wait for the router to confirm this device." : ready ? "Connected — this device's Wi-Fi access was confirmed by the router." : value.status === "connected" ? "This earlier connection is no longer confirmed. Request access again to check this device's current connection." : value.message || "Request " + value.status + ". Request access again.";
+  const text = ["pending", "awaiting_confirmation"].includes(value.status) ? value.mainRequired ? L("pairMsgSetMain") : value.referenceUnavailable ? L("pairMsgRefUnavailable") : matching ? L("pairMsgWaitingMain") : L("pairMsgNamedWaiting", { name: value.name || L("pairMsgUnnamed") }) : value.status === "awaiting_code" ? L("pairMsgEnterCode") : value.status === "connecting" ? L("pairMsgConnecting") : ready ? L("pairMsgConnected") : value.status === "connected" ? L("pairMsgNoLonger") : value.message || L(ENDED.get(value.status) || "pairMsgEnded", { status: value.status });
   // The drawn waiting screen says it with the reference; other states keep their line.
   const shown = matching && !value.mainRequired && !value.referenceUnavailable ? "" : text;
   if (status.textContent !== shown) status.textContent = shown;
@@ -76,7 +78,7 @@ function render(value) {
   clearInterval(countdown);
   if (pending(value)) {
     const offset = Date.parse(value.serverTime) - Date.now(), serverOffset = Number.isFinite(offset) ? offset : 0;
-    const tick = () => { const seconds = Math.max(0, Math.ceil((Date.parse(value.expiresAt) - Date.now() - serverOffset) / 1000)); $("pairingExpiry").textContent = seconds ? "Request expires in " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + "." : "Checking whether this request expired…"; };
+    const tick = () => { const seconds = Math.max(0, Math.ceil((Date.parse(value.expiresAt) - Date.now() - serverOffset) / 1000)); $("pairingExpiry").textContent = seconds ? L("pairMsgExpiresIn", { time: Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") }) : L("pairMsgExpiryCheck"); };
     tick(); countdown = setInterval(tick, 1000); remember();
   } else { $("pairingExpiry").textContent = ""; redeem.reset(); forget(); clearTimeout(timer); }
   if (ready && !finishing) { finishing = true; finish(); }
@@ -91,7 +93,7 @@ async function poll() {
     render(result.request); message.textContent = "";
   } catch (error) {
     if (ticket !== generation) return;
-    if (error.status === 404) { forget(); clearTimeout(timer); clearInterval(countdown); request = null; retry.hidden = false; cancel.hidden = true; redeem.reset(); redeem.hidden = true; $("pairingReference").hidden = true; document.querySelector(".pair-progress").hidden = true; status.textContent = "This request is unavailable. Request access again."; }
+    if (error.status === 404) { forget(); clearTimeout(timer); clearInterval(countdown); request = null; retry.hidden = false; cancel.hidden = true; redeem.reset(); redeem.hidden = true; $("pairingReference").hidden = true; document.querySelector(".pair-progress").hidden = true; status.textContent = L("pairMsgUnavailable"); }
     showError(message, error);
   } finally { polling = false; if (ticket === generation && pending(request)) timer = setTimeout(poll, 5000); }
 }
@@ -120,8 +122,8 @@ retry.onclick = async () => {
   try { await identifyAccount(); showStart(); } catch (error) { showError(message, error); }
 };
 async function begin(input, button) {
-  try { await runButton(button, "Requesting…", async () => {
-    if (!hint) throw Error("Open Wi-Fi sign-in on this device first.");
+  try { await runButton(button, L("pairMsgRequesting"), async () => {
+    if (!hint) throw Error(L("pairMsgOpenSignInFirst"));
     if (!key) key = randomId(); remember();
     const payload = { ...input, key, mac: hint.mac, address: hint.address, protocol: 3, includeQr: true };
     const send = async data => {
@@ -146,18 +148,24 @@ $("pairingCheck").textContent = L("pairCheck"); $("pairingCancel").textContent =
 $("pairingApprovedTitle").textContent = L("pairApprovedTitle");
 $("pairRefText").firstChild.textContent = L("pairRefBefore") + " ";
 $("pairRefText").lastChild.textContent = L("pairRefAfter");
+// The page's other words (#760): the initial check, labels read aloud, the QR's
+// description, the older approval-code step and Done.
+message.textContent = L("pairMsgChecking"); progress.setAttribute("aria-label", L("pairMsgRequestLabel"));
+$("pairingReferenceCode").setAttribute("aria-label", L("pairMsgRefLabel")); $("pairingQr").alt = L("pairMsgQrAlt");
+redeem.querySelector("label").firstChild.textContent = L("pairMsgApprovalCode"); redeem.querySelector("button").textContent = L("pairMsgEnterAndConnect");
+completion.setAttribute("aria-label", L("pairMsgFinishLabel")); $("pairDoneText").textContent = L("pairMsgDoneText"); done.textContent = L("pairMsgDone");
 $("pairingAccountRequest").onclick = event => { void begin({}, event.currentTarget); };
 // Compatibility for an already-started legacy request. New requests never use
 // this credential-entry step; a displayed reference cannot redeem one.
 redeem.onsubmit = async event => {
   event.preventDefault();
   const approvalCode = formValues(redeem).approvalCode;
-  try { await runButton(redeem.querySelector("button"), "Checking…", async () => {
+  try { await runButton(redeem.querySelector("button"), L("pairMsgCheckingCode"), async () => {
     const result = await call("redeem", { id: request.id, key, approvalCode });
     redeem.reset(); render(result.request); message.textContent = ""; clearTimeout(timer); timer = setTimeout(poll, 5000);
   }, { controls: Array.from(redeem.elements) }); } catch (error) { showError(message, error); }
 };
-cancel.onclick = () => { void runButton(cancel, "Cancelling…", async () => { const result = await call("cancel", { id: request.id, key }); generation++; render(result.request); }).catch(error => showError(message, error)); };
+cancel.onclick = () => { void runButton(cancel, L("pairMsgCancelling"), async () => { const result = await call("cancel", { id: request.id, key }); generation++; render(result.request); }).catch(error => showError(message, error)); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && pending(request)) { clearTimeout(timer); void poll(); } });
 window.addEventListener("pagehide", () => { generation++; clearTimeout(timer); clearInterval(countdown); $("pairingQr").removeAttribute("src"); qrUrl = null; });
 window.addEventListener("pageshow", event => { if (event.persisted && pending(request)) { generation++; polling = false; clearTimeout(timer); void poll(); } });
@@ -175,14 +183,14 @@ void (async () => {
       } catch (error) {
         if (error.status === 429) {
           request = { ...(/^[a-f0-9-]{36}$/.test(id || "") ? { id } : {}), status: "pending" };
-          progress.hidden = false; status.textContent = "Resuming your existing request…"; cancel.hidden = true;
+          progress.hidden = false; status.textContent = L("pairMsgResuming"); cancel.hidden = true;
           timer = setTimeout(poll, 1600); return;
         }
         if (error.status !== 404) throw error; forget();
       }
     }
     const availability = await call("config");
-    if (!availability.enabled && !availability.approvalRequired) { message.textContent = "Assisted connection is currently unavailable. Open Wi-Fi sign-in for the available connection options."; return; }
+    if (!availability.enabled && !availability.approvalRequired) { message.textContent = L("pairMsgAssistedOff"); return; }
     await identifyAccount(); showStart();
   } catch (error) { showError(message, error); }
 })();

@@ -515,6 +515,149 @@ Owner, 10 Dec, asked how to share the brochure: "just join ndahi connect (zones 
 - **The guide on the Wi-Fi start page.** PhoneHotspot gains a row above the store link, "How it works: read the guide", to a new screen, PhoneGuide (`/guide.html`). Like the rest of the portal it opens before paying, on every zone's network. It shows the four pages as pictures in the customer's language (tap a page to open it full size), with **Download PDF** and the other language's PDF. A line says Buy a bundle always shows today's prices, since the guide carries the prices of the day it was printed.
 - **The pictures and PDFs are the printed guide.** `scripts/brochure-pdf.mjs` writes the PDFs to `docs/brochure/` and the same files, plus a picture of each page, to `customer-app-v2/guide/`; a test keeps the two copies the same. Printing the guide again updates the portal with the next deploy.
 - **Zone networks are official** (the Brochure board, EN and FR): step 1 says to choose "Ndahi Connect", or the zone's network whose name starts with "Ndahi Connect"; the warning says to join only networks whose names start with "Ndahi Connect"; the power note and the Home WISP line speak of the Ndahi Connect networks. The zone networks' exact names weren't given; if one doesn't start with "Ndahi Connect", the wording changes first.
+## A card payment is never called "not charged" while its result is unknown (10 Dec, #745)
+
+Batch A, A1. This adds to "Card payments through Flutterwave (owner, 6 Dec)", under **Failures**.
+
+- **Back from the card page:** the server asks Flutterwave first. "Card payment not finished" ("Your card wasn't charged") shows only when Flutterwave confirms one of these:
+  - the payment failed or was cancelled;
+  - it has no transaction for this payment, so no card was entered;
+  - the checkout never reached Flutterwave.
+- **Unknown result:** Flutterwave can't be reached, still reports the payment pending, or a check is already running. The payment then stays open as **still checking**, a new state of the card waiting screen (`PhoneBuyBundle` `step=wait method=card cardResult=checking`, and the same on `PhoneBuyForOther`).
+  - Its title is "Checking your card payment", and its notice says "We're still checking your card payment. Don't pay again." It shows the payment's reference, with **Check status** and **Payment help**.
+  - It doesn't offer "Open the card page again" or "Payment didn't go through?", because either could lead to a second charge.
+  - The server checks Flutterwave again by itself, every minute for the first hour, then every 10 minutes, until the end of the late-check window (24 hours).
+  - A late success activates the bundle once. A confirmed failure shows the usual failure screen.
+- **No second card payment meanwhile:** a new card checkout for the same customer is refused (`PAYMENT_STILL_CHECKING`).
+  - Signed in, the screen opens the payment being checked.
+  - Signed out, it shows the same sentence with Payment help. The reply names no payment, because anyone can type a phone number.
+  - Mobile Money stays allowed, as the brief asks only for card. The owner can ask for Mobile Money to be refused too.
+
+## A waiting bundle's time starts when the router confirms it (#747, 10 Dec)
+
+Batch A, item A3. This adds to "Time starts at first activation" in "Unlimited catalogue and device locking (23 Nov)". The rule is unchanged: a Personal Unlimited bundle bought or given waits for its first connection, and that connection starts it, once. What changes is the moment its time starts.
+
+- **From the router's confirmation, not the request.** The first connection (a device's access request, or the code at the HotSpot) asks the router to prepare the bundle. Its validity runs from when the router confirms it. Before, it ran from the request, so a router that was down or slow used up the customer's time while they couldn't browse.
+- **Until then it hasn't started.** Home and Internet keep its existing **Not started** state with its full validity, and the device gets the answer it already gets while a bundle is prepared on the router (`HOTSPOT_PENDING`, "Your bundle is still being prepared"). A request made in time still counts if its start window closes while the router prepares it.
+- **If the router gives up,** the bundle stays waiting, with its full validity. For 10 minutes the device is told the existing "This saved bundle needs support review before it can start. Do not pay again.", then the next connection asks the router again. Staff see `voucher.start_failed` in the audit log, and `voucher.started_on_first_connection` records both when the start was asked for and when it began.
+- **No screen changes:** the bundle shows the existing `waiting` state on PhoneHome and PhoneInternet, and the device gets existing server answers. No board changes.
+
+## An email typed when buying is linked (owner, 10 Dec)
+
+Owner, 10 Dec (Batch A, #748): "if the buyer typed an email, it is linked."
+
+This changes "New signup addresses need confirmation" for addresses typed when buying while signed out. Before, such an address was saved but treated as no email: no receipt went out, and Account didn't show it.
+
+- **Linked once the purchase is paid.** The address typed for a signed-out purchase becomes the account's email when that payment is confirmed, unless the account already has a confirmed email, which is kept. A checkout that is never paid sends nothing.
+- **That purchase's receipt goes to it,** confirmed or not. Other receipts, bundle-code emails, notifications and security alerts still need a confirmed address.
+- **The confirmation link is sent at once,** when the payment is confirmed. It is the same link Edit profile sends, working once, within 30 minutes. Opening it confirms the address, and the customer signs in again, as for any email change.
+- **Account shows it** (`PhoneAccount`, `email=unconfirmed`). Security's first row is the address with "Not confirmed" and **Confirm**. Confirm asks for the PIN, as Edit profile does, then sends a new link. While a link is out, the row reads "Link sent. Open it to confirm." (`email=sent`). Once confirmed, the row goes away.
+- **Never for sign-in or recovery until confirmed.** Forgot PIN, staff's "Send PIN reset email" and account recovery use only a confirmed address.
+
+## Buy a bundle with a bundle already running says what is running, signed in (10 Dec, #749)
+
+Signed in, with a bundle running, Buy a bundle showed the signed-out answer: "…Bundles cannot be stacked, renewed or switched until expiry or data exhaustion. Sign in to connect and continue using your existing bundle." The customer was already signed in.
+
+- **The plan step (canvas: `PhoneBuyBundle`, `current`, `running` and `waiting`):** under "Choose your bundle", a card says what is running and what buying now does. Running: "Your bundle is still running", its terms ("Personal Unlimited · 7 days · 2 devices"), "Ends Fri 11 Dec · 1 day 13 h left", then "Bundles don't stack, so you can buy your next one for yourself once this one ends. You can buy one for someone else now. Why?". Waiting to start: "Your bundle is waiting to start", its terms, "Starts when you first connect a device to NDAHI Wi-Fi", and the same line with "once this one has started and ended". **See my bundle** (Internet) and **Buy for someone else** sit under it.
+- The bundle choices stay, so prices can still be compared. The usual "You can buy once your current bundle has ended. Rules" line gives way to the card. The button reads **Available when your bundle ends** and stays disabled.
+- **If a bundle starts while the page is open,** Pay Now gets "Your bundle is already running, so this payment wasn't started. Bundles don't stack.", with **See my bundle** and **Back to bundles**. No payment is created; the server already refuses it (`ACTIVE_BUNDLE_EXISTS`).
+- **Signed out,** nothing changes: the server's answer, with **Sign in to connect**, is right for a phone number whose account has a bundle running. Desktop Buy a bundle keeps its one line under Pay Now (#589).
+- English and French.
+
+## The Wi-Fi start page waits on a neutral check before showing anything (10 Dec, #759)
+
+On NDAHI Wi-Fi the start page used to draw the "Connect to Wi-Fi" card, then swap it for the choices (or a redirect) once the connection check came back. On a slow check the customer saw one screen flash into another.
+
+- **First paint is neutral:** the page opens on "Checking your connection…" (FR "Vérification de votre connexion…") with a small spinner, under the brand head (NC mark, NDAHI, Help). Neither the choices nor the connect card shows until the check has answered.
+- **Then exactly one screen:** the choices (PhoneHotspot, state `choices`, unchanged), the connect card, or a redirect. During a redirect the neutral state stays.
+- **When the check fails** or doesn't answer within its 6 seconds: the choices show, as before. A router error still shows its message on the connect card.
+- **Startup help:** if the page's script never runs, the existing "Connection could not finish loading…" help appears inside the neutral state after 12 seconds, as before.
+- **Motion:** the spinner stops turning under reduced motion; the words stay.
+- **The NC mark** is 34px inside its 2px ring, as drawn (the build had drawn it 34px including the ring). This applies to the choices too.
+- Board: PhoneHotspot gains `state` (`choices`, `checking`) and `lang`; in French the head's Help reads "Aide", as the app already says.
+
+## Wi-Fi connection and pairing messages in French (10 Dec, #760)
+
+The Wi-Fi page (`/hotspot`) and Use a bundle from another phone (`/pair`) set their status lines, errors and button labels from code, in English only. They now come from `shared-app/i18n/wifi-connect.js`, in English and French.
+
+- **English is unchanged, word for word.** PhoneHotspot, PhoneWifiConnected and PhonePairRequest look as drawn, and no board changes.
+- **French** uses the words of the other customer screens: "Wi-Fi NDAHI", "forfait", "appareil principal", "clé d’accès" (passkey), "titulaire du compte" (account owner), "Connexion…" while a step runs, "Redemandez l’accès". A finished request says its state in French ("Demande annulée. Redemandez l’accès.").
+- **The page words go with them:** on `/hotspot`, the connection card's words (Your connection, Connect to Wi-Fi., its lede, Connect to Wi-Fi, Back to your account; FR "Votre connexion", "Connectez-vous au Wi-Fi.", "Se connecter au Wi-Fi", "Retour à votre compte"), so the full-slots line can name the button in French. On `/pair`, Done and its note, the QR's description and the reference's label.
+- **Still English after this:** messages the server writes and the page shows as they come (for example "Connection request expired. Request access again."), the error card's title ("Unable to continue", from the shared error card), and the device list and controls under the connect card.
+- **Which language:** `/pair` follows the saved choice or the phone's language, as before. `/hotspot` follows the page's language, which is English unless something sets it to French, as with its landing's French today.
+
+**Still open for the owner:** whether `/hotspot` should follow the phone's language like `/pair` and the voucher page, or only the language saved in Account like Home.
+
+## The Vouchers tab in v2 (owner, 10 Dec)
+
+Owner, 10 Dec (Batch B, item B4, #761): "Vouchers tab still on the old screen: locale dates, v2 wording, EN and FR."
+
+- **Board:** `PhoneInternet` gains `tab` (Vouchers renders on its own; `tab=usage` is the existing Usage render), `history` (`some`, `none`, `saved`, `many`), `open` (`qr`, `row`) and `lang`. `lang` covers the header, the tabs, Vouchers and the tab bar. Bundles and Usage stay drawn in English, and the app's French for them doesn't change.
+- **Order:** Enter a voucher code, the voucher in use, the saved ones not used yet, then the used ones.
+- **The voucher in use** (Active voucher · In use): the code as on the slip (without NC-) and "Unlimited · 7 days · 1 device", then Show QR, Print slip, Copy code and Download PDF. Show QR draws the QR in the card with "Scan on another device to connect it." and Replace this QR (with the PIN, as before). This replaces v1's QR window.
+- **Saved, not used yet:** one saved voucher reads "1 saved voucher not used yet ›" and opens its voucher page. Two or more are listed under "2 saved vouchers not used yet", and each opens its page.
+- **Used vouchers:** newest first, 6 a page. Each shows "Redeemed 29 Oct" and its status (Expired, Used up, Replaced, Cancelled, Refunded…). A row opens to show its terms and end date, Copy code, Download PDF and "Copying or downloading this code doesn't restart its bundle." With more than one page, All · Expired · Used up filters the list, and Newer and Older page through it ("Page 1 of 3").
+- **No vouchers yet:** "The codes you buy, get as a gift or enter show here."
+- **Dates** are in the customer's language, in Douala time: "29 Oct" or "29 oct.", with the year added when it isn't this year. Every string is in English and French.
+- **Removed from v1:** the "Show vouchers" select and View voucher history (the list is always there), the Activated and Expires date-times, Renew or choose a package (Bundles has See bundles and prices), and the "Keep your codes private…" paragraph.
+
+## PIN or passkey only: Create your PIN moves into Sign in (owner, 10 Dec)
+
+Owner, 10 Dec (Batch B, item B5, #762): "PIN or passkey only: remove backup-code generation, keep accepting existing codes, remove verify.html and verify.js, and redirect to the v2 sign-in."
+
+This carries out "PIN or passkey only" under "Sign-in and verification": no recovery codes, and `verify.html` removed.
+
+- **Create your PIN is a state of Sign in.** Canvas: `PhoneLogin`, prop `setup`, in English and French (prop `lang`).
+  - `checkout`: a guest's checkout is paid. "Create your PIN" and "Your payment is confirmed. Create a PIN to open your account; you'll use it to sign in." Then the account's number (read-only, masked), Create a PIN (4 to 6 digits), Confirm your PIN and **Create PIN and continue**. It lands where it does today: the paid bundle's connection step, or the scan it came from.
+  - `voucher`: a voucher for an account with no PIN yet ("Use a voucher code", then Continue). The number and code stay as typed, read-only, above the two PIN fields, with "Change phone or voucher" under the button. This replaces the undrawn "Get Started" step.
+  - `expired`: a checkout's PIN setup works once, for 10 minutes. After that, Sign in says "Your PIN setup has ended." with what to do and a Contact support link. It has no "Buy your first bundle", because this customer has already paid.
+  - While a PIN is being created, the page has no "or", passkey, voucher switch, Claim link or "New to NDAHI?". None of them apply to an account without a PIN.
+  - Read-only fields are filled with sage. The undrawn step for a voucher on an account that has a PIN (number and code, then the PIN) gets the same fields and the same place for "Change phone or voucher".
+- **`/verify.html` is gone from v2.** An old link (`/verify.html?setup=checkout`, with `&from=scan` or the Wi-Fi details) is redirected to `/login` with the same query, so a guest who has just paid still creates their PIN. The frozen v1 keeps its own page while the kill switch can bring v1 back.
+- **No new account backup codes.**
+  - Account → PIN & passkeys → Recovery no longer offers "Account backup codes", and the API refuses to generate them.
+  - Codes customers already saved still reset a PIN where they did: the `/api/account/pin-reset/backup` API, used by the frozen v1 Forgot PIN page. v2's Forgot PIN has offered only the email link and the support code since 26 Nov (#399).
+  - No board drew backup codes, so no board element was removed. Help's "I forgot my PIN" answer no longer mentions them.
+- **Not changed:** the support recovery code an owner issues after an identity check (Admin → customer → Recover PIN). It is how a customer with no email and no passkey gets back in.
+
+## Reset PIN with a support code from the customer page (owner, 10 Dec)
+
+Owner, 10 Dec (Batch C, #765): "Staff "Reset PIN" with a support code: a button in AdminCustomerDetail."
+
+The support-code PIN recovery already existed, but only the old admin opened it. This puts it on the new customer page. Canvas: `AdminCustomerDetail`, prop `reset` (form, issued, refused), with `lang=fr`.
+
+- **Where:** Support actions gains **Reset PIN** (FR **Réinitialiser le PIN**), under Send PIN reset email. It's for a customer who can't reset their PIN by email, because the account has no confirmed email or they can't open it.
+- **Who:** owners only. That is the role the server already allows to approve account recovery (`/api/admin/customers/recovery`). Operators, auditors and resellers don't see the button, and the server refuses them anyway. It isn't offered for a suspended customer, whom the server also refuses.
+- **The form** opens under the support actions, across the page. It asks for:
+  - the support case reference;
+  - the identity check: in person, or an existing verified channel;
+  - the reason and verification notes;
+  - a tick for "I verified this customer's identity."
+  **Verify and issue support code** then asks for the owner's own PIN or passkey, in the admin's usual verification dialog (not redrawn here).
+- **The code** is shown once, with the time it stops working. It works once, for 15 minutes. **Close support code** removes it, and it can't be shown again. The customer opens Forgot PIN?, chooses Use a support recovery code, enters it and sets a new PIN; staff never see the PIN.
+- **Refusals** show under the form's buttons, and no code is issued. The board draws "Your PIN or passkey wasn't verified". The page also words these, in English and French: a code was issued less than a minute ago; too many tries; the account isn't active; only an owner can issue one; verification cancelled. The server's refusals now carry a code, so the page can say them in French. Nothing else on the server changes.
+- **Unchanged:**
+  - the route, the audit entry (`customer.support_recovery.approved`) and the security alert to the customer;
+  - a minute between two codes, and 5 failed verifications per 15 minutes;
+  - the customer page's limit of 5 wrong codes per 15 minutes;
+  - issuing a code signs the customer out of the portal and stops their backup codes, as before.
+- **French on the board:** `lang=fr` draws the Overview tab and the side menu (`AdminSide` gains `lang`) in French. The other tabs and bundle states stay English on the board; their French is the build's existing one.
+- The same form's words for Remove lost passkeys and Change number move into the translations too. Their English doesn't change; their French is new. The shared verification dialog ("Verify this action") stays English, as on every owner action.
+
+**Open for the owner:** the support code is 43 characters long (the existing format). It's slow to read out or type. A shorter code would be a server change with its own security review.
+
+## The slot wording follows the departed-device switch (owner, 10 Dec)
+
+Owner, 10 Dec (Batch C, item C4, #769): "Departed-device release wording (#743), plus a list of the 12 on-site tests." This is the copy change that "A device the router disconnected frees its slot" asks for before `WIFI_RELEASE_DEPARTED_DEVICES` goes on. The new wording waits for the owner's approval in the PR (#743, step 1).
+
+- **Boards:** PhoneDevices gains `release` (`off`, `on`) and `lang`. AdminDevices (with `open=amina`) and AdminBundleEdit gain `release` and `lang` too; on those two, `lang` covers the changed line only, and the rest keeps its English drawing (the admin's French for it doesn't change). The default renders are unchanged.
+- **The wording follows the switch.** With the switch off (today), the three lines keep today's wording, which is true then. With it on, they say when a slot frees:
+  - PhoneDevices, `slotsFullBody` after "All slots are in use.": "A new device can connect a few minutes after one of yours leaves NDAHI Wi-Fi. To connect it now, replace a device. Your bundle's end date never changes." French: "Un nouvel appareil peut se connecter quelques minutes après qu’un des vôtres a quitté le Wi-Fi NDAHI. Pour le connecter tout de suite, remplacez un appareil. La date de fin de votre forfait ne change jamais."
+  - AdminDevices pop-up, `adminDevicesFull`: "All slots are in use. A new device is refused until one is replaced or a device leaves the Wi-Fi. A device's slot frees a few minutes after the router disconnects it." French: "Toutes les places sont prises. Un nouvel appareil est refusé jusqu'au remplacement d'un autre ou au départ d'un appareil du Wi-Fi. La place d'un appareil se libère quelques minutes après que le routeur l'a déconnecté."
+  - AdminBundleEdit, `adminEditSlotsHint`: "Each slot is bound to one device's Wi-Fi address when it signs in. When all slots are used, new devices are refused. A slot frees a few minutes after the router disconnects its device." French: "Chaque emplacement est lié à l'adresse Wi-Fi d'un appareil lors de sa connexion. Quand tous les emplacements sont pris, les nouveaux appareils sont refusés. Un emplacement se libère quelques minutes après que le routeur a déconnecté son appareil."
+- **PhoneDevices with the switch on:** a device that has been away for hours no longer holds a slot, so the full state shows both devices online.
+- **How each screen knows:** the response that already carries the screen's data says whether the switch is on (read-only; no new switch): Devices' `slots.releaseDeparted`, and `releaseDeparted` on live devices and on the bundle catalogue. A missing flag, or anything but `true`, shows today's wording.
+- **Unchanged:** the refusal at sign-in already follows the switch ("in use by a connected device"). AdminCustomerDetail's sample still shows an offline device in slot 2, which stays true with the switch off.
 
 ## Voucher-code connect: the same device typing the same code is proof to save (owner, 10 Dec)
 

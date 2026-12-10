@@ -823,10 +823,6 @@
     {
      "issue": 682,
      "title": "perf(api): housekeeping finds expiring bundles by query, not by loading every bundle every 30 s (part of #617)"
-    },
-    {
-     "issue": 683,
-     "title": "perf(api): the admin overview pages filter and page in the database (part of #617)"
     }
    ]
   },
@@ -863,12 +859,96 @@
   },
   {
    "batch": 35,
-   "name": "Owner tasks: checks on the router (no PR; done when the owner closes the issue)",
+   "name": "Owner tasks: checks on the router, and one design decision (no PR; done when the owner closes the issue)",
    "items": [
     {
-     "issue": 628,
-     "title": "Router: on-site checks for the upload speed limit and the daily configuration backup (owner)",
+     "issue": 776,
+     "title": "Router: on-site check of the daily configuration backup (owner)",
      "owner": true
+    },
+    {
+     "issue": 743,
+     "title": "Departed-device release: on-site test, board wording and switching it on (owner)",
+     "owner": true
+    },
+    {
+     "issue": 720,
+     "title": "Design differences in the mobile-flow release (Codex's work, 5 Dec)",
+     "owner": true
+    }
+   ]
+  },
+  {
+   "batch": 36,
+   "name": "Batch A: money and connection correctness (card return · Home WISP reboot · waiting bundle clock · email at purchase · active-bundle message)",
+   "items": [
+    {
+     "issue": 745,
+     "title": "Card return says \"not charged\" while Flutterwave's answer is unknown (Batch A1)"
+    },
+    {
+     "issue": 746,
+     "title": "Home WISP goes to accounting review after a main-router reboot instead of recovering (Batch A2)"
+    },
+    {
+     "issue": 747,
+     "title": "A waiting bundle's clock starts when asked, not when the router confirms (Batch A3)"
+    },
+    {
+     "issue": 748,
+     "title": "An email given at purchase is not linked: no receipt, not shown in Account (Batch A4)"
+    },
+    {
+     "issue": 749,
+     "title": "Buy a bundle while one is running shows sign-in text to signed-in customers (Batch A5)"
+    }
+   ]
+  },
+  {
+   "batch": 37,
+   "name": "Batch B: Wi-Fi and account screens (start page flicker · French Wi-Fi messages · device count · Vouchers tab · PIN or passkey only)",
+   "items": [
+    {
+     "issue": 759,
+     "title": "Wi-Fi start page flickers before the connectivity check settles (Batch B1)"
+    },
+    {
+     "issue": 760,
+     "title": "Wi-Fi connection and pairing messages are English only (Batch B2)"
+    },
+    {
+     "issue": 742,
+     "title": "Devices count on a Personal Unlimited bundle sometimes shows \"in use\" instead of \"used\" (Batch B3)"
+    },
+    {
+     "issue": 761,
+     "title": "Vouchers tab still draws the old screen: v1 wording, English-only dates (Batch B4)"
+    },
+    {
+     "issue": 762,
+     "title": "PIN or passkey only: stop backup codes, move Create your PIN into the v2 sign-in, retire verify.html (Batch B5)"
+    }
+   ]
+  },
+  {
+   "batch": 38,
+   "name": "Batch C: staff and network (admin overview speed · Reset PIN · departed-device wording · voucher save proof)",
+   "items": [
+    {
+     "issue": 683,
+     "title": "perf(api): the admin overview pages filter and page in the database (part of #617) (Batch C1)"
+    },
+    {
+     "issue": 765,
+     "title": "Staff: Reset PIN with a support code from the customer page (Batch C2)"
+    },
+    {
+     "issue": 769,
+     "title": "Departed-device release: wording that follows the switch, and the 12 on-site tests listed (Batch C4)"
+    },
+    {
+     "issue": 767,
+     "title": "Voucher-code connect: the same device typing the same code is proof to save (Batch C5)"
     }
    ]
   }

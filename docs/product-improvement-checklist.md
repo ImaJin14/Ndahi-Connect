@@ -2974,3 +2974,37 @@ Codex started this on 4 Dec and stopped at its usage limit. On 5 Dec Claude fini
   - **Implemented and tested (#741):** the script is deleted, and `login.html`, `index.html` and `onboarding.html` no longer load it. Home customers still reach `/home-router.html` from the Home bundle card, Account → Home WISP router, Internet, the buy flow and the dashboard's router controls. v1 is frozen and unchanged.
   - **Deployed 10 Dec 2026:** production served `491d1686` from 00:13 UTC. Checked on production at 390 px and 1280 px, signed out, with `/api/home/config` enabled: `/login` and `/onboarding.html` show no NDAHI Home link and have no page errors, and none of `/login`, `/onboarding.html` or `/dashboard` references `home-entry.js`.
   - **Found on the way:** the main commit's first run failed `test/redesign-browser/device-slots.test.mjs` ("2 of 2 in use" instead of "2 of 2 used"), which held the deploy until a re-run passed. It's a race between two writers of the Devices count: #742.
+## The Vouchers tab in v2 (#761, Batch B4, 10 December 2026)
+
+- [-] **Internet → Vouchers on phones is drawn and built in v2, in English and French**
+  - **Asked by the owner, 10 Dec:** "Vouchers tab still on the old screen: locale dates, v2 wording, EN and FR." The board came first: `PhoneInternet` gains `tab=vouchers` with `history` (some, none, saved, many) and `open` (none, qr, row), in English and French. The decision is in `docs/redesign/decisions.md` ("The Vouchers tab in v2").
+  - **Implemented and tested (branch `batch-37/761-vouchers-tab-v2`):**
+    - Enter a voucher code stays first.
+    - The voucher in use is a card with Show QR (inside the card, with Replace this QR behind the PIN), Print slip, Copy code and Download PDF.
+    - Saved vouchers not used yet show as one link, or as a list when there are two or more.
+    - Used vouchers are listed newest first, 6 a page. Each row opens to its terms, its end date, Copy code and Download PDF. All · Expired · Used up and Newer/Older show only when there's more than one page.
+    - With no vouchers, the tab says "No vouchers yet".
+    - Dates are "29 Oct" or "29 oct.", in Douala time, with the year when it isn't this one.
+    - Every word is in both languages (`shared-app/i18n/voucher-entry.js`). The v1 select, View voucher history, the dialog QR and the long paragraph are gone.
+    - Desktop's Got a voucher? and Saved vouchers are unchanged. v1 is frozen and unchanged.
+    - Tests:
+      - Unit tests in `test/voucher-history.test.mjs`.
+      - Browser tests in `test/redesign-browser/vouchers-tab.test.mjs`: English and French, empty, two saved, a long history, the failure paths (QR, PDF, signed out, wrong PIN, PIN wait), and 320 px.
+      - The v2 branches of the portal-account and retired-sharing journeys.
+  - **Not deployed and not physically verified yet.** No switch.
+  - **Found on the way:** the saved voucher page's Print slip opens an empty print page (#770).
+
+## PIN or passkey only: Create your PIN in Sign in (#762, 10 December 2026)
+
+- [-] **AUTH-PIN-ONLY — no new account backup codes, and Create your PIN is part of the v2 Sign in page**
+  - **Asked by the owner, 10 Dec (Batch B, item B5):** "PIN or passkey only: remove backup-code generation, keep accepting existing codes, remove verify.html and verify.js, and redirect to the v2 sign-in." Recorded in `docs/redesign/decisions.md` ("PIN or passkey only: Create your PIN moves into Sign in"). The PhoneLogin board has the new states (`setup`: checkout, voucher, expired; `lang`: en, fr).
+  - **Implemented and tested:**
+    - A paid guest creates the PIN on `/login?setup=checkout`: the masked number (read-only), two PIN fields, and **Create PIN and continue**. They land where `verify.html` sent them: the paid bundle's connection step, or the scan they came from. The API calls and the one-use, 10-minute grant are unchanged.
+    - When the grant has run out or was used, Sign in says "Your PIN setup has ended." with what to do and Contact support. It doesn't offer "Buy your first bundle".
+    - A voucher sign-in on an account without a PIN shows the drawn "Create your PIN" state.
+    - `customer-app-v2/verify.html` and `verify.js` are deleted. On v2, `/verify.html` (any query) redirects to `/login` with the same query. v1 keeps its own page.
+    - The API refuses to make account backup codes (`410 BACKUP_CODES_RETIRED`). Codes customers saved earlier still reset a PIN at `/api/account/pin-reset/backup`, which the frozen v1 Forgot PIN uses. Account → PIN & passkeys → Recovery offers email or support only, in English and French.
+    - Sign in now follows the French choice made in Account. Until now it was always in English.
+    - The support recovery code (Admin → customer → Recover PIN) is unchanged.
+    - Tests: `test/verify-redirect.test.mjs`, `test/redesign-browser/phone-sign-in-setup.test.mjs`, and the account-recovery and unified-security API suites. The guest-checkout journeys run on both UI lanes.
+  - **Not deployed. Not physically verified.**
