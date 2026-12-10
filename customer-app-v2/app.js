@@ -7,7 +7,7 @@ import { sessionStore, loadPasskeys, requestJson } from "./compat.js";
 import { runButton } from "/shared/pending.js";
 import { hotspotPath, withWifiHint } from "./hotspot-path.js";
 import { deviceIcon, wifiDeviceList } from "./wifi-devices.js";
-import { devicesAdd, devicesHead, devicesTip, mountDevicesAdd, updateDevicesCount } from "./portal-devices.js";
+import { devicesAdd, devicesHead, devicesTip, markSlotsPage, mountDevicesAdd, updateDevicesCount } from "./portal-devices.js";
 import { mountShop, showHomePromo, loadShopCatalogue } from "./portal-shop.js";
 import { freeMonthCard, bindFreeMonth } from "./promo.js";
 import { mountDeviceControls } from "./device-controls.js";
@@ -370,6 +370,9 @@ async function load() {
       // The kit's field and primary button (#589): bare, they fell back to the browser's own font.
       ? `<form id="connectDevice" class="portal-devices__connect"><div class="nd-field"><label class="nd-label" for="connectDeviceLabel">${h(t("connectDeviceName", currentLanguage()))}</label><input class="nd-input" id="connectDeviceLabel" name="label" value="${h(t("connectDeviceDefault", currentLanguage()))}" placeholder="${h(t("connectDeviceDefault", currentLanguage()))}"></div><button class="nd-btn nd-btn--block">${h(t("connectDevice", currentLanguage()))}</button></form><div id="connectMessage" role="status" aria-live="polite"></div>`
       : "<p>All device slots are in use. Disconnect a device to add this one.</p>";
+  // A running Personal Unlimited bundle's Devices page is its slots (#349) from the first draw (#742).
+  const slotsPage = hotspot && active?.accessType === "personal_unlimited";
+  markSlotsPage(slotsPage);
   const pendingPayment = result.payments.find((payment) => ["pending", "processing"].includes(payment.status));
   const purchaseNotice = result.purchaseAccess?.allowed === false
     ? `<p role="status">${h(result.purchaseAccess.message)} Your balance and payment history are available here.</p>` : "";
@@ -404,7 +407,7 @@ async function load() {
     <section class="home-shop" id="homeShop" aria-labelledby="homeShopTitle" hidden><div class="nd-section-head"><h2 id="homeShopTitle" class="nd-h3"><span class="nd-narrow-only">${h(t("portalShopTitle", lang))}</span><span class="nd-wide-only">${h(t("homeShopTitleWide", lang))}</span></h2><a class="nd-section-head__link" href="/dashboard#shop"><span class="nd-narrow-only">${h(t("uiTabShop", lang))}</span><span class="nd-wide-only">${h(t("homeOpenShop", lang))}</span></a></div><div class="home-shop__items" id="homeShopItems"></div></section>
     ${homeRecentActivity(result.payments)}
     ${active ? '<div class="full" id="installApp" hidden></div>' : ""}
-    <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? result.bundleStatus?.bundle?.slots?.used ?? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
+    <details class="surface full portal-devices" id="manageDevices"><summary>Manage devices</summary><section aria-labelledby="devicesTitle">${devicesHead({ used: hotspot ? result.bundleStatus?.bundle?.slots?.used ?? (active?.wifiDevices || []).length : active?.activeDevices, limit: active?.deviceLimit, slots: slotsPage })}${hotspot && active ? `<div id="wifiDeviceList">${wifiDeviceList({ devices: active.wifiDevices || [], deviceLimit: active.deviceLimit, syncedAt: active.wifiDevicesAt })}</div>` : active?.sessions.length ? active.sessions.map((session) => `<div class="device portal-device">${deviceIcon}<div class="portal-device__main"><b>${h(session.label)}</b><br><small>${h(session.deviceId.slice(0, 14))}…</small></div><div class="device-actions"><button type="button" data-session="${h(session.id)}">Disconnect</button></div></div>`).join("") : active ? "<p>No devices are currently connected.</p>" : "<p>Activate a bundle to connect a device.</p>"}${active && !hotspot ? `<p class="portal-devices__slots">${h(active.activeDevices)} of ${h(active.deviceLimit)} device slots in use</p>` : ""}${quickConnect}${devicesTip({ hotspot, active })}${hotspot ? '<div id="deviceManagement"></div>' : ""}${devicesAdd({ hotspot, active })}</section></details>
 </div>
     ${internetSwitch({ usage: usageShown })}
     ${internetBundle({ result, active, current, canPurchase, hotspot })}
